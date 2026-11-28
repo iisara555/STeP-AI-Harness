@@ -3735,4 +3735,6 @@ export const en: Record<string, string> = {
   รีเซ็ตซูม: 'Reset zoom',
   ขยายเต็มจอ: 'Fullscreen',
   'ลากเพื่อเลื่อน · ดับเบิลคลิกเพื่อรีเซ็ต': 'Drag to pan · Double-click to reset',
+  'อ่านไฟล์ Excel แล้ว ({0} ชีต · {1} แถว) · คำนวณสถิติเบื้องต้นพร้อมวิเคราะห์':
+    'Excel workbook read ({0} sheets · {1} rows) · summary stats ready for analysis',
 };
