@@ -3737,4 +3737,21 @@ export const en: Record<string, string> = {
   'ลากเพื่อเลื่อน · ดับเบิลคลิกเพื่อรีเซ็ต': 'Drag to pan · Double-click to reset',
   'อ่านไฟล์ Excel แล้ว ({0} ชีต · {1} แถว) · คำนวณสถิติเบื้องต้นพร้อมวิเคราะห์':
     'Excel workbook read ({0} sheets · {1} rows) · summary stats ready for analysis',
+  'อัปเดตคลังความรู้ STeP ออนไลน์': 'Refresh STeP knowledge pack online',
+  'คลังความรู้องค์กร STeP': 'STeP organisation knowledge',
+  ชุดติดมากับแอป: 'Bundled with app',
+  'ชุดอัปเดตล่าสุดรุ่น {0} ({1} ฉบับ · เผยแพร่ {2})': 'Updated pack v{0} ({1} docs · published {2})',
+  'อัปเดตเอกสารระเบียบและคู่มือ STeP ล่าสุดได้ทันทีโดยไม่ต้องรออัปเดตแอปทั้งชุด ทุกไฟล์ตรวจรหัส SHA-256 ก่อนใช้งาน':
+    'Pull the latest STeP rules and manuals without waiting for a full app update. Every file is SHA-256 verified before activation.',
+  ตรวจอัปเดตคลังความรู้: 'Check for knowledge updates',
+  'กำลังอัปเดตคลังความรู้…': 'Updating knowledge pack…',
+  กลับไปใช้ชุดติดมากับแอป: 'Revert to bundled knowledge',
+  ผู้ดูแลปิดการอัปเดตคลังความรู้ออนไลน์สำหรับเครื่องนี้ไว้:
+    'Online knowledge pack updates are disabled by your administrator on this device',
+  ไฟล์รายการคลังความรู้ไม่ถูกต้องหรืออยู่นอกขอบเขตที่อนุญาต: 'The knowledge pack manifest is invalid or points outside allowed paths',
+  'รหัสตรวจสอบ (SHA-256) ของคลังความรู้ไม่ตรงกับรายการที่รับรอง จึงยกเลิกการติดตั้งอัตโนมัติ':
+    'The knowledge pack SHA-256 checksum did not match the manifest, so installation was aborted',
+  'ยังดึงคลังความรู้รุ่นใหม่ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อเครือข่ายหรือแจ้งผู้ดูแล':
+    'Could not download the latest knowledge pack. Check your network connection or contact your administrator',
+  คลังความรู้มีขนาดใหญ่เกินกำหนดที่แอปอนุญาต: 'The knowledge pack exceeds the maximum size allowed by the app',
 };

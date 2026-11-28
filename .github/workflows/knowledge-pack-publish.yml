@@ -1,0 +1,106 @@
+name: Publish STeP Knowledge Pack
+
+# Automatically builds and publishes the checksum-verified STeP organization Knowledge Pack to the
+# rolling `knowledge-latest` GitHub Release whenever approved knowledge documents change on `main`.
+# Installed STeP Desktop apps (including Microsoft Store MSIX builds) pull updates from this feed
+# without waiting for a full installer release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/knowledge/**'
+      - 'manifest/documents.yaml'
+      - 'scripts/build-knowledge-pack.mjs'
+  workflow_dispatch:
+    inputs:
+      pack_version:
+        description: 'Optional pack version override (default: YYYY.MM.DD-<short-sha>)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-pack-publish
+  cancel-in-progress: false
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Validate repository, registry, and secret safety
+        run: npm run validate
+
+      - name: Verify knowledge accuracy benchmark (61/61 floor) and Knowledge Pack tests
+        working-directory: desktop
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: |
+          npm ci --ignore-scripts
+          npx tsx --test test/knowledge-accuracy.test.ts test/knowledge-pack.test.ts
+
+      - name: Build checksum-verified flat Knowledge Pack
+        id: build
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TODAY="$(date -u +%Y.%m.%d)"
+          PACK_VERSION="${{ inputs.pack_version }}"
+          if [ -z "$PACK_VERSION" ]; then
+            PACK_VERSION="${TODAY}-${SHORT_SHA}"
+          fi
+          if ! [[ "$PACK_VERSION" =~ ^[a-zA-Z0-9._-]{1,64}$ ]]; then
+            echo "Invalid pack_version: $PACK_VERSION"
+            exit 1
+          fi
+          BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/knowledge-latest"
+          node scripts/build-knowledge-pack.mjs \
+            --version "$PACK_VERSION" \
+            --flat-assets \
+            --base-url "$BASE_URL" \
+            --out-dir dist/knowledge-pack
+          ls -lh dist/knowledge-pack
+          echo "pack_version=$PACK_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Knowledge Pack audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-knowledge-pack-${{ steps.build.outputs.pack_version }}
+          path: dist/knowledge-pack/
+          if-no-files-found: error
+
+      - name: Publish rolling knowledge-latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACK_VERSION: ${{ steps.build.outputs.pack_version }}
+        run: |
+          if ! gh release view knowledge-latest >/dev/null 2>&1; then
+            gh release create knowledge-latest \
+              --target "$GITHUB_SHA" \
+              --latest=false \
+              --title "STeP Knowledge Pack · live feed" \
+              --notes "Checksum-verified STeP organization knowledge feed read automatically by STeP Desktop (manifest/documents.yaml + docs/knowledge/*.md)."
+          fi
+          # Upload all document files first and the manifest last so live apps never see a partial pack.
+          DOC_ASSETS=$(find dist/knowledge-pack -maxdepth 1 -type f ! -name 'knowledge-pack-manifest.json' | sort)
+          gh release upload knowledge-latest $DOC_ASSETS --clobber
+          gh release upload knowledge-latest dist/knowledge-pack/knowledge-pack-manifest.json --clobber
+          gh release edit knowledge-latest \
+            --target "$GITHUB_SHA" \
+            --notes "Latest STeP Knowledge Pack **v${PACK_VERSION}** (commit \`${GITHUB_SHA::7}\`). Every file is SHA-256 verified by STeP Desktop before activation."
+          # Remove stale assets that are no longer part of the current pack.
+          for asset in $(gh release view knowledge-latest --json assets -q '.assets[].name'); do
+            [ -e "dist/knowledge-pack/$asset" ] || gh release delete-asset knowledge-latest "$asset" --yes
+          done

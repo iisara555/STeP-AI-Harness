@@ -122,6 +122,7 @@ import { assertPrivateTrialPath } from './receipt-trial-path';
 import { installOcr, ocrComponentCurrent } from './components';
 import { validateKeybindings } from '../src/commands';
 import { Voice } from './voice';
+import { KnowledgePackManager } from './knowledge-pack';
 import {
   installPack,
   installSkillFile,
@@ -471,10 +472,12 @@ async function main() {
   function strictPrivacy(text: string, options?: any) {
     return privacy.evaluatePrivacyGate(vaultRedaction.mask(text, options?.credentialMetadata === true), options);
   }
+  const knowledgePack = new KnowledgePackManager(join(data, 'knowledge-pack'), root, () => policyState.policy);
   const harness: Harness = {
     permissionMode: () => permissionMode(),
     memoryDir: () => store.settings().workspace || app.getPath('userData'),
     root,
+    knowledgeRoot: () => knowledgePack.activeRoot(),
     // The service can select a Skill through the hybrid stage, the employee, or governed tools.
     // Full Router/Playbook clarification remains separate. Authority checks follow checks.authority.
     route: (query: string, options: any = {}) =>
@@ -491,8 +494,8 @@ async function main() {
     privacy: scanText,
     publicSearch: (query, signal) => searchPublicWeb(query, signal, policyState.policy.network?.proxyUrl),
     catalog: skillCatalog.createSkillCatalog(root),
-    documentMetadata: routing.loadDocumentContextMetadata,
-    documentCatalog: routing.loadDocumentCatalog,
+    documentMetadata: ids => knowledgePack.overlayDocumentMetadata(ids, routing.loadDocumentContextMetadata),
+    documentCatalog: async () => (await knowledgePack.overlayDocumentCatalog()) || routing.loadDocumentCatalog(),
     toolLoop: () => policyState.policy.features.toolLoop,
     assistantPolicy: () => assistantPolicyError(policyState.policy),
     hybridSkillSelection: () => policyState.policy.features.hybridSkillSelection,
@@ -832,6 +835,29 @@ async function main() {
   });
   updates.start();
   app.on('before-quit', () => updates.stop());
+  // Quiet daily Knowledge Pack check in packaged builds (including Store MSIX, where binary auto-updates stay with Store).
+  let knowledgePackInitialTimer: ReturnType<typeof setTimeout> | undefined;
+  let knowledgePackDailyTimer: ReturnType<typeof setInterval> | undefined;
+  if (app.isPackaged && process.env.STEP_DISABLE_UPDATES !== '1') {
+    const checkKnowledgePackQuietly = () => {
+      void knowledgePack
+        .refreshIfDue()
+        .then(res => {
+          if (res.checked && res.status.updated) {
+            diagnose('knowledge-pack-updated', { version: res.status.packVersion || '', docs: String(res.status.documentCount || 0) });
+          }
+        })
+        .catch(error => diagnose('knowledge-pack-check-failed', { code: errorCode(error) }));
+    };
+    knowledgePackInitialTimer = setTimeout(checkKnowledgePackQuietly, 45_000);
+    knowledgePackInitialTimer.unref?.();
+    knowledgePackDailyTimer = setInterval(checkKnowledgePackQuietly, 24 * 60 * 60 * 1000);
+    knowledgePackDailyTimer.unref?.();
+    app.on('before-quit', () => {
+      if (knowledgePackInitialTimer) clearTimeout(knowledgePackInitialTimer);
+      if (knowledgePackDailyTimer) clearInterval(knowledgePackDailyTimer);
+    });
+  }
   watchFile(policyState.path, { interval: 5000 }, () => {
     policyState = readPolicy();
     vault.invalidate();
@@ -3438,6 +3464,12 @@ async function main() {
       }
       case 'voiceStatus':
         return voice.status();
+      case 'knowledgePackStatus':
+        return knowledgePack.status();
+      case 'knowledgePackRefresh':
+        return knowledgePack.refresh();
+      case 'knowledgePackReset':
+        return knowledgePack.reset();
       case 'packList':
         return listPacks(store.settings().workspace || data, {
           ...policyState.policy,
