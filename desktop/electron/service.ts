@@ -59,6 +59,7 @@ import { sanitizeModelOutput, evaluateOutputQuality, buildRepairPrompt } from '.
 import {
   SKILL_REVIEW_SCHEMA,
   SKILL_REVIEW_SYSTEM,
+  isClarifyingQuestionReply,
   parseSkillReview,
   qualityFeedback,
   skillChecklist,
@@ -189,6 +190,8 @@ export type Harness = {
   documentMetadata?: (ids: string[]) => Promise<any[]>;
   /** Registered organization documents the assistant may read (manifest/documents.yaml). */
   documentCatalog?: () => Promise<CatalogEntry[]>;
+  /** Active root holding organization knowledge (may point to a verified refreshed Knowledge Pack overlay). */
+  knowledgeRoot?: () => string;
   permissionMode?: () => 'ask' | 'acceptEdits' | 'plan' | 'auto';
   memoryDir?: () => string;
   root: string;
@@ -255,6 +258,7 @@ const EMPLOYEE_LANGUAGE_RULE =
   'Write for employees without IT knowledge: use everyday words, short sentences and direct next steps. Keep familiar terms such as Skill, token and API key. Explain unavoidable jargon; omit empty introductions and repeated summaries. Keep facts, conditions and requested technical details.';
 export const CHAT_RULES = [
   'You are the STeP assistant. Reply conversationally using Markdown. Use the selected chat-language preference when set, unless the employee explicitly requests another language. Otherwise follow the current message language, defaulting to Thai when unclear. Answer the current message directly. Produce a document only when requested.',
+  'When presenting quantitative comparisons, trends or distributions as a chart in chat, you may emit a fenced chart JSON block (```chart) with {"type":"bar"|"stackedBar"|"horizontalBar"|"line"|"area"|"pie"|"donut"|"scatter","title":string,"unit"?:string,"valueFormat"?:"number"|"currency"|"percent","labels":string[],"series":[{"name":string,"data":number[]}]} (or points:[{x,y,label?}] for scatter); STeP Desktop renders it as an interactive offline chart with tooltips, switching and export.',
   'Do not execute tools, approve, submit, publish, or claim external actions. Do not invent citations.',
   'The workspace has Browser, Terminal, Background Tasks, Files and Changes. You may propose a tool request in a fenced step-tool JSON block with {tool:"browser"|"terminal"|"files"|"changes", input:string, content?:string}; requests need explicit user review and are never automatically executed. Use relative workspace paths for files and changes. Never request credentials.',
   'This is one continuous conversation: the earlier turns and every file sent in it are included. When the current message points back ("อันนี้", "ไฟล์ที่แนบ", "อ่านยัง"), resolve it from them and carry on with the earlier request. The file list is exact: if the person says they sent a file that is not listed, say plainly that it has not arrived and ask them to attach it again. If the request is still unclear, ask one short question in your usual voice.',
@@ -269,7 +273,7 @@ export const CHAT_RULES = [
 export const VERIFICATION_RULE =
   'Before saying work is done, created, sent or fixed, verify it in this task with a real tool result (test, lint or build output, a file or page read back, command output) and cite that evidence. A performed action is not proof of its outcome. If you could not verify, say what is unverified and how the employee can check it.';
 const WEB_RULE =
-  'For public facts that change over time (dates, holidays, announcements, news, prices, laws), call web_search with a short public query instead of answering from memory, then cite the sources with Markdown links. Never put private or STeP-internal details in a search query.';
+  'For public facts that change over time or public logistics (dates, holidays, announcements, news, prices, laws, public places, maps and driving directions), call web_search with a short public query instead of answering from memory, then cite the sources with Markdown links. Never put private or STeP-internal details in a search query.';
 const SKILL_RULE =
   'STeP Skills are procedures written by STeP teams. When the request is work a Skill below covers, load it first with the skill tool (input = its name) and follow it; load only the Skill the request needs. The index may be the top three candidates; use skill(input="",args.action=catalog) to discover other routed Skills when none fits. Otherwise help directly. The employee can also pick a Skill with / in the composer.';
 /** One line per Skill: name and its description, cut short. */
@@ -285,8 +289,19 @@ function skillRegistryText(entries: { name: string; description?: string }[]) {
 }
 const KNOWLEDGE_RULE =
   'STeP knowledge registry: ID | title | short purpose. <organization_knowledge> holds matching excerpts; a document under § ทั้งฉบับ is given complete, so answer from it without opening it again. If they do not answer the question, use reference(input=ID,args.action=outline) for headings, then reference(input=ID,args.section=heading) for a section, or reference(input=ID) to read the document. The index may show only the top three matching documents plus mandatory references; use reference(input="",args.action=catalog) for the complete readable index if needed. Read the relevant registered source before saying the documents do not cover it.';
+const CHART_GUIDANCE =
+  'When presenting numeric comparisons, trends, or proportions from verified data or spreadsheet attachments in chat, you may include a declarative fenced ```chart JSON block ({"type":"bar"|"stackedBar"|"horizontalBar"|"line"|"area"|"donut"|"pie"|"scatter","title":"...","unit":"...","labels":[...],"series":[{"name":"...","values":[...]}]}) so the app renders an interactive chart beside your summary. Use only exact verified figures from the provided data or host-computed statistics; never invent numbers.';
+
+/** Offer interactive chart guidance when spreadsheet data is attached or the user asks for charts/trends/comparisons. */
+export function shouldOfferChartHint(query: string, files: { name: string }[] = [], sourceText = ''): boolean {
+  if (files.some(f => /\.(?:xlsx|xls|csv|tsv)$/i.test(f.name || ''))) return true;
+  if (/สรุปสถิติตัวเลขที่ระบบคำนวณจากข้อมูลจริง/.test(sourceText)) return true;
+  return /กราฟ|แผนภูมิ|ชาร์ต|\bchart\b|\bplot\b|visualiz|แนวโน้ม|เปรียบเทียบ.*(?:ยอด|งบ|ค่าใช้จ่าย|เดือน|ไตรมาส|ปี)|สัดส่วน.*(?:งบ|ยอด|ค่าใช้จ่าย)/i.test(
+    query,
+  );
+}
 const ORGANIZATION_RULE =
-  'For anything about STeP itself (people and HR, welfare, leave, careers, procedures, policies, the quality system, facilities, contacts), answer from <organization_knowledge> or a registered document read with the reference tool, and name the document and section you used. If the organization documents do not cover it, say so plainly and suggest the owning team; never fill the gap from general knowledge, other organizations or the web.';
+  'For STeP internal rules, HR/welfare, leave, careers, finance/AFP rates, procedures, policies, the quality system, facilities, contacts, governance and authority, answer from <organization_knowledge> or a registered document read with the reference tool, and name the document and section you used. If the organization documents do not cover an internal rule, policy, rate or authority detail, say so plainly and suggest the owning team; never fill the gap from general knowledge or other organizations. For publicly verifiable external information about STeP not covered in the documents (such as driving directions, map links, public events or public announcements on official step.cmu.ac.th / cmu.ac.th pages), you may use web_search or web_fetch on official public sources and cite the verified Markdown links, clearly noting it comes from a public web source rather than an internal rule.';
 /** The Skill every disbursement case chat answers with (skills/common/claims-case-expert). */
 export const CLAIM_CASE_SKILL = 'claims-case-expert';
 /** Words that tie a text task to STeP itself; such text keeps the organization's documents in context. */
@@ -410,7 +425,10 @@ export class WorkService {
   private knowledgeIndex?: OrganizationKnowledge;
   private knowledge() {
     if (!this.harness.documentCatalog) return undefined;
-    this.knowledgeIndex ??= new OrganizationKnowledge(this.harness.root, this.harness.documentCatalog);
+    this.knowledgeIndex ??= new OrganizationKnowledge(
+      () => this.harness.knowledgeRoot?.() || this.harness.root,
+      this.harness.documentCatalog,
+    );
     return this.knowledgeIndex;
   }
   /**
@@ -1925,6 +1943,7 @@ export class WorkService {
               ]
             : []),
           ...(handoff ? [section('previous_step_draft', handoff)] : []),
+          ...(chat && !textOnly && shouldOfferChartHint(latest, session.files || [], attachments || filesSection) ? [CHART_GUIDANCE] : []),
           ...requestSections,
           ...(revising ? [section('revision_requests', masked((session.followUps || []).join('\n')))] : []),
         ].join('\n\n');
@@ -2479,7 +2498,8 @@ export class WorkService {
                 skillReviewed ||
                 !this.harness.skillReview?.() ||
                 !skillReviewSupported(connection) ||
-                this.harness.permissionMode?.() === 'plan'
+                this.harness.permissionMode?.() === 'plan' ||
+                isClarifyingQuestionReply(text)
                   ? ''
                   : skillChecklist(activeSystem.selectedInstructions.join('\n\n'));
               if (!checklist) return undefined;
@@ -2741,7 +2761,7 @@ export class WorkService {
       // The answer check compares the answer with the STeP excerpts it drew on. A chat answer is finished and shown
       // first and the check runs after it in the background (it can take far longer than the answer on some models);
       // an isolated side question still waits for it, since its record is read once when the question ends.
-      const checking = groundedIn.length > 0 && Boolean(this.harness.answerCheck?.());
+      const checking = groundedIn.length > 0 && Boolean(this.harness.answerCheck?.()) && !isClarifyingQuestionReply(handoff);
       const checkLater = checking && !options.isolatedQuestion;
       const runCheck = async (signal: AbortSignal) => {
         const calledAt = Date.now();
