@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { FileText, LoaderCircle, Paperclip, Sparkles, X } from './icons';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { FileAudio, FileText, LoaderCircle, Mic, Paperclip, Sparkles, X } from './icons';
 import { ConfirmDialog } from './ui';
-import type { Attachment, Connection } from './types';
+import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
+import type { Attachment, Connection, DesktopAPI } from './types';
 import {
   DOCUMENT_TOOLS,
   documentTool,
@@ -51,10 +52,13 @@ export type DocumentForm = {
   sourceRole?: DocumentAttachmentRole;
 };
 export function DocumentTools({
+  api,
   connections,
   connectionId,
   chooseConnection,
   attach,
+  attachAudio,
+  createAudioSession,
   detach,
   draft,
   existingDraft,
@@ -62,12 +66,16 @@ export function DocumentTools({
   consumedTask,
   busy,
   onError,
+  onNotify,
   openAiSettings,
 }: {
+  api?: DesktopAPI;
   connections: Connection[];
   connectionId: string;
   chooseConnection: (id: string) => void;
   attach: (id: DocumentToolId) => Promise<DocumentAttachment | null>;
+  attachAudio?: (id: DocumentToolId) => Promise<DocumentAttachment | null>;
+  createAudioSession?: (id: DocumentToolId) => Promise<string | undefined>;
   detach?: (sessionId: string, fileId: string) => Promise<void>;
   draft: (id: DocumentToolId, form: DocumentForm) => Promise<void>;
   existingDraft?: { id: string; tool: DocumentToolId; title: string };
@@ -75,6 +83,7 @@ export function DocumentTools({
   consumedTask: string;
   busy: boolean;
   onError: (error: unknown) => void;
+  onNotify?: (message: string, kind?: 'info' | 'error') => void;
   openAiSettings: () => void;
 }) {
   const [selected, setSelected] = useState<DocumentToolId>(() => existingDraft?.tool || 'tor');
@@ -86,7 +95,32 @@ export function DocumentTools({
   const form = forms[selected] || { values: {}, variant: profile.variants[0].id };
   const ready = connections.filter(c => c.ready);
   const connected = ready.some(c => c.id === connectionId);
-  const disabled = busy || working;
+  const ensureMinutesAudioSession = useCallback(
+    () => (createAudioSession ? createAudioSession('minutes') : Promise.resolve(undefined)),
+    [createAudioSession],
+  );
+  const onMinutesAudioAttached = useCallback((sessionId: string, file: Attachment) => {
+    setForms(current => {
+      const existing = current.minutes || { values: {}, variant: documentTool('minutes')!.variants[0].id };
+      return { ...current, minutes: { ...existing, source: { sessionId, file }, sourceRole: 'source' } };
+    });
+  }, []);
+  const onMinutesAudioSaved = useCallback((message: string) => onNotify?.(message, 'info'), [onNotify]);
+  const onMinutesAudioDiscarded = useCallback(
+    (sessionId: string) => {
+      if (api && sessionId) void api.call('remove', { id: sessionId }).catch(() => {});
+    },
+    [api],
+  );
+  const meetingRecorder = useMeetingRecorder({
+    api,
+    ensureSession: ensureMinutesAudioSession,
+    onAttached: onMinutesAudioAttached,
+    onSaved: onMinutesAudioSaved,
+    onDiscarded: onMinutesAudioDiscarded,
+  });
+  const recordingBusy = meetingRecorder.state !== 'idle';
+  const disabled = busy || working || recordingBusy;
   const invitation = selected === 'letter' && form.variant === 'invitation';
   const links: InvitationPresentation = {
     rsvpUrl: form.values.rsvpUrl || '',
@@ -326,20 +360,54 @@ export function DocumentTools({
           </p>
         </details>
         <div className="document-source">
-          <button
-            type="button"
-            className="quiet"
-            disabled={disabled || !connected || Boolean(form.source)}
-            onClick={() =>
-              void run(async () => {
-                const source = await attach(selected);
-                if (source) update({ source, sourceRole: source.file.templateReady ? 'template' : 'source' });
-              })
-            }
-          >
-            <Paperclip size={16} />
-            {t('แนบต้นเรื่อง / แบบฟอร์มหน่วยงาน')}
-          </button>
+          <div className="document-source-actions">
+            <button
+              type="button"
+              className="quiet"
+              disabled={disabled || !connected || Boolean(form.source)}
+              onClick={() =>
+                void run(async () => {
+                  const source = await attach(selected);
+                  if (source) update({ source, sourceRole: source.file.templateReady ? 'template' : 'source' });
+                })
+              }
+            >
+              <Paperclip size={16} />
+              {t('แนบต้นเรื่อง / แบบฟอร์มหน่วยงาน')}
+            </button>
+            {selected === 'minutes' && api && (
+              <>
+                <button
+                  type="button"
+                  className="quiet"
+                  disabled={disabled || !connected || Boolean(form.source)}
+                  title={t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')}
+                  onClick={() => void meetingRecorder.start()}
+                >
+                  <Mic size={16} />
+                  {t('อัดเสียงประชุมสด')}
+                </button>
+                {attachAudio && (
+                  <button
+                    type="button"
+                    className="quiet"
+                    disabled={disabled || !connected || Boolean(form.source)}
+                    title={t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')}
+                    onClick={() =>
+                      void run(async () => {
+                        const source = await attachAudio('minutes');
+                        if (source) update({ source, sourceRole: 'source' });
+                      })
+                    }
+                  >
+                    <FileAudio size={16} />
+                    {t('แนบไฟล์เสียงประชุม')}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          {selected === 'minutes' && <MeetingRecorderBar recorder={meetingRecorder} />}
           {form.source && (
             <div className="document-source-preview">
               <strong>{form.source.file.name}</strong>

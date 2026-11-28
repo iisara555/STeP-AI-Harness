@@ -3754,4 +3754,48 @@ export const en: Record<string, string> = {
   'ยังดึงคลังความรู้รุ่นใหม่ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อเครือข่ายหรือแจ้งผู้ดูแล':
     'Could not download the latest knowledge pack. Check your network connection or contact your administrator',
   คลังความรู้มีขนาดใหญ่เกินกำหนดที่แอปอนุญาต: 'The knowledge pack exceeds the maximum size allowed by the app',
+  แนบไฟล์เสียงประชุม: 'Attach meeting audio',
+  'แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)': 'Attach meeting audio to transcribe and summarise decisions (MP3, M4A, WAV)',
+  คำสั่งด่วนสำหรับไฟล์เสียงประชุม: 'Quick actions for meeting audio',
+  'สรุปมติและ Action Items': 'Summarise decisions & Action Items',
+  ร่างรายงานการประชุม: 'Draft meeting minutes',
+  'ช่วยสรุปมติที่ประชุม ประเด็นสำคัญ และรายการงาน (Action Items พร้อมผู้รับผิดชอบและกำหนดส่ง) จากบันทึกเสียงที่ถอดข้อความไว้':
+    'Summarise meeting decisions, key points, and Action Items (owners and due dates) from the transcribed recording',
+  'ช่วยร่างรายงานการประชุมฉบับทางการจากบันทึกเสียงที่ถอดข้อความไว้ แยกระเบียบวาระ มติ และสิ่งที่ต้องติดตาม':
+    'Draft formal meeting minutes from the transcribed recording, separated by agenda items, resolutions, and follow-ups',
+  อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ: 'Allow sending meeting audio for transcription',
+  'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน':
+    'Audio file "{0}" ({1}) will be sent to {2} for transcription; the transcript will then pass the privacy check for your review',
+  'ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง':
+    'Meeting audio transcribed ({0} · {1} chars) · review transcript before sending',
+  'ไฟล์เสียงประชุมมีขนาดเกิน 20 MB กรุณาบีบอัดเป็น MP3/M4A หรือแบ่งไฟล์เป็นช่วงก่อนแนบใหม่':
+    'Meeting audio exceeds 20 MB. Compress to MP3/M4A or split into shorter segments and attach again',
+  'ไฟล์เสียงไม่ถูกต้องหรือยังไม่รองรับ กรุณาใช้ไฟล์ MP3, M4A, WAV, OGG, WEBM, FLAC หรือ AAC':
+    'Audio file is invalid or unsupported. Use MP3, M4A, WAV, OGG, WEBM, FLAC, or AAC',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงไฟล์ประชุมโดยตรง กรุณาเลือก Gemini API หรือ OpenAI API (หรือเปิดใช้ Whisper ในเครื่อง) แล้วลองใหม่':
+    'The selected AI account cannot transcribe meeting audio directly. Switch to Gemini API or OpenAI API (or enable local Whisper) and try again',
+  'ถอดข้อความจากไฟล์เสียงประชุมไม่สำเร็จ กรุณาตรวจว่าไฟล์มีเสียงพูดชัดเจนและบัญชี AI พร้อมใช้งาน':
+    'Could not transcribe the meeting audio. Check that speech is audible and the AI connection is ready',
+  ยกเลิกการส่งไฟล์เสียงเพื่อถอดข้อความแล้ว: 'Cancelled sending meeting audio for transcription',
+  อัดเสียงประชุมสด: 'Record meeting audio live',
+  'อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)':
+    'Record meeting audio live from microphone to transcribe and summarise (up to 60 min)',
+  เริ่มอัดเสียงประชุม: 'Start recording meeting',
+  อนุญาตเปิดไมโครโฟนเพื่ออัดเสียงประชุม: 'Allow microphone access to record meeting',
+  'บันทึกได้สูงสุด 60 นาที (ไม่เกิน 20 MB) เสียงเก็บในเครื่องชั่วคราว และจะถามยืนยันอีกครั้งก่อนส่งถอดข้อความ':
+    'Records up to 60 minutes (max 20 MB). Audio stays in local memory until you stop and confirm sending for transcription.',
+  บันทึกไฟล์เสียงประชุม: 'Save meeting recording',
+  บันทึกไฟล์เสียงประชุมลงเครื่องแล้ว: 'Meeting recording saved to disk',
+  ปิดแจ้งเตือนเสียง: 'Dismiss audio error',
+  'กำลังเตรียมไมโครโฟน…': 'Preparing microphone…',
+  พักชั่วคราว: 'Paused',
+  อัดต่อ: 'Resume',
+  พัก: 'Pause',
+  หยุดและถอดเสียง: 'Stop & transcribe',
+  ยกเลิกการอัดเสียง: 'Cancel recording',
+  'กำลังถอดข้อความจากเสียงประชุม ({0})…': 'Transcribing meeting recording ({0})…',
+  ลองถอดเสียงอีกครั้ง: 'Retry transcription',
+  บันทึกไฟล์เสียงลงเครื่อง: 'Save audio file locally',
+  ทิ้งไฟล์เสียงที่อัด: 'Discard recording',
+  กรุณากดอนุญาตเปิดไมโครโฟนสำหรับรอบการอัดเสียงนี้ก่อน: 'Please allow microphone access for this recording session first',
 };

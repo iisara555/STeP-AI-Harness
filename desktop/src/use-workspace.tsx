@@ -835,6 +835,23 @@ export function useWorkspace() {
     await api!.call('remove', { id: task.id }).catch(() => {});
     return null;
   }
+  async function attachDocumentAudio(tool: DocumentToolId): Promise<DocumentAttachment | null> {
+    const task = await createDocumentTask(tool);
+    if (!task) return null;
+    try {
+      const file = await api!.call('attach', { id: task.id, audio: true, documentTool: tool });
+      if (file) return { sessionId: task.id, file };
+    } catch (error) {
+      await api!.call('remove', { id: task.id }).catch(() => {});
+      throw error;
+    }
+    await api!.call('remove', { id: task.id }).catch(() => {});
+    return null;
+  }
+  async function createDocumentAudioSession(tool: DocumentToolId): Promise<string | undefined> {
+    const task = await createDocumentTask(tool);
+    return task?.id;
+  }
   async function detachDocument(sessionId: string, attachmentId: string) {
     await api!.call('detach', { id: sessionId, attachmentId }).catch(() => {});
     const targetSession = snapshot?.sessions.find(s => s.id === sessionId);
@@ -954,11 +971,11 @@ export function useWorkspace() {
       return merged;
     });
   }
-  async function attachFiles(vision = false) {
+  async function attachFiles(vision = false, audio = false) {
     const version = navigationVersion.current;
     const id = selected || (await createTask(version))?.id;
     if (!id || version !== navigationVersion.current) return;
-    const response = await api!.call('attach', { id, vision, multiple: true });
+    const response = await api!.call('attach', { id, vision, audio, multiple: true });
     const added: Attachment[] = Array.isArray(response) ? response : response ? [response] : [];
     if (version !== navigationVersion.current || currentId.current !== id) {
       await Promise.all(added.map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
@@ -967,6 +984,20 @@ export function useWorkspace() {
     addFiles(id, added);
     const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
     if (inspection) setInspecting(inspection);
+  }
+  async function ensureSessionForAudio() {
+    const version = navigationVersion.current;
+    const id = selected || (await createTask(version))?.id;
+    if (!id || version !== navigationVersion.current) return undefined;
+    return id;
+  }
+  function attachExternalFile(id: string, attachment: Attachment) {
+    if (currentId.current !== id) {
+      void api!.call('detach', { id, attachmentId: attachment.id }).catch(() => {});
+      return;
+    }
+    addFiles(id, [attachment]);
+    setInspecting(attachment);
   }
   async function pasteImage(file: File) {
     if (running || sendInFlight.current || pasteInFlight.current) {
@@ -1690,6 +1721,8 @@ export function useWorkspace() {
     receiptHandoff,
     createDocumentTask,
     attachDocument,
+    attachDocumentAudio,
+    createDocumentAudioSession,
     draftDocument,
     reviseDocument,
     create,
@@ -1697,6 +1730,8 @@ export function useWorkspace() {
     discardFiles,
     removeFile,
     attachFiles,
+    ensureSessionForAudio,
+    attachExternalFile,
     pasteImage,
     send,
     askAside,

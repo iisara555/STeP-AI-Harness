@@ -13,9 +13,11 @@ import {
   Copy,
   Download,
   Eye,
+  FileAudio,
   FileText,
   ImagePlus,
   LoaderCircle,
+  Mic,
   Paperclip,
   Play,
   Plus,
@@ -37,6 +39,7 @@ import { Readiness } from './readiness';
 import { ConfirmDialog, RichText, formatElapsed } from './ui';
 import { ThinkingScribble, waitingKind } from './thinking-scribble';
 import { VoiceButton } from './voice';
+import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
 import { COMPOSER_WORKFLOWS, WORKFLOW_LABELS, WorkPlanCard } from './work-plan';
 import { WelcomeGreeting } from './welcome-greeting';
 import { liveAnswer, liveThinking, offerWriteNow, useElapsed, useLiveRun, useSteadyLabel } from './live-run';
@@ -64,6 +67,8 @@ export function ConversationView({ v }: { v: AppView }) {
     activeUsageAccount,
     activityAt,
     attachFiles,
+    attachExternalFile,
+    ensureSessionForAudio,
     aiLabel,
     aiPicker,
     aiPickerRef,
@@ -167,6 +172,22 @@ export function ConversationView({ v }: { v: AppView }) {
     workflow,
     workflowRef,
   } = v;
+  const meetingRecorder = useMeetingRecorder({
+    api,
+    ensureSession: ensureSessionForAudio,
+    onAttached: attachExternalFile,
+    onSaved: message => notify(message, 'info'),
+  });
+  const recordingBusy = meetingRecorder.state !== 'idle';
+  // Keep everyday chat uncluttered: show meeting audio controls here only when using /meeting-summary or working with audio.
+  const meetingChatContext = Boolean(
+    forced?.name === 'meeting-summary' ||
+    session?.skill === 'meeting-summary' ||
+    session?.documentTool === 'minutes' ||
+    files.some(f => f.audio) ||
+    recordingBusy ||
+    meetingRecorder.error,
+  );
   // Streamed text and the clock change many times a second, so only this view and the status bar follow them.
   const stream = useLiveRun(run => run.stream);
   const thought = useLiveRun(run => run.thought);
@@ -933,7 +954,13 @@ export function ConversationView({ v }: { v: AppView }) {
                         onClick={() => setInspecting(f)}
                         title={f.usable ? f.status : errorText[f.reason || ''] || f.status}
                       >
-                        {f.imagePreview ? <img src={f.imagePreview} alt={t('ตัวอย่างภาพแนบ')} /> : <Paperclip size={13} />}
+                        {f.imagePreview ? (
+                          <img src={f.imagePreview} alt={t('ตัวอย่างภาพแนบ')} />
+                        ) : f.audio ? (
+                          <FileAudio size={13} />
+                        ) : (
+                          <Paperclip size={13} />
+                        )}
                         <span className="attachment-label">
                           {f.name}
                           {f.imagePreview && f.usable && <small>{t(f.vision ? 'ส่งภาพให้ AI' : 'ส่งเฉพาะข้อความ OCR')}</small>}
@@ -947,6 +974,37 @@ export function ConversationView({ v }: { v: AppView }) {
                   ))}
                 </div>
               )}
+              {files.some(f => f.audio && f.usable) && !query.trim() && !running && (
+                <div className="composer-chips" role="group" aria-label={t('คำสั่งด่วนสำหรับไฟล์เสียงประชุม')}>
+                  <button
+                    type="button"
+                    className="source-chip quiet"
+                    onClick={() => {
+                      setQuery(
+                        t(
+                          'ช่วยสรุปมติที่ประชุม ประเด็นสำคัญ และรายการงาน (Action Items พร้อมผู้รับผิดชอบและกำหนดส่ง) จากบันทึกเสียงที่ถอดข้อความไว้',
+                        ),
+                      );
+                      composerRef.current?.focus();
+                    }}
+                  >
+                    <FileAudio size={13} /> {t('สรุปมติและ Action Items')}
+                  </button>
+                  <button
+                    type="button"
+                    className="source-chip quiet"
+                    onClick={() => {
+                      setQuery(
+                        t('ช่วยร่างรายงานการประชุมฉบับทางการจากบันทึกเสียงที่ถอดข้อความไว้ แยกระเบียบวาระ มติ และสิ่งที่ต้องติดตาม'),
+                      );
+                      composerRef.current?.focus();
+                    }}
+                  >
+                    <FileText size={13} /> {t('ร่างรายงานการประชุม')}
+                  </button>
+                </div>
+              )}
+              <MeetingRecorderBar recorder={meetingRecorder} />
               {pastingImage && (
                 <p className="composer-image-status small muted" role="status">
                   {t('กำลังเตรียมภาพ…')}
@@ -1204,6 +1262,28 @@ export function ConversationView({ v }: { v: AppView }) {
                     >
                       <ImagePlus size={18} />
                     </button>
+                  )}
+                  {meetingChatContext && (
+                    <>
+                      <button
+                        className="icon"
+                        aria-label={t('แนบไฟล์เสียงประชุม')}
+                        title={t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')}
+                        disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
+                        onClick={() => void action(() => attachFiles(false, true))}
+                      >
+                        <FileAudio size={18} />
+                      </button>
+                      <button
+                        className={`icon ${meetingRecorder.state === 'recording' || meetingRecorder.state === 'paused' ? 'active' : ''}`}
+                        aria-label={t('อัดเสียงประชุมสด')}
+                        title={t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')}
+                        disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
+                        onClick={() => void meetingRecorder.start()}
+                      >
+                        <Mic size={18} />
+                      </button>
+                    </>
                   )}
                   <select
                     className="pill-select"

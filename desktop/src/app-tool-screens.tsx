@@ -13,6 +13,8 @@ export function ToolScreens({ v }: { v: AppView }) {
   const {
     api,
     attachDocument,
+    attachDocumentAudio,
+    createDocumentAudioSession,
     detachDocument,
     caseSend,
     caseSessions,
@@ -82,10 +84,13 @@ export function ToolScreens({ v }: { v: AppView }) {
       {documentsOpened && (
         <div style={{ display: view === 'documents' && !settings ? 'contents' : 'none' }}>
           <DocumentTools
+            api={api}
             connections={snapshot.connections}
             connectionId={connectionId}
             chooseConnection={setConnectionId}
             attach={attachDocument}
+            attachAudio={attachDocumentAudio}
+            createAudioSession={createDocumentAudioSession}
             detach={detachDocument}
             draft={draftDocument}
             existingDraft={
@@ -97,6 +102,7 @@ export function ToolScreens({ v }: { v: AppView }) {
             consumedTask={consumedDocumentTask}
             busy={running}
             onError={e => notify(explainError(e), 'error')}
+            onNotify={notify}
             openAiSettings={openAiSettings}
           />
         </div>

@@ -79,6 +79,15 @@
 .document-source {
   margin: var(--space-4) 0;
 }
+.document-source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.document-source .meeting-recorder-bar {
+  margin: var(--space-3) 0 0;
+}
 .document-source-preview {
   padding: var(--space-3);
   border: 1px solid var(--line);

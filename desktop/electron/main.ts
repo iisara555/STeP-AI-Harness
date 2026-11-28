@@ -124,6 +124,17 @@ import { validateKeybindings } from '../src/commands';
 import { Voice } from './voice';
 import { KnowledgePackManager } from './knowledge-pack';
 import {
+  AUDIO_EXTENSIONS,
+  extensionFromAudioMime,
+  formatAudioBytes,
+  formatMeetingTranscript,
+  isAudioExtension,
+  meetingRecordingFilename,
+  resolveAudioTranscriptionTarget,
+  transcribeMeetingAudio,
+  validateAudioBuffer,
+} from './meeting-audio';
+import {
   installPack,
   installSkillFile,
   installSkillText,
@@ -315,13 +326,15 @@ async function main() {
   await prepareLocalData(data);
   logFile = join(data, 'logs', 'diagnostics.jsonl');
   let voicePermissionUntil = 0,
-    voiceTicketUntil = 0;
+    voiceTicketUntil = 0,
+    meetingRecordPermissionUntil = 0,
+    meetingRecordTicketUntil = 0;
   electronSession.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
     callback(
       permission === 'notifications' ||
         (permission === 'media' &&
           contents.id === window?.webContents.id &&
-          Date.now() < voicePermissionUntil &&
+          (Date.now() < voicePermissionUntil || Date.now() < meetingRecordPermissionUntil) &&
           'mediaTypes' in details &&
           details.mediaTypes?.length === 1 &&
           details.mediaTypes[0] === 'audio'),
@@ -332,7 +345,7 @@ async function main() {
       permission === 'notifications' ||
       (permission === 'media' &&
         contents?.id === window?.webContents.id &&
-        Date.now() < voicePermissionUntil &&
+        (Date.now() < voicePermissionUntil || Date.now() < meetingRecordPermissionUntil) &&
         details.mediaType === 'audio'),
   );
   store = new Store(join(data, 'workspace.sqlite'));
@@ -877,6 +890,8 @@ async function main() {
     voice.cancel();
     voicePermissionUntil = 0;
     voiceTicketUntil = 0;
+    meetingRecordPermissionUntil = 0;
+    meetingRecordTicketUntil = 0;
     approvals.close();
     questions.close();
     diagnose('policy-reloaded', {
@@ -3738,6 +3753,115 @@ async function main() {
         voicePermissionUntil = 0;
         return voice.transcribe(input.wav);
       }
+      case 'meetingAudioRecordCancel': {
+        meetingRecordPermissionUntil = 0;
+        meetingRecordTicketUntil = 0;
+        return true;
+      }
+      case 'meetingAudioRecordPermission': {
+        const sessionId = inputText(input.id, 60);
+        const recSession = store.session(sessionId);
+        const recConnection = store.get<Connection>('connection', recSession.connectionId);
+        const voiceState = await voice.status().catch(() => ({ enabled: false, installed: false }));
+        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy);
+        if (!target && !(voiceState.enabled && voiceState.installed)) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
+        const consent = await dialog.showMessageBox(window!, {
+          type: 'question',
+          buttons: [tm('ยกเลิก'), tm('เริ่มอัดเสียงประชุม')],
+          defaultId: 0,
+          cancelId: 0,
+          message: tm('อนุญาตเปิดไมโครโฟนเพื่ออัดเสียงประชุม'),
+          detail: tm('บันทึกได้สูงสุด 60 นาที (ไม่เกิน 20 MB) เสียงเก็บในเครื่องชั่วคราว และจะถามยืนยันอีกครั้งก่อนส่งถอดข้อความ'),
+        });
+        if (consent.response !== 1) throw new Error('CANCELLED');
+        meetingRecordPermissionUntil = Date.now() + 30_000;
+        meetingRecordTicketUntil = Date.now() + 90 * 60_000;
+        return { granted: true };
+      }
+      case 'meetingAudioSaveRecording': {
+        if (Date.now() >= meetingRecordTicketUntil || !(input.bytes instanceof Uint8Array))
+          throw new Error('AUDIO_RECORD_APPROVAL_REQUIRED');
+        const ext = extensionFromAudioMime(inputText(input.mime || 'audio/webm', 80));
+        const bytes = Buffer.from(input.bytes);
+        validateAudioBuffer(ext, bytes);
+        const selected = await dialog.showSaveDialog(window!, {
+          title: tm('บันทึกไฟล์เสียงประชุม'),
+          defaultPath: meetingRecordingFilename(ext),
+          filters: [{ name: 'Meeting audio', extensions: [ext] }],
+        });
+        if (selected.canceled || !selected.filePath) return { saved: false };
+        await writeFile(selected.filePath, bytes);
+        return { saved: true, path: selected.filePath };
+      }
+      case 'meetingAudioAttachRecording': {
+        if (Date.now() >= meetingRecordTicketUntil || !(input.bytes instanceof Uint8Array))
+          throw new Error('AUDIO_RECORD_APPROVAL_REQUIRED');
+        const sessionId = inputText(input.id, 60);
+        const recSession = store.session(sessionId);
+        const recConnection = store.get<Connection>('connection', recSession.connectionId);
+        const ext = extensionFromAudioMime(inputText(input.mime || 'audio/webm', 80));
+        const bytes = Buffer.from(input.bytes);
+        validateAudioBuffer(ext, bytes);
+        const fileName = meetingRecordingFilename(ext);
+        let transcript = '';
+        let backendLabel = '';
+        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy);
+        if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
+        const apiKey = recConnection ? await key(recConnection) : undefined;
+        if (target.keyRequired && !apiKey) throw new Error('API_KEY_REQUIRED');
+        const ok = await approvals.request(
+          approvals.rule(store.settings().workspace || data, 'audio_transcribe', `${fileName}:${target.hostLabel}`),
+          {
+            title: tm('อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ'),
+            body: tm(
+              'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน',
+              fileName,
+              formatAudioBytes(bytes.length),
+              target.hostLabel,
+            ),
+            privacyClass: 'restricted',
+            allowRemember: false,
+            sessionId,
+          },
+        );
+        if (!ok) throw new Error('AUDIO_CONSENT_DENIED');
+        const transcribed = await transcribeMeetingAudio({
+          fileName,
+          extension: ext,
+          bytes,
+          target,
+          apiKey,
+        });
+        transcript = transcribed.transcript;
+        backendLabel = transcribed.backendLabel;
+        const formatted = formatMeetingTranscript({ fileName, bytes: bytes.length, backendLabel, transcript });
+        const scanned = harness.privacy(formatted);
+        const report = { ...scanned, extractionStatus: 'text-extracted' };
+        const { sourceUsable, usable, reason } = attachmentCapabilities(report, false);
+        const view: Attachment = {
+          id: randomUUID(),
+          name: fileName,
+          status: usable
+            ? tm('ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง', backendLabel, transcript.length)
+            : tm('ส่งไฟล์นี้ให้ AI ไม่ได้'),
+          preview: usable ? report.redactedText : '',
+          usable,
+          sourceUsable,
+          audio: true,
+          ...(reason ? { reason } : {}),
+        };
+        store.session(sessionId);
+        attachments.set(view.id, {
+          view,
+          text: sourceUsable ? ocrAttachmentSource(report, 'attachment:' + view.id) : '',
+          sessionId,
+          sourceUsable,
+        });
+        // Consume the recording ticket only after transcription & attach succeed so errors remain retryable/savable.
+        meetingRecordTicketUntil = 0;
+        meetingRecordPermissionUntil = 0;
+        return view;
+      }
       case 'keyboardSettings': {
         if (typeof input.vimMode !== 'boolean') throw new Error('INVALID_SETTINGS');
         const s = { ...store.settings(), keybindings: validateKeybindings(input.keybindings), vimMode: input.vimMode };
@@ -5269,9 +5393,11 @@ async function main() {
         const fromClipboard = method === 'attachClipboard';
         const allowMultiple = !fromClipboard && input.multiple === true && input.documentTool === undefined;
         const vision = fromClipboard ? policyState.policy.features.vision : input.vision === true;
+        const audioOnly = !fromClipboard && !vision && input.audio === true;
         // Pictures go only to a connection that can carry them. Gemini through Antigravity (and Copilot) get the local
         // OCR text of an image or scanned PDF instead (src/vision-transport.ts).
-        const imagesAccepted = takesImages(store.get<Connection>('connection', attachingSession.connectionId)?.provider);
+        const sessionConnection = store.get<Connection>('connection', attachingSession.connectionId);
+        const imagesAccepted = takesImages(sessionConnection?.provider);
         if (vision && !policyState.policy.features.vision) throw new Error('VISION_DISABLED');
         const attachmentTool = input.documentTool === undefined ? undefined : documentTool(input.documentTool);
         if (input.documentTool !== undefined && !attachmentTool) throw new Error('INVALID_DOCUMENT_TOOL');
@@ -5293,9 +5419,66 @@ async function main() {
             }
           }
           let report: any;
+          let audioMeta: { backendLabel: string; chars: number } | undefined;
           let excelMeta: { sheets: number; rows: number } | undefined;
           let images: VisionInput[] | undefined;
-          if (extension === 'xlsx') {
+          if (isAudioExtension(extension)) {
+            const bytes = await readFile(path);
+            validateAudioBuffer(extension, bytes);
+            let transcript = '';
+            let backendLabel = '';
+            // Prefer local offline Whisper when installed & compatible (16kHz mono WAV <= 60s); otherwise use consented AI audio API.
+            const voiceState = await voice.status().catch(() => ({ enabled: false, installed: false }));
+            if (voiceState.enabled && voiceState.installed && extension === 'wav' && bytes.length <= 1_920_044) {
+              try {
+                const local = await voice.transcribe(bytes);
+                transcript = local.text;
+                backendLabel = 'Whisper ในเครื่อง';
+              } catch {
+                // Fall through to configured audio transcription API when WAV encoding differs from 16kHz mono PCM.
+              }
+            }
+            if (!transcript) {
+              const target = resolveAudioTranscriptionTarget(sessionConnection, policyState.policy);
+              if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
+              const apiKey = sessionConnection ? await key(sessionConnection) : undefined;
+              if (target.keyRequired && !apiKey) throw new Error('API_KEY_REQUIRED');
+              const ok = await approvals.request(
+                approvals.rule(store.settings().workspace || data, 'audio_transcribe', `${basename(path)}:${target.hostLabel}`),
+                {
+                  title: tm('อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ'),
+                  body: tm(
+                    'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน',
+                    basename(path),
+                    formatAudioBytes(bytes.length),
+                    target.hostLabel,
+                  ),
+                  privacyClass: 'restricted',
+                  allowRemember: false,
+                  sessionId,
+                },
+              );
+              if (!ok) throw new Error('AUDIO_CONSENT_DENIED');
+              const transcribed = await transcribeMeetingAudio({
+                fileName: basename(path),
+                extension,
+                bytes,
+                target,
+                apiKey,
+              });
+              transcript = transcribed.transcript;
+              backendLabel = transcribed.backendLabel;
+            }
+            const formatted = formatMeetingTranscript({
+              fileName: basename(path),
+              bytes: bytes.length,
+              backendLabel,
+              transcript,
+            });
+            const scanned = harness.privacy(formatted);
+            report = { ...scanned, extractionStatus: 'text-extracted' };
+            audioMeta = { backendLabel, chars: transcript.length };
+          } else if (extension === 'xlsx') {
             try {
               const info = await stat(path);
               if (info.size > 8_000_000) {
@@ -5411,23 +5594,26 @@ async function main() {
                     ? directImage
                       ? tm('ภาพต้นฉบับพร้อมส่ง · ตรวจภาพก่อนส่ง')
                       : tm('ส่งภาพต้นฉบับพร้อมข้อความ OCR · ตรวจภาพก่อนยืนยัน')
-                    : report.ocr
-                      ? tm('อ่านข้อความด้วย OCR · ตรวจความถูกต้องก่อนส่ง')
-                      : excelMeta
-                        ? tm(
-                            'อ่านไฟล์ Excel แล้ว ({0} ชีต · {1} แถว) · คำนวณสถิติเบื้องต้นพร้อมวิเคราะห์',
-                            excelMeta.sheets,
-                            excelMeta.rows,
-                          )
-                        : report.images
-                          ? tm('ตรวจข้อความแล้ว · รูปภาพ {0} รูปในไฟล์ไม่ได้ส่งให้ AI ถ้ามีข้อมูลสำคัญในรูปให้พิมพ์เพิ่ม', report.images)
-                          : tm('ตรวจข้อความแล้ว · ต้องทบทวนก่อนส่ง')
+                    : audioMeta
+                      ? tm('ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง', audioMeta.backendLabel, audioMeta.chars)
+                      : report.ocr
+                        ? tm('อ่านข้อความด้วย OCR · ตรวจความถูกต้องก่อนส่ง')
+                        : excelMeta
+                          ? tm(
+                              'อ่านไฟล์ Excel แล้ว ({0} ชีต · {1} แถว) · คำนวณสถิติเบื้องต้นพร้อมวิเคราะห์',
+                              excelMeta.sheets,
+                              excelMeta.rows,
+                            )
+                          : report.images
+                            ? tm('ตรวจข้อความแล้ว · รูปภาพ {0} รูปในไฟล์ไม่ได้ส่งให้ AI ถ้ามีข้อมูลสำคัญในรูปให้พิมพ์เพิ่ม', report.images)
+                            : tm('ตรวจข้อความแล้ว · ต้องทบทวนก่อนส่ง')
                 : tm('ส่งไฟล์นี้ให้ AI ไม่ได้'),
             preview: nativeDescription ? tm('ใช้โครงแม่แบบและชื่อช่อง กรอกข้อมูลของงานใหม่แยกในฟอร์ม') : usable ? report.redactedText : '',
             usable,
             ...(nativeDescription ? { templateReady: true } : {}),
             sourceUsable,
             ...(images?.length ? { vision: true } : {}),
+            ...(audioMeta ? { audio: true } : {}),
             ...(clipboardPreview || images?.length
               ? { imagePreview: clipboardPreview || `data:${images![0].mime};base64,${images![0].data}` }
               : {}),
@@ -5461,14 +5647,17 @@ async function main() {
           } else {
             const result = await dialog.showOpenDialog(window, {
               properties: allowMultiple ? ['openFile', 'multiSelections'] : ['openFile'],
-              filters: [
-                {
-                  name: 'Documents and images',
-                  extensions: vision
-                    ? ['png', 'jpg', 'jpeg', 'webp']
-                    : ['txt', 'md', 'csv', 'tsv', 'xlsx', 'pdf', 'docx', ...OCR_EXTENSIONS],
-                },
-              ],
+              filters: audioOnly
+                ? [{ name: 'Meeting audio (MP3, M4A, WAV, OGG, WEBM)', extensions: [...AUDIO_EXTENSIONS] }]
+                : vision
+                  ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }]
+                  : [
+                      {
+                        name: 'Documents, images and audio',
+                        extensions: ['txt', 'md', 'csv', 'tsv', 'xlsx', 'pdf', 'docx', ...OCR_EXTENSIONS, ...AUDIO_EXTENSIONS],
+                      },
+                      { name: 'Meeting audio (MP3, M4A, WAV)', extensions: [...AUDIO_EXTENSIONS] },
+                    ],
             });
             if (result.canceled || !result.filePaths.length) return allowMultiple ? [] : null;
             filePaths = result.filePaths.slice(0, MAX_ATTACHMENTS_PER_SEND);
@@ -5635,6 +5824,8 @@ async function main() {
     voice.cancel();
     voicePermissionUntil = 0;
     voiceTicketUntil = 0;
+    meetingRecordPermissionUntil = 0;
+    meetingRecordTicketUntil = 0;
     unwatchFile(policyState.path);
     service.cancelAll();
     coordinator.cancelAll();
