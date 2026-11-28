@@ -835,6 +835,23 @@ export function useWorkspace() {
     await api!.call('remove', { id: task.id }).catch(() => {});
     return null;
   }
+  async function attachDocumentAudio(tool: DocumentToolId): Promise<DocumentAttachment | null> {
+    const task = await createDocumentTask(tool);
+    if (!task) return null;
+    try {
+      const file = await api!.call('attach', { id: task.id, audio: true, documentTool: tool });
+      if (file) return { sessionId: task.id, file };
+    } catch (error) {
+      await api!.call('remove', { id: task.id }).catch(() => {});
+      throw error;
+    }
+    await api!.call('remove', { id: task.id }).catch(() => {});
+    return null;
+  }
+  async function createDocumentAudioSession(tool: DocumentToolId): Promise<string | undefined> {
+    const task = await createDocumentTask(tool);
+    return task?.id;
+  }
   async function detachDocument(sessionId: string, attachmentId: string) {
     await api!.call('detach', { id: sessionId, attachmentId }).catch(() => {});
     const targetSession = snapshot?.sessions.find(s => s.id === sessionId);
@@ -1704,6 +1721,8 @@ export function useWorkspace() {
     receiptHandoff,
     createDocumentTask,
     attachDocument,
+    attachDocumentAudio,
+    createDocumentAudioSession,
     draftDocument,
     reviseDocument,
     create,

@@ -57,8 +57,9 @@ export function useMeetingRecorder(options: {
   ensureSession: () => Promise<string | undefined>;
   onAttached: (sessionId: string, attachment: Attachment) => void;
   onSaved?: (message: string) => void;
+  onDiscarded?: (sessionId: string) => void;
 }): MeetingRecorderController {
-  const { api, ensureSession, onAttached, onSaved } = options;
+  const { api, ensureSession, onAttached, onSaved, onDiscarded } = options;
   const [state, setState] = useState<MeetingRecorderState>('idle');
   const [seconds, setSeconds] = useState(0);
   const [bytes, setBytes] = useState(0);
@@ -252,6 +253,9 @@ export function useMeetingRecorder(options: {
     } catch (e) {
       stopMediaHardware();
       void api.call('meetingAudioRecordCancel').catch(() => {});
+      const abandoned = sessionIdRef.current;
+      sessionIdRef.current = '';
+      if (abandoned) onDiscarded?.(abandoned);
       if (!aliveRef.current) return;
       const code = e instanceof Error ? e.message : '';
       if (code === 'CANCELLED') {
@@ -261,7 +265,7 @@ export function useMeetingRecorder(options: {
         setState('idle');
       }
     }
-  }, [api, ensureSession, state, stopMediaHardware, submitRecordedAudio]);
+  }, [api, ensureSession, onDiscarded, state, stopMediaHardware, submitRecordedAudio]);
 
   const togglePause = useCallback(() => {
     const rec = recorderRef.current;
@@ -310,6 +314,8 @@ export function useMeetingRecorder(options: {
       }
     }
     stopMediaHardware();
+    const abandoned = sessionIdRef.current;
+    sessionIdRef.current = '';
     partsRef.current = [];
     pendingBytesRef.current = undefined;
     setBytes(0);
@@ -318,7 +324,8 @@ export function useMeetingRecorder(options: {
     setError('');
     setState('idle');
     void api?.call('meetingAudioRecordCancel').catch(() => {});
-  }, [api, stopMediaHardware]);
+    if (abandoned) onDiscarded?.(abandoned);
+  }, [api, onDiscarded, stopMediaHardware]);
 
   return {
     state,

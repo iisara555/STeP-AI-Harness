@@ -179,6 +179,15 @@ export function ConversationView({ v }: { v: AppView }) {
     onSaved: message => notify(message, 'info'),
   });
   const recordingBusy = meetingRecorder.state !== 'idle';
+  // Keep everyday chat uncluttered: show meeting audio controls here only when using /meeting-summary or working with audio.
+  const meetingChatContext = Boolean(
+    forced?.name === 'meeting-summary' ||
+    session?.skill === 'meeting-summary' ||
+    session?.documentTool === 'minutes' ||
+    files.some(f => f.audio) ||
+    recordingBusy ||
+    meetingRecorder.error,
+  );
   // Streamed text and the clock change many times a second, so only this view and the status bar follow them.
   const stream = useLiveRun(run => run.stream);
   const thought = useLiveRun(run => run.thought);
@@ -1254,24 +1263,28 @@ export function ConversationView({ v }: { v: AppView }) {
                       <ImagePlus size={18} />
                     </button>
                   )}
-                  <button
-                    className="icon"
-                    aria-label={t('แนบไฟล์เสียงประชุม')}
-                    title={t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')}
-                    disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
-                    onClick={() => void action(() => attachFiles(false, true))}
-                  >
-                    <FileAudio size={18} />
-                  </button>
-                  <button
-                    className={`icon ${meetingRecorder.state === 'recording' || meetingRecorder.state === 'paused' ? 'active' : ''}`}
-                    aria-label={t('อัดเสียงประชุมสด')}
-                    title={t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')}
-                    disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
-                    onClick={() => void meetingRecorder.start()}
-                  >
-                    <Mic size={18} />
-                  </button>
+                  {meetingChatContext && (
+                    <>
+                      <button
+                        className="icon"
+                        aria-label={t('แนบไฟล์เสียงประชุม')}
+                        title={t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')}
+                        disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
+                        onClick={() => void action(() => attachFiles(false, true))}
+                      >
+                        <FileAudio size={18} />
+                      </button>
+                      <button
+                        className={`icon ${meetingRecorder.state === 'recording' || meetingRecorder.state === 'paused' ? 'active' : ''}`}
+                        aria-label={t('อัดเสียงประชุมสด')}
+                        title={t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')}
+                        disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
+                        onClick={() => void meetingRecorder.start()}
+                      >
+                        <Mic size={18} />
+                      </button>
+                    </>
+                  )}
                   <select
                     className="pill-select"
                     data-tour="mode"
