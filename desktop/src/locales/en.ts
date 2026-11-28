@@ -3723,4 +3723,25 @@ export const en: Record<string, string> = {
   'ถอดข้อความจากไฟล์เสียงประชุมไม่สำเร็จ กรุณาตรวจว่าไฟล์มีเสียงพูดชัดเจนและบัญชี AI พร้อมใช้งาน':
     'Could not transcribe the meeting audio. Check that speech is audible and the AI connection is ready',
   ยกเลิกการส่งไฟล์เสียงเพื่อถอดข้อความแล้ว: 'Cancelled sending meeting audio for transcription',
+  อัดเสียงประชุมสด: 'Record meeting audio live',
+  'อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)':
+    'Record meeting audio live from microphone to transcribe and summarise (up to 60 min)',
+  เริ่มอัดเสียงประชุม: 'Start recording meeting',
+  อนุญาตเปิดไมโครโฟนเพื่ออัดเสียงประชุม: 'Allow microphone access to record meeting',
+  'บันทึกได้สูงสุด 60 นาที (ไม่เกิน 20 MB) เสียงเก็บในเครื่องชั่วคราว และจะถามยืนยันอีกครั้งก่อนส่งถอดข้อความ':
+    'Records up to 60 minutes (max 20 MB). Audio stays in local memory until you stop and confirm sending for transcription.',
+  บันทึกไฟล์เสียงประชุม: 'Save meeting recording',
+  บันทึกไฟล์เสียงประชุมลงเครื่องแล้ว: 'Meeting recording saved to disk',
+  ปิดแจ้งเตือนเสียง: 'Dismiss audio error',
+  'กำลังเตรียมไมโครโฟน…': 'Preparing microphone…',
+  พักชั่วคราว: 'Paused',
+  อัดต่อ: 'Resume',
+  พัก: 'Pause',
+  หยุดและถอดเสียง: 'Stop & transcribe',
+  ยกเลิกการอัดเสียง: 'Cancel recording',
+  'กำลังถอดข้อความจากเสียงประชุม ({0})…': 'Transcribing meeting recording ({0})…',
+  ลองถอดเสียงอีกครั้ง: 'Retry transcription',
+  บันทึกไฟล์เสียงลงเครื่อง: 'Save audio file locally',
+  ทิ้งไฟล์เสียงที่อัด: 'Discard recording',
+  กรุณากดอนุญาตเปิดไมโครโฟนสำหรับรอบการอัดเสียงนี้ก่อน: 'Please allow microphone access for this recording session first',
 };

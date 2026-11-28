@@ -37,6 +37,29 @@ export function isAudioExtension(ext: string): ext is AudioExtension {
   return (AUDIO_EXTENSIONS as readonly string[]).includes(ext.toLowerCase());
 }
 
+/** Map a browser MediaRecorder MIME string (e.g. "audio/webm;codecs=opus") to a verified AudioExtension. */
+export function extensionFromAudioMime(mime: string): AudioExtension {
+  const base = String(mime || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (base === 'audio/webm') return 'webm';
+  if (base === 'audio/ogg') return 'ogg';
+  if (base === 'audio/mp4' || base === 'audio/x-m4a' || base === 'audio/m4a') return 'm4a';
+  if (base === 'audio/wav' || base === 'audio/wave' || base === 'audio/x-wav') return 'wav';
+  if (base === 'audio/mpeg' || base === 'audio/mp3') return 'mp3';
+  if (base === 'audio/flac') return 'flac';
+  if (base === 'audio/aac') return 'aac';
+  throw new Error('AUDIO_FORMAT_INVALID');
+}
+
+/** Generate a readable local-time Thai filename for a live meeting recording. */
+export function meetingRecordingFilename(ext: AudioExtension, now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}`;
+  return `บันทึกเสียงประชุม-${stamp}.${ext}`;
+}
+
 export function formatAudioBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;

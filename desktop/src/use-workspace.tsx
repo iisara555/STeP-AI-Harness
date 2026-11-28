@@ -968,6 +968,20 @@ export function useWorkspace() {
     const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
     if (inspection) setInspecting(inspection);
   }
+  async function ensureSessionForAudio() {
+    const version = navigationVersion.current;
+    const id = selected || (await createTask(version))?.id;
+    if (!id || version !== navigationVersion.current) return undefined;
+    return id;
+  }
+  function attachExternalFile(id: string, attachment: Attachment) {
+    if (currentId.current !== id) {
+      void api!.call('detach', { id, attachmentId: attachment.id }).catch(() => {});
+      return;
+    }
+    addFiles(id, [attachment]);
+    setInspecting(attachment);
+  }
   async function pasteImage(file: File) {
     if (running || sendInFlight.current || pasteInFlight.current) {
       notify(t('รอให้งานปัจจุบันเสร็จก่อนวางภาพ'), 'info');
@@ -1697,6 +1711,8 @@ export function useWorkspace() {
     discardFiles,
     removeFile,
     attachFiles,
+    ensureSessionForAudio,
+    attachExternalFile,
     pasteImage,
     send,
     askAside,

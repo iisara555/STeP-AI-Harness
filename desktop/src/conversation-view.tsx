@@ -17,6 +17,7 @@ import {
   FileText,
   ImagePlus,
   LoaderCircle,
+  Mic,
   Paperclip,
   Play,
   Plus,
@@ -38,6 +39,7 @@ import { Readiness } from './readiness';
 import { ConfirmDialog, RichText, formatElapsed } from './ui';
 import { ThinkingScribble, waitingKind } from './thinking-scribble';
 import { VoiceButton } from './voice';
+import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
 import { COMPOSER_WORKFLOWS, WORKFLOW_LABELS, WorkPlanCard } from './work-plan';
 import { WelcomeGreeting } from './welcome-greeting';
 import { liveAnswer, liveThinking, offerWriteNow, useElapsed, useLiveRun, useSteadyLabel } from './live-run';
@@ -65,6 +67,8 @@ export function ConversationView({ v }: { v: AppView }) {
     activeUsageAccount,
     activityAt,
     attachFiles,
+    attachExternalFile,
+    ensureSessionForAudio,
     aiLabel,
     aiPicker,
     aiPickerRef,
@@ -168,6 +172,13 @@ export function ConversationView({ v }: { v: AppView }) {
     workflow,
     workflowRef,
   } = v;
+  const meetingRecorder = useMeetingRecorder({
+    api,
+    ensureSession: ensureSessionForAudio,
+    onAttached: attachExternalFile,
+    onSaved: message => notify(message, 'info'),
+  });
+  const recordingBusy = meetingRecorder.state !== 'idle';
   // Streamed text and the clock change many times a second, so only this view and the status bar follow them.
   const stream = useLiveRun(run => run.stream);
   const thought = useLiveRun(run => run.thought);
@@ -984,6 +995,7 @@ export function ConversationView({ v }: { v: AppView }) {
                   </button>
                 </div>
               )}
+              <MeetingRecorderBar recorder={meetingRecorder} />
               {pastingImage && (
                 <p className="composer-image-status small muted" role="status">
                   {t('กำลังเตรียมภาพ…')}
@@ -1246,10 +1258,19 @@ export function ConversationView({ v }: { v: AppView }) {
                     className="icon"
                     aria-label={t('แนบไฟล์เสียงประชุม')}
                     title={t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')}
-                    disabled={running || pastingImage || (!session && connectionId === CLAUDE_CODE)}
+                    disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
                     onClick={() => void action(() => attachFiles(false, true))}
                   >
                     <FileAudio size={18} />
+                  </button>
+                  <button
+                    className={`icon ${meetingRecorder.state === 'recording' || meetingRecorder.state === 'paused' ? 'active' : ''}`}
+                    aria-label={t('อัดเสียงประชุมสด')}
+                    title={t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')}
+                    disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
+                    onClick={() => void meetingRecorder.start()}
+                  >
+                    <Mic size={18} />
                   </button>
                   <select
                     className="pill-select"

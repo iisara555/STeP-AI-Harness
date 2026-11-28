@@ -5,13 +5,16 @@ import type { AddressInfo } from 'node:net';
 import { evaluatePrivacyGate } from '../../src/modules/privacy/index.js';
 import { defaultPolicy } from '../electron/policy';
 import {
+  extensionFromAudioMime,
   formatMeetingTranscript,
   isAudioExtension,
   MAX_AUDIO_FILE_BYTES,
+  meetingRecordingFilename,
   resolveAudioTranscriptionTarget,
   transcribeMeetingAudio,
   validateAudioBuffer,
 } from '../electron/meeting-audio';
+import { formatRecordingDuration, pickRecorderMimeType } from '../src/meeting-recorder';
 import type { Connection } from '../src/types';
 
 function makeConnection(overrides: Partial<Connection>): Connection {
@@ -188,4 +191,32 @@ test('[P1-1] OpenAI audio transcription sends Thai multipart upload and falls ba
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
   }
+});
+
+test('[P1-1] Live meeting recorder helpers map MIME types, format durations, and generate clean Thai filenames', () => {
+  assert.equal(extensionFromAudioMime('audio/webm;codecs=opus'), 'webm');
+  assert.equal(extensionFromAudioMime('audio/ogg;codecs=opus'), 'ogg');
+  assert.equal(extensionFromAudioMime('audio/mp4'), 'm4a');
+  assert.equal(extensionFromAudioMime('audio/wav'), 'wav');
+  assert.throws(() => extensionFromAudioMime('text/html'), /AUDIO_FORMAT_INVALID/);
+
+  assert.equal(
+    pickRecorderMimeType(mime => mime === 'audio/webm;codecs=opus' || mime === 'audio/webm'),
+    'audio/webm;codecs=opus',
+  );
+  assert.equal(
+    pickRecorderMimeType(mime => mime === 'audio/ogg'),
+    'audio/ogg',
+  );
+  assert.equal(
+    pickRecorderMimeType(() => false),
+    '',
+  );
+
+  assert.equal(formatRecordingDuration(0), '00:00');
+  assert.equal(formatRecordingDuration(75), '01:15');
+  assert.equal(formatRecordingDuration(3661), '1:01:01');
+
+  const name = meetingRecordingFilename('webm', new Date(2026, 10, 28, 9, 5));
+  assert.equal(name, 'บันทึกเสียงประชุม-2026-11-28-0905.webm');
 });
