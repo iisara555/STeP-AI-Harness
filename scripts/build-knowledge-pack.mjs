@@ -4,7 +4,11 @@
  * manifest/documents.yaml and all registered docs/knowledge/*.md files.
  *
  * Usage:
- *   node scripts/build-knowledge-pack.mjs [--version 2026.11.28-1] [--base-url https://...] [--out-dir dist/knowledge-pack]
+ *   node scripts/build-knowledge-pack.mjs [--version 2026.11.28-1] [--base-url https://...] [--flat-assets] [--out-dir dist/knowledge-pack]
+ *
+ * Use `--flat-assets` with `--base-url` when publishing to GitHub Releases (which require flat asset names
+ * without subdirectories): files are copied as `manifest__documents.yaml` and `docs__knowledge__*.md`, while
+ * each manifest entry keeps its canonical `path` and sets an explicit `url` pointing at the flat release asset.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
@@ -58,17 +62,25 @@ function parseReadableKnowledgePaths(yamlText) {
 }
 
 const sha256 = buf => createHash('sha256').update(buf).digest('hex');
+const flatAssetName = relPath => relPath.replace(/\//g, '__');
 
 const args = process.argv.slice(2);
 const arg = name => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
+const hasFlag = name => args.includes(name);
 
 const today = new Date().toISOString().slice(0, 10);
 const packVersion = arg('--version') || today.replace(/-/g, '.') + '-1';
-const baseUrl = arg('--base-url');
+const baseUrl = arg('--base-url')?.replace(/\/$/, '');
+const flatAssets = hasFlag('--flat-assets');
 const outDir = arg('--out-dir') ? resolve(process.cwd(), arg('--out-dir')) : null;
+
+if (flatAssets && !baseUrl) {
+  console.error('--flat-assets requires --base-url so every asset URL resolves to the flat release directory');
+  process.exit(1);
+}
 
 const yamlRel = 'manifest/documents.yaml';
 const yamlBytes = await readFile(join(ROOT, yamlRel));
@@ -80,7 +92,12 @@ for (const rel of docPaths) {
   const check = relative(ROOT, full);
   if (isAbsolute(check) || check.startsWith('..')) continue;
   const bytes = await readFile(full);
-  files.push({ path: rel, sha256: sha256(bytes), bytes: bytes.length });
+  files.push({
+    path: rel,
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    ...(flatAssets ? { url: `${baseUrl}/${flatAssetName(rel)}` } : {}),
+  });
 }
 
 const manifest = {
@@ -88,21 +105,35 @@ const manifest = {
   packVersion,
   publishedAt: today,
   ...(baseUrl ? { baseUrl } : {}),
-  documentsYaml: { path: yamlRel, sha256: sha256(yamlBytes), bytes: yamlBytes.length },
+  documentsYaml: {
+    path: yamlRel,
+    sha256: sha256(yamlBytes),
+    bytes: yamlBytes.length,
+    ...(flatAssets ? { url: `${baseUrl}/${flatAssetName(yamlRel)}` } : {}),
+  },
   files,
 };
 
 if (outDir) {
   await mkdir(outDir, { recursive: true });
-  await mkdir(join(outDir, 'manifest'), { recursive: true });
-  await copyFile(join(ROOT, yamlRel), join(outDir, yamlRel));
-  for (const f of files) {
-    const dest = join(outDir, f.path);
-    await mkdir(dirname(dest), { recursive: true });
-    await copyFile(join(ROOT, f.path), dest);
+  if (flatAssets) {
+    await copyFile(join(ROOT, yamlRel), join(outDir, flatAssetName(yamlRel)));
+    for (const f of files) {
+      await copyFile(join(ROOT, f.path), join(outDir, flatAssetName(f.path)));
+    }
+  } else {
+    await mkdir(join(outDir, 'manifest'), { recursive: true });
+    await copyFile(join(ROOT, yamlRel), join(outDir, yamlRel));
+    for (const f of files) {
+      const dest = join(outDir, f.path);
+      await mkdir(dirname(dest), { recursive: true });
+      await copyFile(join(ROOT, f.path), dest);
+    }
   }
   await writeFile(join(outDir, 'knowledge-pack-manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-  console.log(`Built STeP Knowledge Pack v${packVersion}: ${files.length} documents -> ${outDir}`);
+  console.log(
+    `Built STeP Knowledge Pack v${packVersion}: ${files.length} documents (${flatAssets ? 'flat release assets' : 'nested'}) -> ${outDir}`,
+  );
 } else {
   process.stdout.write(JSON.stringify(manifest, null, 2) + '\n');
 }

@@ -110,7 +110,8 @@ test('[P1-3] KnowledgePackManager verifies SHA-256, activates overlay live in Or
     assert.ok(after.length > 0);
     assert.match(after[0].text, /320 บาท/);
 
-    // Tampered file fails closed without breaking the already-installed pack!
+    // Tampered file on a new release fails closed without breaking the already-installed pack!
+    manifestJson = JSON.stringify({ ...manifest, packVersion: '2026.11.28-2' });
     filesMap.set('docs/knowledge/step-travel-allowance-2027.md', Buffer.from('# tampered 99999 baht\n', 'utf8'));
     await assert.rejects(
       () => manager.refresh({ manifestUrl: baseUrl + 'knowledge-pack-manifest.json' }),
@@ -164,4 +165,93 @@ test('[P1-3] KnowledgePackManifest & policy reject path traversal, non-md files,
 
   const bad = parsePolicy({ knowledgePack: { manifestUrl: 'http://insecure.example.org/manifest.json' } });
   assert.ok(bad.problems.length > 0);
+});
+
+test('[P1-3] Flat GitHub Release assets, manifest no-op short-circuit, and daily refreshIfDue work end-to-end', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { readdir, readFile } = await import('node:fs/promises');
+  const { resolve } = await import('node:path');
+  const work = await mkdtemp(join(tmpdir(), 'step-kpack-flat-'));
+  const outDir = join(work, 'release-assets');
+  const dataDir = join(work, 'user-data');
+  let server: ReturnType<typeof createServer> | undefined;
+  let manifestFetches = 0;
+  let docFetches = 0;
+
+  try {
+    server = createServer(async (req, res) => {
+      const name = (req.url || '/').replace(/^\//, '');
+      if (name === 'knowledge-pack-manifest.json') manifestFetches++;
+      else docFetches++;
+      try {
+        const bytes = await readFile(join(outDir, name));
+        if (name.endsWith('.json')) res.setHeader('content-type', 'application/json');
+        res.end(bytes);
+      } catch {
+        res.statusCode = 404;
+        res.end('not found');
+      }
+    });
+    await new Promise<void>(resolveListen => server!.listen(0, '127.0.0.1', resolveListen));
+    const port = (server.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // Run the real scripts/build-knowledge-pack.mjs --flat-assets against the live repo!
+    execFileSync(
+      process.execPath,
+      [
+        resolve('..', 'scripts', 'build-knowledge-pack.mjs'),
+        '--version',
+        '2026.11.28-flat1',
+        '--flat-assets',
+        '--base-url',
+        baseUrl,
+        '--out-dir',
+        outDir,
+      ],
+      { stdio: 'pipe' },
+    );
+
+    const flatNames = await readdir(outDir);
+    assert.ok(flatNames.includes('knowledge-pack-manifest.json'));
+    assert.ok(flatNames.includes('manifest__documents.yaml'));
+    assert.ok(flatNames.some(n => n.startsWith('docs__knowledge__') && n.endsWith('.md')));
+
+    const policy = defaultPolicy();
+    const manager = new KnowledgePackManager(dataDir, resolve('..'), () => policy, { allowLocalHttp: true });
+    const manifestUrl = `${baseUrl}/knowledge-pack-manifest.json`;
+
+    // First refresh downloads all flat assets and writes canonical nested paths locally
+    const first = await manager.refresh({ manifestUrl });
+    assert.equal(first.source, 'pack');
+    assert.equal(first.updated, true);
+    assert.equal(first.packVersion, '2026.11.28-flat1');
+    assert.ok((first.documentCount || 0) >= 20);
+    assert.ok(first.lastCheckedAt);
+    const docsDownloadedFirst = docFetches;
+    assert.ok(docsDownloadedFirst >= 20);
+
+    // Second refresh with identical manifest SHA-256 short-circuits with ZERO document re-downloads
+    const second = await manager.refresh({ manifestUrl });
+    assert.equal(second.updated, false);
+    assert.equal(manifestFetches, 2);
+    assert.equal(docFetches, docsDownloadedFirst);
+
+    // refreshIfDue within 24h skips network completely
+    const skipped = await manager.refreshIfDue(24 * 60 * 60 * 1000, { manifestUrl, now: Date.now() });
+    assert.equal(skipped.checked, false);
+    assert.equal(manifestFetches, 2);
+
+    // refreshIfDue after 24h checks manifest again cleanly
+    const due = await manager.refreshIfDue(24 * 60 * 60 * 1000, {
+      manifestUrl,
+      now: Date.now() + 25 * 60 * 60 * 1000,
+    });
+    assert.equal(due.checked, true);
+    assert.equal(due.status.updated, false);
+    assert.equal(manifestFetches, 3);
+  } finally {
+    if (server) await new Promise<void>(resolveClose => server!.close(() => resolveClose()));
+    await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
 });

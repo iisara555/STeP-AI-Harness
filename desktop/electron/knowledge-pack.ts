@@ -48,7 +48,9 @@ export type KnowledgePackStatus = {
   packVersion?: string;
   publishedAt?: string;
   installedAt?: string;
+  lastCheckedAt?: string;
   documentCount?: number;
+  updated?: boolean;
   manifestUrl: string;
 };
 
@@ -274,6 +276,37 @@ export class KnowledgePackManager {
     return join(this.currentDir(), 'pack-meta.json');
   }
 
+  private statePath() {
+    return join(this.dir, 'state.json');
+  }
+
+  private readLastCheckedAt(): string | undefined {
+    try {
+      const file = this.statePath();
+      if (!existsSync(file) || lstatSync(file).isSymbolicLink()) return undefined;
+      const parsed = JSON.parse(readFileSync(file, 'utf8'));
+      return typeof parsed?.lastCheckedAt === 'string' ? parsed.lastCheckedAt : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async writeLastCheckedAt(iso: string) {
+    try {
+      await mkdir(this.dir, { recursive: true, mode: 0o700 });
+      const tmp = join(this.dir, `state-${Date.now()}.json`);
+      const handle = await open(tmp, 'wx', 0o600);
+      try {
+        await handle.writeFile(JSON.stringify({ lastCheckedAt: iso }), 'utf8');
+      } finally {
+        await handle.close();
+      }
+      await rename(tmp, this.statePath());
+    } catch {
+      // Non-fatal: failing to record check timestamp never breaks knowledge serving.
+    }
+  }
+
   private readActiveMeta(): KnowledgePackMeta | undefined {
     try {
       const metaFile = this.metaPath();
@@ -292,9 +325,10 @@ export class KnowledgePackManager {
     return this.policy().knowledgePack?.manifestUrl || DEFAULT_KNOWLEDGE_PACK_URL;
   }
 
-  status(): KnowledgePackStatus {
+  status(extra?: { updated?: boolean }): KnowledgePackStatus {
     const enabled = this.policy().features.knowledgePackRefresh !== false;
     const meta = enabled ? this.readActiveMeta() : undefined;
+    const lastCheckedAt = this.readLastCheckedAt();
     return {
       enabled,
       source: meta ? 'pack' : 'bundled',
@@ -306,6 +340,8 @@ export class KnowledgePackManager {
             documentCount: meta.documentCount,
           }
         : {}),
+      ...(lastCheckedAt ? { lastCheckedAt } : {}),
+      ...(extra?.updated !== undefined ? { updated: extra.updated } : {}),
       manifestUrl: this.manifestUrl(),
     };
   }
@@ -366,6 +402,12 @@ export class KnowledgePackManager {
       const manifestBytes = await fetchBoundedBytes(targetManifestUrl, MAX_MANIFEST_BYTES, allowLocal, signal, fetcher);
       const manifestDigest = sha256Hex(manifestBytes);
       if (pol.knowledgePack?.sha256 && manifestDigest !== pol.knowledgePack.sha256) throw new Error('KNOWLEDGE_PACK_CHECKSUM_FAILED');
+
+      const existing = this.readActiveMeta();
+      if (existing && existing.manifestSha256 === manifestDigest && existing.manifestUrl === targetManifestUrl) {
+        await this.writeLastCheckedAt(new Date().toISOString());
+        return this.status({ updated: false });
+      }
 
       let parsed: unknown;
       try {
@@ -437,11 +479,31 @@ export class KnowledgePackManager {
         throw swapError;
       }
       if (hadCurrent) await rm(backup, { recursive: true, force: true }).catch(() => {});
-      return this.status();
+      await this.writeLastCheckedAt(new Date().toISOString());
+      return this.status({ updated: true });
     } finally {
       if (stage) await rm(stage, { recursive: true, force: true }).catch(() => {});
       this.active = false;
     }
+  }
+
+  /**
+   * Quiet periodic refresh used by STeP Desktop once per day in packaged builds.
+   * Skips network work when already checked within `intervalMs` or disabled by policy.
+   */
+  async refreshIfDue(
+    intervalMs = 24 * 60 * 60 * 1000,
+    options: { signal?: AbortSignal; fetcher?: typeof fetch; manifestUrl?: string; now?: number } = {},
+  ): Promise<{ checked: boolean; status: KnowledgePackStatus }> {
+    const current = this.status();
+    if (!current.enabled) return { checked: false, status: current };
+    const now = options.now ?? Date.now();
+    const lastMs = current.lastCheckedAt ? Date.parse(current.lastCheckedAt) : NaN;
+    if (Number.isFinite(lastMs) && now - lastMs < intervalMs) {
+      return { checked: false, status: current };
+    }
+    const next = await this.refresh(options);
+    return { checked: true, status: next };
   }
 
   /** Remove any downloaded Knowledge Pack overlay and revert immediately to bundled app knowledge. */

@@ -833,6 +833,29 @@ async function main() {
   });
   updates.start();
   app.on('before-quit', () => updates.stop());
+  // Quiet daily Knowledge Pack check in packaged builds (including Store MSIX, where binary auto-updates stay with Store).
+  let knowledgePackInitialTimer: ReturnType<typeof setTimeout> | undefined;
+  let knowledgePackDailyTimer: ReturnType<typeof setInterval> | undefined;
+  if (app.isPackaged && process.env.STEP_DISABLE_UPDATES !== '1') {
+    const checkKnowledgePackQuietly = () => {
+      void knowledgePack
+        .refreshIfDue()
+        .then(res => {
+          if (res.checked && res.status.updated) {
+            diagnose('knowledge-pack-updated', { version: res.status.packVersion || '', docs: String(res.status.documentCount || 0) });
+          }
+        })
+        .catch(error => diagnose('knowledge-pack-check-failed', { code: errorCode(error) }));
+    };
+    knowledgePackInitialTimer = setTimeout(checkKnowledgePackQuietly, 45_000);
+    knowledgePackInitialTimer.unref?.();
+    knowledgePackDailyTimer = setInterval(checkKnowledgePackQuietly, 24 * 60 * 60 * 1000);
+    knowledgePackDailyTimer.unref?.();
+    app.on('before-quit', () => {
+      if (knowledgePackInitialTimer) clearTimeout(knowledgePackInitialTimer);
+      if (knowledgePackDailyTimer) clearInterval(knowledgePackDailyTimer);
+    });
+  }
   watchFile(policyState.path, { interval: 5000 }, () => {
     policyState = readPolicy();
     vault.invalidate();
