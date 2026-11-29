@@ -1284,7 +1284,7 @@ export function ConversationView({ v }: { v: AppView }) {
                           audioSupported
                             ? t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')
                             : t(
-                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่องในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API',
+                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้งตัวถอดเสียงในเครื่อง (Typhoon ASR) ในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API',
                               )
                         }
                         disabled={
@@ -1306,7 +1306,7 @@ export function ConversationView({ v }: { v: AppView }) {
                           audioSupported
                             ? t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')
                             : t(
-                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่องในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API',
+                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้งตัวถอดเสียงในเครื่อง (Typhoon ASR) ในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API',
                               )
                         }
                         disabled={
