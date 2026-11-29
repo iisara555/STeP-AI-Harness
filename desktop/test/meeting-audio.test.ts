@@ -16,7 +16,8 @@ import {
   validateAudioBuffer,
 } from '../electron/meeting-audio';
 import { ocrAttachmentSource } from '../electron/ocr-attachment';
-import { canTranscribeMeetingAudio } from '../src/connection-capabilities';
+import { antigravityPermissions, audioStep, cleanAntigravityAudioTranscript } from '../electron/antigravity';
+import { canTranscribeAudioWithConnection, canTranscribeMeetingAudio, resolveEffectiveAudioMode } from '../src/connection-capabilities';
 import { formatRecordingDuration, pickRecorderMimeType } from '../src/meeting-recorder';
 import type { Connection } from '../src/types';
 
@@ -99,11 +100,22 @@ test('[P1-1] resolveAudioTranscriptionTarget picks Gemini/OpenAI/Compatible and 
     null,
   );
 
-  // Renderer pre-flight capability matches backend rules
+  // Renderer pre-flight capability matches backend rules (Antigravity + Local Whisper now supported)
   assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'gemini', mode: 'api' })), true);
   assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'openai', mode: 'api' })), true);
+  assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'antigravity', mode: 'subscription' })), true);
+  assert.equal(canTranscribeAudioWithConnection(makeConnection({ provider: 'claude', mode: 'api' })), false);
   assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'compatible', mode: 'api', preset: 'openrouter' })), false);
-  assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'antigravity', mode: 'subscription' })), false);
+  assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'compatible', mode: 'api', preset: 'ollama' }), false), false);
+  // With Local Whisper installed, Claude & Ollama can transcribe offline
+  assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'claude', mode: 'api' }), true), true);
+  assert.equal(canTranscribeMeetingAudio(makeConnection({ provider: 'compatible', mode: 'api', preset: 'ollama' }), true), true);
+  assert.equal(resolveEffectiveAudioMode(makeConnection({ provider: 'claude', mode: 'api' }), true, 'auto'), 'local');
+  assert.equal(resolveEffectiveAudioMode(makeConnection({ provider: 'antigravity', mode: 'subscription' }), false, 'auto'), 'ai');
+  assert.equal(resolveEffectiveAudioMode(makeConnection({ provider: 'antigravity', mode: 'subscription' }), true, 'auto'), 'local');
+  assert.equal(resolveEffectiveAudioMode(makeConnection({ provider: 'antigravity', mode: 'subscription' }), true, 'ai'), 'ai');
+  assert.equal(resolveEffectiveAudioMode(makeConnection({ provider: 'claude', mode: 'api' }), true, 'ai'), 'local');
+  assert.equal(resolveEffectiveAudioMode(makeConnection({ provider: 'claude', mode: 'api' }), false, 'auto'), 'none');
 });
 
 test('[P1-1] Gemini API audio transcription sends inlineData and returned transcript passes privacy masking', async () => {
@@ -323,4 +335,67 @@ test('[P1-1] Gemini >14 MB uses Files API with cleanup, sets thinkingBudget=0, w
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
   }
+});
+
+test('Antigravity audio target resolves without API key, enforces strict audioStep sandbox, and cleans finish artifacts', async () => {
+  const policy = defaultPolicy();
+  const agyConn = makeConnection({
+    provider: 'antigravity',
+    mode: 'subscription',
+    model: 'gemini-3.8-flash-medium',
+    executable: '/opt/step/agy',
+  });
+  const target = resolveAudioTranscriptionTarget(agyConn, policy);
+  assert.ok(target);
+  assert.equal(target.kind, 'antigravity');
+  assert.equal(target.keyRequired, false);
+  assert.equal(target.model, 'gemini-3.8-flash-medium');
+
+  // Dispatch calls antigravityTranscriber with validated bytes and Thai meeting prompt
+  let captured: any;
+  const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const res = await transcribeMeetingAudio({
+    fileName: 'meeting.webm',
+    extension: 'webm',
+    bytes: webm,
+    target,
+    antigravityTranscriber: async input => {
+      captured = input;
+      return { transcript: '[ผู้พูด 1]: เห็นชอบแผนงาน STeP', backendLabel: `Antigravity (${input.model})`, charCount: 28 };
+    },
+  });
+  assert.equal(captured.executable, '/opt/step/agy');
+  assert.equal(captured.extension, 'webm');
+  assert.match(captured.prompt, /อุทยานวิทยาศาสตร์และเทคโนโลยี/);
+  assert.match(res.transcript, /เห็นชอบแผนงาน STeP/);
+
+  // audioStep security matrix: allow ONLY view_file/read_file pointing at the exact single staged file
+  const staged =
+    process.platform === 'win32' ? 'C:\\tmp\\antigravity-abc\\workspace\\meeting.webm' : '/tmp/antigravity-abc/workspace/meeting.webm';
+  const sibling =
+    process.platform === 'win32' ? 'C:\\tmp\\antigravity-abc\\workspace\\secret.txt' : '/tmp/antigravity-abc/workspace/secret.txt';
+  const traversal =
+    process.platform === 'win32'
+      ? 'C:\\tmp\\antigravity-abc\\workspace\\..\\..\\secret.txt'
+      : '/tmp/antigravity-abc/workspace/../../secret.txt';
+
+  assert.equal(audioStep({ tool_name: 'view_file', tool_info: { parameters: { AbsolutePath: staged } } }, staged), true);
+  assert.equal(audioStep({ tool_name: 'read_file', tool_info: { parameters: { Path: staged } } }, staged), true);
+  assert.equal(audioStep({ tool_name: 'view_file', tool_info: { parameters: { AbsolutePath: sibling } } }, staged), false);
+  assert.equal(audioStep({ tool_name: 'read_file', tool_info: { parameters: { Path: traversal } } }, staged), false);
+  assert.equal(audioStep({ tool_name: 'read_file', tool_info: { parameters: { Path: staged, StartLine: 1 } } }, staged), false);
+  assert.equal(audioStep({ tool_name: 'write_file', tool_info: { parameters: { Path: staged } } }, staged), false);
+  assert.equal(audioStep({ tool_name: 'run_command', tool_info: { parameters: { CommandLine: 'whoami' } } }, staged), false);
+  assert.equal(audioStep({ tool_name: 'call_mcp_tool', tool_info: { parameters: { ServerName: 'x', ToolName: 'y' } } }, staged), false);
+
+  // Settings permissions allow ONLY read_file on the staged audio file while keeping write/url/command/mcp denied
+  const perms = antigravityPermissions(false, undefined, { path: staged });
+  assert.ok(perms.allow.some(r => r.startsWith('read_file(')));
+  for (const denied of ['write_file(*)', 'read_url(*)', 'execute_url(*)', 'command(*)', 'unsandboxed(*)', 'mcp(*)']) {
+    assert.ok(perms.deny.includes(denied), `expected ${denied} in deny`);
+  }
+
+  // Leading empty finish JSON artifact is stripped cleanly while preserving content
+  assert.equal(cleanAntigravityAudioTranscript('{}\n[ผู้พูด 1]: อนุมัติงบ 50,000 บาท\n'), '[ผู้พูด 1]: อนุมัติงบ 50,000 บาท');
+  assert.equal(cleanAntigravityAudioTranscript('  [ผู้พูด 1]: ปกติ  '), '[ผู้พูด 1]: ปกติ');
 });

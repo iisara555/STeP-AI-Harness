@@ -3843,4 +3843,62 @@ export const en: Record<string, string> = {
     'Read only mode is on. Running the plan requires file edits; the app will ask before every edit, and this mode stays active until you change permissions in the composer or Settings',
   'และอีก {0} รายการ': 'and {0} more',
   'ลากเพื่อเลื่อน · Ctrl+Scroll เพื่อซูม · ดับเบิลคลิกเพื่อรีเซ็ต': 'Drag to pan · Ctrl+Scroll to zoom · Double-click to reset',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง กรุณาติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API แล้วลองใหม่':
+    'The selected AI cannot transcribe audio directly. Install local Whisper (offline) or switch to Antigravity / Gemini API / OpenAI API and try again',
+  ผู้ดูแลปิดการติดตั้งตัวถอดเสียงในเครื่องสำหรับเครื่องนี้ไว้: 'Your administrator has disabled local Whisper installation on this device',
+  'เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้ง Whisper อัตโนมัติ (สามารถติดตั้ง whisper-cli ในระบบ หรือใช้ Antigravity / Gemini API แทนได้)':
+    'Automatic Whisper installation is not supported on this platform (you can install whisper-cli via your system package manager, or use Antigravity / Gemini API)',
+  'ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) กรุณาติดตั้งก่อนใช้งานโหมดออฟไลน์':
+    'Local Whisper is not installed yet. Install it first to use offline transcription',
+  'ดาวน์โหลดตัวถอดเสียง Whisper ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่':
+    'Could not download local Whisper. Check your internet connection and try again',
+  'ไฟล์ตัวถอดเสียง Whisper ไม่ผ่านการตรวจรหัส SHA-256 จึงยกเลิกการติดตั้งเพื่อความปลอดภัย':
+    'Local Whisper failed SHA-256 checksum verification; installation was cancelled for safety',
+  'ติดตั้งตัวถอดเสียง Whisper ในเครื่องไม่สำเร็จ กรุณาลองใหม่อีกครั้ง': 'Could not install local Whisper. Please try again',
+  'บันทึกได้สูงสุด 60 นาที เสียงจะถูกถอดข้อความในเครื่องด้วย Whisper โดยไม่อัปโหลดเสียงออกนอกเครื่อง':
+    'Records up to 60 minutes. Audio is transcribed locally with Whisper and never uploaded off this computer.',
+  เลือกไฟล์เสียงประชุมเพื่อถอดข้อความในเครื่อง: 'Choose meeting audio file to transcribe locally',
+  'ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) เรียบร้อยแล้ว': 'Local Whisper transcriber installed',
+  ยกเลิกการติดตั้งตัวถอดเสียงในเครื่องแล้ว: 'Cancelled local Whisper installation',
+  'กำลังถอดเสียงในเครื่อง ช่วงที่ {0}/{1} ({2}%)…': 'Transcribing locally, part {0}/{1} ({2}%)…',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่องในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API':
+    'The selected AI cannot transcribe audio directly — install local Whisper in Settings or switch to Antigravity / Gemini API / OpenAI API',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง':
+    'The selected AI cannot transcribe audio directly — install local Whisper (offline) or switch to Antigravity / Gemini API / OpenAI API below',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) เพื่อใช้ได้กับทุก AI ทั้ง Claude, Antigravity และ Ollama หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง':
+    'The selected AI cannot transcribe audio directly — install local Whisper (offline) to use with Claude, Antigravity, Ollama, and every AI, or switch to Antigravity / Gemini API / OpenAI API below',
+  'ช่องทางถอดเสียง: Whisper ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)':
+    'Transcription engine: Local Whisper (offline · audio stays on this device)',
+  'ช่องทางถอดเสียง: {0}': 'Transcription engine: {0}',
+  เลือกช่องทางถอดเสียงประชุม: 'Choose meeting transcription engine',
+  'อัตโนมัติ (ออฟไลน์ก่อน)': 'Automatic (offline first)',
+  'Whisper ในเครื่อง (ออฟไลน์)': 'Local Whisper (offline)',
+  'ใช้ AI ที่เลือก': 'Use selected AI',
+  'กำลังดาวน์โหลดโปรแกรม Whisper ({0}%)…': 'Downloading Whisper runtime ({0}%)…',
+  'กำลังแตกไฟล์และตรวจรหัส SHA-256…': 'Extracting files and verifying SHA-256…',
+  'กำลังดาวน์โหลดโมเดลภาษาไทย ({0}%)…': 'Downloading Thai speech model ({0}%)…',
+  'กำลังเตรียมติดตั้ง Whisper ในเครื่อง…': 'Preparing local Whisper installation…',
+  'ติดตั้ง Whisper ในเครื่อง (ออฟไลน์ · 547 MB)': 'Install local Whisper (offline · 547 MB)',
+  'ตัวถอดเสียงประชุมในเครื่อง (Whisper ออฟไลน์)': 'Local Meeting Transcriber (Offline Whisper)',
+  'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง':
+    'Transcribe meeting audio into Thai locally without uploading audio off this device. Works with Claude, Antigravity, Ollama, and every AI. Every file is verified by SHA-256 before installation.',
+  'กำลังตรวจสถานะตัวถอดเสียงในเครื่อง…': 'Checking local Whisper status…',
+  'ติดตั้งแล้ว · {0}': 'Installed · {0}',
+  'ยังไม่พบโปรแกรม whisper-cli ในเครื่องนี้': 'whisper-cli not found on this device',
+  'ยังไม่ได้ติดตั้ง (ใช้พื้นที่ประมาณ 550 MB สำหรับรุ่นแนะนำภาษาไทย)':
+    'Not installed yet (uses ~550 MB disk space for the recommended Thai model)',
+  รุ่นโมเดลภาษาไทย: 'Thai speech model',
+  'Large-v3 Turbo (แม่นยำภาษาไทยสูง · 547 MB · แนะนำ)': 'Large-v3 Turbo (high Thai accuracy · 547 MB · recommended)',
+  'Small (เบาและเร็วกว่า · 181 MB)': 'Small (lighter & faster · 181 MB)',
+  ยกเลิกการติดตั้ง: 'Cancel installation',
+  'ติดตั้งใหม่ / ตรวจความสมบูรณ์': 'Reinstall / verify integrity',
+  เปลี่ยนเป็นโมเดลที่เลือก: 'Switch to selected model',
+  'ติดตั้ง Whisper ในเครื่อง': 'Install local Whisper',
+  'ลบตัวถอดเสียงในเครื่องแล้ว (คืนพื้นที่เรียบร้อย)': 'Local Whisper removed (disk space freed)',
+  ลบเพื่อคืนพื้นที่: 'Uninstall to free space',
+  ช่องทางถอดเสียงประชุมเริ่มต้น: 'Default meeting transcription engine',
+  'อัตโนมัติ (ใช้ Whisper ในเครื่องก่อน · ออฟไลน์)': 'Automatic (prefer local Whisper · offline)',
+  'ใช้ Whisper ในเครื่องเสมอ (ออฟไลน์)': 'Always use local Whisper (offline)',
+  'ใช้ AI ที่เลือกเมื่อรองรับ (Antigravity / Gemini / OpenAI)': 'Use selected AI when supported (Antigravity / Gemini / OpenAI)',
+  ไฟล์เสียงประชุม: 'Meeting audio files',
 };

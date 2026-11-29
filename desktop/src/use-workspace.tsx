@@ -2,6 +2,9 @@ import type {
   ApprovalRequest,
   Attachment,
   Connection,
+  LocalWhisperModelId,
+  LocalWhisperProgress,
+  LocalWhisperStatus,
   PlanStep,
   Session,
   SkillEntry,
@@ -11,6 +14,8 @@ import type {
   WorkMode,
   Workflow,
 } from './types';
+import { transcribeBytesLocallyWithWhisper } from './audio-wav';
+import { resolveEffectiveAudioMode } from './connection-capabilities';
 import { CLAUDE_CODE, connectionName, errorText, explainError, statusText } from './messages';
 import type { DocumentAttachment, DocumentForm } from './document-tool-app';
 import { type DocumentToolId, documentRequest, documentTool } from './document-tools';
@@ -203,6 +208,22 @@ export function useWorkspace() {
   const [mediaOpened, setMediaOpened] = useState(false);
   const [attachingFiles, setAttachingFiles] = useState(false);
   const [recordingActive, setRecordingActive] = useState(false);
+  const [localWhisper, setLocalWhisper] = useState<LocalWhisperStatus | null>(null);
+  const [whisperProgress, setWhisperProgress] = useState<LocalWhisperProgress | null>(null);
+  const refreshLocalWhisper = useCallback(async () => {
+    if (!api) return undefined;
+    try {
+      const status: LocalWhisperStatus = await api.call('localWhisperStatus');
+      setLocalWhisper(status);
+      if (!status.installing) setWhisperProgress(prev => (prev?.phase === 'transcribing' ? prev : null));
+      return status;
+    } catch {
+      return undefined;
+    }
+  }, [api]);
+  useEffect(() => {
+    void refreshLocalWhisper();
+  }, [refreshLocalWhisper]);
   useEffect(() => {
     const onRec = (event: Event) => {
       const detail = (event as CustomEvent<{ active?: boolean; recording?: boolean }>).detail;
@@ -426,6 +447,46 @@ export function useWorkspace() {
       return data;
     }
   }, [api]);
+  const installLocalWhisper = useCallback(
+    async (modelId: LocalWhisperModelId = 'large-v3-turbo-q5_0') => {
+      if (!api) return undefined;
+      setLocalWhisper(prev => (prev ? { ...prev, installing: true } : prev));
+      try {
+        const next: LocalWhisperStatus = await api.call('localWhisperInstall', { modelId });
+        setLocalWhisper(next);
+        setWhisperProgress(null);
+        notify(t('ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) เรียบร้อยแล้ว'), 'info');
+        return next;
+      } catch (e) {
+        setWhisperProgress(null);
+        await refreshLocalWhisper();
+        if (e instanceof Error && e.message === 'CANCELLED') {
+          notify(t('ยกเลิกการติดตั้งตัวถอดเสียงในเครื่องแล้ว'), 'info');
+          return undefined;
+        }
+        throw e;
+      }
+    },
+    [api, notify, refreshLocalWhisper],
+  );
+  const cancelLocalWhisper = useCallback(async () => {
+    if (!api) return;
+    await api.call('localWhisperCancel').catch(() => {});
+  }, [api]);
+  const setMeetingAudioEngine = useCallback(
+    async (engine: 'auto' | 'local' | 'ai') => {
+      if (!api || !snapshot) return;
+      const s = snapshot.settings;
+      await api.call('settings', {
+        assistant: s.assistant,
+        team: s.team,
+        theme: s.theme,
+        meetingAudioEngine: engine,
+      });
+      await refresh();
+    },
+    [api, refresh, snapshot],
+  );
   const {
     connection,
     connectionId,
@@ -570,7 +631,12 @@ export function useWorkspace() {
             setStream(modeForSession === 'draft' && !event.turn ? '' : turnBreak, sid);
           }
         }
+        if (event.type === 'local-whisper' && event.whisperProgress) {
+          setWhisperProgress(event.whisperProgress);
+          return;
+        }
         if (event.type === 'changed') {
+          void refreshLocalWhisper();
           if (!event.sessionId) {
             void refresh();
             return;
@@ -845,11 +911,35 @@ export function useWorkspace() {
     await api!.call('remove', { id: task.id }).catch(() => {});
     return null;
   }
+  async function attachAudioWithLocalWhisper(sessionId: string): Promise<Attachment | null> {
+    const picked = await api!.call('meetingAudioPickForLocal', { id: sessionId });
+    if (!picked) return null;
+    try {
+      return await transcribeBytesLocallyWithWhisper(api!, {
+        sessionId,
+        bytes: picked.bytes,
+        fileName: picked.fileName,
+        source: 'file',
+        onProgress: p => setWhisperProgress({ phase: 'transcribing', chunk: p.chunk, totalChunks: p.totalChunks, percent: p.percent }),
+      });
+    } finally {
+      setWhisperProgress(null);
+    }
+  }
   async function attachDocumentAudio(tool: DocumentToolId): Promise<DocumentAttachment | null> {
     const task = await createDocumentTask(tool);
     if (!task) return null;
     try {
-      const file = await api!.call('attach', { id: task.id, audio: true, documentTool: tool });
+      const activeConn = snapshot?.connections.find(c => c.id === connectionId);
+      const effectiveMode = resolveEffectiveAudioMode(
+        activeConn,
+        Boolean(localWhisper?.installed),
+        snapshot?.settings.meetingAudioEngine || 'auto',
+      );
+      const file =
+        effectiveMode === 'local'
+          ? await attachAudioWithLocalWhisper(task.id)
+          : await api!.call('attach', { id: task.id, audio: true, documentTool: tool });
       if (file) {
         await refresh();
         return { sessionId: task.id, file };
@@ -1001,7 +1091,14 @@ export function useWorkspace() {
     if (!id || version !== navigationVersion.current) return;
     setAttachingFiles(true);
     try {
-      const response = await api!.call('attach', { id, vision, audio, multiple: true });
+      const activeConn = snapshot?.connections.find(c => c.id === (session?.connectionId || connectionId));
+      const effectiveAudioMode = audio
+        ? resolveEffectiveAudioMode(activeConn, Boolean(localWhisper?.installed), snapshot?.settings.meetingAudioEngine || 'auto')
+        : 'none';
+      const response =
+        audio && effectiveAudioMode === 'local'
+          ? await attachAudioWithLocalWhisper(id)
+          : await api!.call('attach', { id, vision, audio, multiple: true });
       const added: Attachment[] = Array.isArray(response) ? response : response ? [response] : [];
       if (version !== navigationVersion.current || currentId.current !== id) {
         await Promise.all(added.map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
@@ -1825,6 +1922,12 @@ export function useWorkspace() {
     cleanupEmptySession,
     attachingFiles,
     recordingActive,
+    localWhisper,
+    whisperProgress,
+    refreshLocalWhisper,
+    installLocalWhisper,
+    cancelLocalWhisper,
+    setMeetingAudioEngine,
     mediaToChat: (prompt: string, image: boolean) => {
       setSettings(false);
       setView('chat');

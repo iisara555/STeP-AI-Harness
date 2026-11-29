@@ -468,6 +468,8 @@ export type Settings = {
   receiptVisionConsentedAt?: string;
   /** Optional opt-in backup account used automatically only when the active account hits quota/rate limit. */
   fallbackConnectionId?: string;
+  /** Preferred meeting audio transcription engine: auto (offline Whisper when installed, else active AI), local, or ai. */
+  meetingAudioEngine?: 'auto' | 'local' | 'ai';
 };
 /** `reason` says why a file cannot be sent (an ATTACH_* code), so the chip and the send button can tell the person. */
 export type Attachment = {
@@ -650,6 +652,28 @@ export type UpdateState = {
   url?: string;
   checkedAt?: string;
 };
+export type LocalWhisperModelId = 'large-v3-turbo-q5_0' | 'small-q5_1';
+export type LocalWhisperProgress = {
+  phase: 'runtime' | 'extracting' | 'model' | 'transcribing';
+  percent: number;
+  detail?: string;
+  chunk?: number;
+  totalChunks?: number;
+};
+export type LocalWhisperStatus = {
+  enabled: boolean;
+  supported: boolean;
+  installed: boolean;
+  runtimeInstalled: boolean;
+  runtimeSource: 'bundled-download' | 'system' | 'policy' | 'none';
+  modelInstalled: boolean;
+  modelId: LocalWhisperModelId;
+  modelLabel: string;
+  installing: boolean;
+  progress?: LocalWhisperProgress;
+  platformNote?: string;
+  availableModels: { id: LocalWhisperModelId; label: string; sizeMb: number; recommended?: boolean }[];
+};
 export type RunEvent = {
   sessionId: string;
   type:
@@ -677,9 +701,11 @@ export type RunEvent = {
     | 'trace'
     | 'browser'
     | 'update'
+    | 'local-whisper'
     | 'vault-open'
     | 'vault-prompt'
     | 'vault-prompt-close';
+  whisperProgress?: LocalWhisperProgress;
   vaultPrompt?: import('./vault-prompt').VaultPrompt;
   browser?: BrowserDockState;
   update?: UpdateState;

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, LoaderCircle, Mic, Pause, Play, RotateCcw, Square, X } from './icons';
-import type { Attachment, DesktopAPI } from './types';
+import { transcribeBytesLocallyWithWhisper } from './audio-wav';
+import { resolveEffectiveAudioMode } from './connection-capabilities';
+import type { Attachment, Connection, DesktopAPI } from './types';
 import { explainError } from './messages';
 import { t } from './i18n';
 
@@ -38,12 +40,19 @@ function formatMegabytes(bytes: number): string {
 
 export type MeetingRecorderState = 'idle' | 'starting' | 'recording' | 'paused' | 'transcribing' | 'recovery';
 
+export type MeetingRecorderProgress = {
+  chunk: number;
+  totalChunks: number;
+  percent: number;
+};
+
 export type MeetingRecorderController = {
   state: MeetingRecorderState;
   seconds: number;
   bytes: number;
   level: number;
   error: string;
+  progress?: MeetingRecorderProgress;
   start: () => Promise<void>;
   togglePause: () => void;
   stopAndTranscribe: () => void;
@@ -64,17 +73,31 @@ function mapMicError(e: unknown): string {
 export function useMeetingRecorder(options: {
   api: DesktopAPI | undefined;
   connectionId?: string;
+  connection?: Connection;
+  localWhisperInstalled?: boolean;
+  audioEngine?: 'auto' | 'local' | 'ai';
   ensureSession: () => Promise<string | undefined>;
   onAttached: (sessionId: string, attachment: Attachment) => void | Promise<void>;
   onSaved?: (message: string) => void;
   onDiscarded?: (sessionId: string) => void;
 }): MeetingRecorderController {
-  const { api, connectionId, ensureSession, onAttached, onSaved, onDiscarded } = options;
+  const {
+    api,
+    connectionId,
+    connection,
+    localWhisperInstalled = false,
+    audioEngine = 'auto',
+    ensureSession,
+    onAttached,
+    onSaved,
+    onDiscarded,
+  } = options;
   const [state, setState] = useState<MeetingRecorderState>('idle');
   const [seconds, setSeconds] = useState(0);
   const [bytes, setBytes] = useState(0);
   const [level, setLevel] = useState(0);
   const [error, setError] = useState('');
+  const [progress, setProgress] = useState<MeetingRecorderProgress | undefined>(undefined);
 
   const recorderRef = useRef<MediaRecorder | undefined>(undefined);
   const streamRef = useRef<MediaStream | undefined>(undefined);
@@ -91,9 +114,16 @@ export function useMeetingRecorder(options: {
   const segmentStartedAtRef = useRef(0);
   const stateRef = useRef<MeetingRecorderState>('idle');
   const connectionIdRef = useRef(connectionId);
+  const connectionRef = useRef(connection);
+  const localWhisperRef = useRef(localWhisperInstalled);
+  const audioEngineRef = useRef(audioEngine);
+  const permittedModeRef = useRef<'local' | 'ai' | undefined>(undefined);
   const aliveRef = useRef(true);
 
   connectionIdRef.current = connectionId;
+  connectionRef.current = connection;
+  localWhisperRef.current = localWhisperInstalled;
+  audioEngineRef.current = audioEngine;
   stateRef.current = state;
 
   // Broadcast recording status so sidebar badges can alert staff if recording continues in the background,
@@ -158,20 +188,38 @@ export function useMeetingRecorder(options: {
     async (sessionId: string, payload: Uint8Array, mime: string, durationSec: number) => {
       if (!api) return;
       setError('');
+      setProgress(undefined);
       setState('transcribing');
       try {
-        const attachment: Attachment = await api.call('meetingAudioAttachRecording', {
-          id: sessionId,
-          connectionId: connectionIdRef.current || undefined,
-          bytes: payload,
-          mime,
-          durationSec,
-        });
+        const effective =
+          resolveEffectiveAudioMode(connectionRef.current, localWhisperRef.current, audioEngineRef.current) !== 'none'
+            ? resolveEffectiveAudioMode(connectionRef.current, localWhisperRef.current, audioEngineRef.current)
+            : permittedModeRef.current || 'ai';
+        const attachment: Attachment =
+          effective === 'local'
+            ? await transcribeBytesLocallyWithWhisper(api, {
+                sessionId,
+                bytes: payload,
+                durationSec,
+                source: 'recording',
+                onProgress: p => {
+                  if (aliveRef.current) setProgress(p);
+                },
+              })
+            : await api.call('meetingAudioAttachRecording', {
+                id: sessionId,
+                connectionId: connectionIdRef.current || undefined,
+                bytes: payload,
+                mime,
+                durationSec,
+              });
         if (!aliveRef.current) return;
         // Keep pendingBytesRef intact until onAttached completes cleanly so nothing is lost on navigation/attach errors.
         await Promise.resolve(onAttached(sessionId, attachment));
         if (!aliveRef.current) return;
         pendingBytesRef.current = undefined;
+        permittedModeRef.current = undefined;
+        setProgress(undefined);
         setBytes(0);
         setSeconds(0);
         secondsRef.current = 0;
@@ -179,6 +227,7 @@ export function useMeetingRecorder(options: {
         setState('idle');
       } catch (e) {
         if (!aliveRef.current) return;
+        setProgress(undefined);
         setError(explainError(e));
         setState('recovery');
       }
@@ -205,7 +254,8 @@ export function useMeetingRecorder(options: {
         return;
       }
       sessionIdRef.current = sessionId;
-      await api.call('meetingAudioRecordPermission', { id: sessionId });
+      const perm = await api.call('meetingAudioRecordPermission', { id: sessionId, engine: audioEngineRef.current });
+      permittedModeRef.current = perm?.mode === 'local' ? 'local' : 'ai';
       if (!aliveRef.current) return;
 
       const media = await navigator.mediaDevices.getUserMedia({
@@ -398,7 +448,8 @@ export function useMeetingRecorder(options: {
 
   const cancelTranscribe = useCallback(() => {
     if (stateRef.current !== 'transcribing') return;
-    void api?.call('meetingAudioRecordCancel').catch(() => {});
+    void api?.call('meetingAudioRecordCancel', { keepTicket: true }).catch(() => {});
+    setProgress(undefined);
     setError(t('ยกเลิกการถอดเสียงแล้ว สามารถลองใหม่หรือบันทึกไฟล์เสียงลงเครื่องได้'));
     setState('recovery');
   }, [api]);
@@ -452,6 +503,7 @@ export function useMeetingRecorder(options: {
     bytes,
     level,
     error,
+    progress,
     start,
     togglePause,
     stopAndTranscribe,
@@ -559,7 +611,14 @@ export function MeetingRecorderBar({ recorder }: { recorder: MeetingRecorderCont
         <>
           <LoaderCircle size={15} className="spin" />
           <span className="recorder-status-text">
-            {t('กำลังถอดข้อความจากเสียงประชุม ({0})…', formatRecordingDuration(recorder.seconds))}
+            {recorder.progress && recorder.progress.totalChunks > 0
+              ? t(
+                  'กำลังถอดเสียงในเครื่อง ช่วงที่ {0}/{1} ({2}%)…',
+                  recorder.progress.chunk,
+                  recorder.progress.totalChunks,
+                  recorder.progress.percent,
+                )
+              : t('กำลังถอดข้อความจากเสียงประชุม ({0})…', formatRecordingDuration(recorder.seconds))}
           </span>
           <div className="recorder-actions">
             <button type="button" className="quiet" onClick={recorder.cancelTranscribe}>

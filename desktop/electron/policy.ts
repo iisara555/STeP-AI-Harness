@@ -47,6 +47,7 @@ export const FEATURES = [
   'receiptVision',
   'autoUpdate',
   'knowledgePackRefresh',
+  'localWhisper',
   'claudeSubscription',
   'antigravityNativeBridge',
   'nativeToolCalls',
@@ -243,6 +244,9 @@ const DEFAULT_FEATURES: Record<Feature, boolean> = {
   autoUpdate: true,
   // Checksum-verified STeP Knowledge Pack refresh lets staff pull updated organization documents between app releases.
   knowledgePackRefresh: true,
+  // Checksum-verified local Whisper (whisper.cpp + GGML model) lets staff transcribe meeting audio completely offline
+  // with any AI connection (including Claude, Antigravity, and Ollama). IT can set it to false.
+  localWhisper: true,
   // The employee's own Claude plan through Claude Code in the app: the official, unmodified Claude Code runs the chat
   // and each employee signs in to their own Claude account on Anthropic's page. Off until Anthropic confirms how its
   // Claude Code terms apply (docs/claude-subscription.md); pilot machines turn it on in the managed policy.
@@ -346,6 +350,7 @@ function closedPolicy(): Policy {
   policy.features.learningReview = false;
   policy.features.coordinator = false;
   policy.features.knowledgePackRefresh = false;
+  policy.features.localWhisper = false;
   policy.receiptLocalOnly = true;
   delete policy.googleWorkspace;
   delete policy.knowledgePack;

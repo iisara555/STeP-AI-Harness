@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { FileAudio, FileText, LoaderCircle, Mic, Paperclip, Sparkles, X } from './icons';
+import { Download, FileAudio, FileText, LoaderCircle, Mic, Paperclip, Sparkles, X } from './icons';
 import { ConfirmDialog } from './ui';
 import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
-import { canTranscribeMeetingAudio } from './connection-capabilities';
-import type { Attachment, Connection, DesktopAPI } from './types';
+import { canTranscribeAudioWithConnection, canTranscribeMeetingAudio, resolveEffectiveAudioMode } from './connection-capabilities';
+import type { Attachment, Connection, DesktopAPI, LocalWhisperModelId, LocalWhisperProgress, LocalWhisperStatus } from './types';
 import {
   DOCUMENT_TOOLS,
   documentTool,
@@ -61,6 +61,12 @@ export function DocumentTools({
   attachAudio,
   createAudioSession,
   detach,
+  localWhisper,
+  whisperProgress,
+  audioEngine = 'auto',
+  onAudioEngineChange,
+  onInstallWhisper,
+  onCancelWhisper,
   draft,
   existingDraft,
   revise,
@@ -78,6 +84,12 @@ export function DocumentTools({
   attachAudio?: (id: DocumentToolId) => Promise<DocumentAttachment | null>;
   createAudioSession?: (id: DocumentToolId) => Promise<string | undefined>;
   detach?: (sessionId: string, fileId: string) => Promise<void>;
+  localWhisper?: LocalWhisperStatus | null;
+  whisperProgress?: LocalWhisperProgress | null;
+  audioEngine?: 'auto' | 'local' | 'ai';
+  onAudioEngineChange?: (engine: 'auto' | 'local' | 'ai') => Promise<void> | void;
+  onInstallWhisper?: (modelId?: LocalWhisperModelId) => Promise<LocalWhisperStatus | undefined>;
+  onCancelWhisper?: () => Promise<void> | void;
   draft: (id: DocumentToolId, form: DocumentForm) => Promise<void>;
   existingDraft?: { id: string; tool: DocumentToolId; title: string };
   revise: (id: string, request: string) => Promise<boolean>;
@@ -115,10 +127,16 @@ export function DocumentTools({
   );
   const [attachingAudio, setAttachingAudio] = useState(false);
   const currentConnection = ready.find(c => c.id === connectionId);
-  const audioSupported = canTranscribeMeetingAudio(currentConnection);
+  const whisperInstalled = Boolean(localWhisper?.installed);
+  const aiAudioSupported = canTranscribeAudioWithConnection(currentConnection);
+  const audioSupported = canTranscribeMeetingAudio(currentConnection, whisperInstalled);
+  const effectiveAudioMode = resolveEffectiveAudioMode(currentConnection, whisperInstalled, audioEngine);
   const meetingRecorder = useMeetingRecorder({
     api,
     connectionId,
+    connection: currentConnection,
+    localWhisperInstalled: whisperInstalled,
+    audioEngine,
     ensureSession: ensureMinutesAudioSession,
     onAttached: onMinutesAudioAttached,
     onSaved: onMinutesAudioSaved,
@@ -391,7 +409,7 @@ export function DocumentTools({
                     audioSupported
                       ? t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')
                       : t(
-                          'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                          'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
                         )
                   }
                   onClick={() => void meetingRecorder.start()}
@@ -408,7 +426,7 @@ export function DocumentTools({
                       audioSupported
                         ? t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')
                         : t(
-                            'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                            'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
                           )
                     }
                     onClick={() =>
@@ -424,18 +442,93 @@ export function DocumentTools({
                     }
                   >
                     {attachingAudio ? <LoaderCircle size={16} className="spin" /> : <FileAudio size={16} />}
-                    {attachingAudio ? t('กำลังถอดข้อความจากไฟล์เสียง…') : t('แนบไฟล์เสียงประชุม')}
+                    {attachingAudio
+                      ? whisperProgress?.phase === 'transcribing' && whisperProgress.totalChunks
+                        ? t(
+                            'กำลังถอดเสียงในเครื่อง ช่วงที่ {0}/{1} ({2}%)…',
+                            whisperProgress.chunk || 1,
+                            whisperProgress.totalChunks,
+                            whisperProgress.percent,
+                          )
+                        : t('กำลังถอดข้อความจากไฟล์เสียง…')
+                      : t('แนบไฟล์เสียงประชุม')}
                   </button>
                 )}
               </>
             )}
           </div>
-          {selected === 'minutes' && connected && !audioSupported && !form.source && !recordingBusy && (
-            <p className="audio-capability-hint" role="note">
-              {t(
-                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+          {selected === 'minutes' && connected && audioSupported && !form.source && !recordingBusy && (
+            <div className="minutes-audio-engine-row" role="note">
+              <span className="small muted">
+                {effectiveAudioMode === 'local'
+                  ? t('ช่องทางถอดเสียง: Whisper ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)')
+                  : t('ช่องทางถอดเสียง: {0}', currentConnection ? connectionName(currentConnection) : '')}
+              </span>
+              {whisperInstalled && aiAudioSupported && onAudioEngineChange && (
+                <select
+                  aria-label={t('เลือกช่องทางถอดเสียงประชุม')}
+                  className="minutes-audio-engine-select"
+                  value={audioEngine}
+                  disabled={disabled}
+                  onChange={e => void onAudioEngineChange(e.target.value as 'auto' | 'local' | 'ai')}
+                >
+                  <option value="auto">{t('อัตโนมัติ (ออฟไลน์ก่อน)')}</option>
+                  <option value="local">{t('Whisper ในเครื่อง (ออฟไลน์)')}</option>
+                  <option value="ai">{t('ใช้ AI ที่เลือก')}</option>
+                </select>
               )}
-            </p>
+            </div>
+          )}
+          {selected === 'minutes' && connected && !audioSupported && !form.source && !recordingBusy && (
+            <div className="audio-capability-hint audio-whisper-card" role="note">
+              <p>
+                {t(
+                  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) เพื่อใช้ได้กับทุก AI ทั้ง Claude, Antigravity และ Ollama หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
+                )}
+              </p>
+              {localWhisper?.enabled !== false && localWhisper?.supported && onInstallWhisper && (
+                <div className="audio-whisper-actions">
+                  {localWhisper.installing ? (
+                    <>
+                      <span className="small">
+                        {whisperProgress?.phase === 'runtime'
+                          ? t('กำลังดาวน์โหลดโปรแกรม Whisper ({0}%)…', whisperProgress.percent)
+                          : whisperProgress?.phase === 'extracting'
+                            ? t('กำลังแตกไฟล์และตรวจรหัส SHA-256…')
+                            : whisperProgress?.phase === 'model'
+                              ? t('กำลังดาวน์โหลดโมเดลภาษาไทย ({0}%)…', whisperProgress.percent)
+                              : t('กำลังเตรียมติดตั้ง Whisper ในเครื่อง…')}
+                      </span>
+                      <div className="whisper-progress-track" aria-hidden="true">
+                        <div className="whisper-progress-fill" style={{ width: `${Math.max(4, whisperProgress?.percent || 0)}%` }} />
+                      </div>
+                      {onCancelWhisper && (
+                        <button type="button" className="quiet" onClick={() => void onCancelWhisper()}>
+                          {t('ยกเลิก')}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="quiet"
+                      disabled={disabled}
+                      onClick={() =>
+                        void run(async () => {
+                          await onInstallWhisper('large-v3-turbo-q5_0');
+                        })
+                      }
+                    >
+                      <Download size={15} />
+                      {t('ติดตั้ง Whisper ในเครื่อง (ออฟไลน์ · 547 MB)')}
+                    </button>
+                  )}
+                </div>
+              )}
+              {localWhisper && !localWhisper.supported && localWhisper.platformNote && (
+                <p className="small muted">{localWhisper.platformNote}</p>
+              )}
+            </div>
           )}
           {/* Always keep recorder controls visible when active/recovering so switching draft types never deadlocks a live mic. */}
           {(selected === 'minutes' || recordingBusy || Boolean(meetingRecorder.error)) && <MeetingRecorderBar recorder={meetingRecorder} />}
