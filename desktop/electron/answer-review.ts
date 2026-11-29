@@ -58,19 +58,31 @@ const REVIEWED_PROVIDERS = new Set(['antigravity', 'claude']);
 export const skillReviewSupported = (connection: { provider: string }) => REVIEWED_PROVIDERS.has(connection.provider);
 
 /**
- * Detect a short pure intake/clarification question (no finished headings or tables) where Skill Review would
- * always return "blocked" anyway — skipping the extra review model call avoids 30-80s wait on intake turns.
+ * Detect a short pure intake/clarification question (no finished headings, tables, code blocks, or concrete policy/amount answers)
+ * where Skill Review would always return "blocked" anyway — skipping the extra review model call avoids 30-80s wait on intake turns.
  */
 export function isClarifyingQuestionReply(answer: string): boolean {
   const trimmed = answer.trim();
-  if (!trimmed || trimmed.length > 600) return false;
-  // Any Markdown heading or Markdown table indicates a real deliverable draft that must still be reviewed.
-  if (/^#{1,3}\s+/m.test(trimmed) || /^\|.+\|\s*$/m.test(trimmed)) return false;
+  if (!trimmed || trimmed.length > 500) return false;
+  // Any Markdown heading, bold pseudo-heading, Markdown table, or fenced block indicates a real deliverable draft.
+  if (/^#{1,6}\s+/m.test(trimmed) || /^\*\*[^*\n]{2,80}\*\*:?\s*$/m.test(trimmed) || /^\|.+\|\s*$/m.test(trimmed) || /```/.test(trimmed)) {
+    return false;
+  }
+  // Replies that already deliver substantive rulings, summaries, or concrete figures must still be reviewed.
+  if (
+    /(?:\d[\d,.]*\s*(?:บาท|วันทำการ|วันต่อปี|วัน|ชั่วโมง|%|เปอร์เซ็นต์)|ตามระเบียบ|ตามประกาศ|มีสิทธิ(?:ลา|เบิก)|เบิกได้(?:ไม่เกิน|สูงสุด|\s*\d)|อัตรา\s*\d|สรุปได้ว่า|ข้อเสนอแนะ|มติที่ประชุม|ร่างฉบับนี้)/.test(
+      trimmed,
+    )
+  ) {
+    return false;
+  }
   const endsLikeQuestion =
-    /[?？]\s*$/.test(trimmed) || /(?:ไหม|มั้ย|หรือยัง|หรือไม่|ได้ไหม|ดีไหม|ดี|อะไรบ้าง|เท่าไร|เท่าไหร่)(?:ครับ|ค่ะ|คะ)?\s*$/.test(trimmed);
-  const asksForDetails = /[?？]|ขอข้อมูล|ช่วยระบุ|ช่วยบอก|ต้องการให้|สอบถามเพิ่มเติม|ขอทราบ|ก่อนเริ่มร่าง|รายละเอียดเพิ่มเติม/.test(
-    trimmed,
-  );
+    /[?？]\s*$/.test(trimmed) ||
+    /(?:ไหม|มั้ย|หรือยัง|หรือไม่|ได้ไหม|ดีไหม|แบบไหน|อย่างไร|อะไรบ้าง|เท่าไร|เท่าไหร่|หรือ[^\n]{1,60}ดี)(?:ครับ|ค่ะ|คะ)?\s*$/.test(trimmed);
+  const asksForDetails =
+    /ขอข้อมูล|ช่วยระบุ|ช่วยบอก|ต้องการให้|สอบถามเพิ่มเติม|ขอทราบ|ก่อนเริ่มร่าง|ก่อนจัดทำ|รายละเอียดเพิ่มเติม|ช่วยยืนยันข้อมูล|แบบไหน|เลือกแบบไหน|รูปแบบไหน|ไม่ทราบว่า/.test(
+      trimmed,
+    );
   return endsLikeQuestion && asksForDetails;
 }
 

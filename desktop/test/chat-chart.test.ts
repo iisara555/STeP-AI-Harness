@@ -169,18 +169,38 @@ test('compatibleChartTypes, niceScale, formatting, sorting, and CSV export behav
   assert.deepEqual(sortedCategoryIndices(singlePos, singlePos.series, 'desc'), [1, 2, 0]);
   assert.deepEqual(sortedCategoryIndices(singlePos, singlePos.series, 'asc'), [0, 2, 1]);
 
-  // CSV export includes UTF-8 BOM and neutralizes formula injection
+  // CSV export includes UTF-8 BOM and neutralizes formula injection (including leading spaces)
   const formulaSpec = parseChartSpec(
     JSON.stringify({
       type: 'bar',
       unit: 'บาท',
-      labels: ['=SUM(A1:A2)', 'ปกติ'],
-      series: [{ name: 'งบ', data: [100, 200] }],
+      labels: ['=SUM(A1:A2)', '  =CMD()', 'ปกติ'],
+      series: [{ name: 'งบ', data: ['฿100', '200%', 300] }],
     }),
   )!;
+  assert.deepEqual(formulaSpec.series[0].data, [100, 200, 300]);
   const csv = chartToCsv(formulaSpec, formulaSpec.series, 'desc');
   assert.ok(csv.startsWith('\uFEFF'));
   assert.match(csv, /'=SUM\(A1:A2\)/);
+  assert.match(csv, /'=CMD\(\)/);
   const rows = csv.slice(1).split('\r\n');
-  assert.equal(rows[1], 'ปกติ,200');
+  assert.equal(rows[1], 'ปกติ,300');
+  // Direct leading-whitespace formula payload passed to chartToCsv is also neutralized
+  const directCsv = chartToCsv({ ...formulaSpec, labels: ['  =HYPERLINK("http://x")', 'ปกติ'] }, [{ name: 'งบ', data: [10, 20] }]);
+  assert.match(directCsv, /'  =HYPERLINK/);
+
+  // Custom row order export matches sorted table view
+  const customCsv = chartToCsv(formulaSpec, formulaSpec.series, 'none', [0, 2, 1]);
+  assert.equal(customCsv.slice(1).split('\r\n')[2], 'ปกติ,300');
+
+  // Edge cases in niceScale and formatAxisTick
+  const swapped = niceScale(100, 20, 5, false);
+  assert.ok(swapped.min <= 20 && swapped.max >= 100 && swapped.ticks.length >= 2);
+  const extreme = niceScale(-1e308, 1e308, 5, true);
+  assert.ok(extreme.ticks.every(Number.isFinite));
+  assert.equal(formatAxisTick(2_500_000_000_000), '2.5T');
+  // Narrow large range avoids colliding tick labels like "1M, 1M, 1M"
+  const narrow = niceScale(1_000_000, 1_000_010, 5, false);
+  const narrowLabels = narrow.ticks.map(v => formatAxisTick(v, 'number', narrow.step));
+  assert.equal(new Set(narrowLabels).size, narrowLabels.length);
 });

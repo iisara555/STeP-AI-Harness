@@ -1372,13 +1372,18 @@ export function ConversationView({ v }: { v: AppView }) {
                     </label>
                   )}
                   {/* Permission as a small shield pill with a short word; ordinary office staff see only the two everyday
-                        choices (Ask vs Read-only), while Dev Mode or an explicit advanced mode unlocks all four levels. */}
+                        choices (Ask vs Read-only), while Dev Mode, a coding workspace, or an explicit/required advanced mode unlocks it. */}
                   {snapshot.policy &&
                     (() => {
+                      const modes = snapshot.policy.modes;
                       const showAdvancedPermissions = Boolean(
                         (snapshot.features?.developmentMode && snapshot.settings.developmentMode) ||
+                        snapshot.codingWorkspace ||
                         !['ask', 'plan'].includes(snapshot.policy.mode),
                       );
+                      // Never trap the user in a one-way lockout if admin policy disables "ask" while allowing an advanced mode.
+                      const showAcceptEdits = showAdvancedPermissions || (!modes.includes('ask') && modes.includes('acceptEdits'));
+                      const showAuto = showAdvancedPermissions || (!modes.includes('ask') && modes.includes('auto'));
                       return (
                         <label className="pill-select permission-pill" title={t('สิทธิ์เครื่องมือ')}>
                           <ShieldCheck size={14} aria-hidden="true" />
@@ -1396,23 +1401,25 @@ export function ConversationView({ v }: { v: AppView }) {
                               })
                             }
                           >
-                            <option value="ask" disabled={!snapshot.policy.modes.includes('ask')}>
+                            <option value="ask" disabled={!modes.includes('ask')}>
                               {t('ถามก่อนแก้ไข')}
+                              {!modes.includes('ask') ? t(' · ปิดโดยผู้ดูแล') : ''}
                             </option>
-                            {showAdvancedPermissions && (
-                              <option value="acceptEdits" disabled={!snapshot.policy.modes.includes('acceptEdits')}>
+                            {showAcceptEdits && (
+                              <option value="acceptEdits" disabled={!modes.includes('acceptEdits')}>
                                 {t('แก้ไฟล์ได้เลย · ถามก่อนรันคำสั่ง')}
-                                {!snapshot.policy.modes.includes('acceptEdits') ? t(' · ปิดโดยผู้ดูแล') : ''}
+                                {!modes.includes('acceptEdits') ? t(' · ปิดโดยผู้ดูแล') : ''}
                               </option>
                             )}
-                            {showAdvancedPermissions && (
-                              <option value="auto" disabled={!snapshot.policy.modes.includes('auto')}>
+                            {showAuto && (
+                              <option value="auto" disabled={!modes.includes('auto')}>
                                 {t('อัตโนมัติเต็มรูปแบบ')}
-                                {!snapshot.policy.modes.includes('auto') ? t(' · ปิดโดยผู้ดูแล') : ''}
+                                {!modes.includes('auto') ? t(' · ปิดโดยผู้ดูแล') : ''}
                               </option>
                             )}
-                            <option value="plan" disabled={!snapshot.policy.modes.includes('plan')}>
+                            <option value="plan" disabled={!modes.includes('plan')}>
                               {t('อ่านอย่างเดียว · ห้ามแก้ไขไฟล์')}
+                              {!modes.includes('plan') ? t(' · ปิดโดยผู้ดูแล') : ''}
                             </option>
                           </select>
                         </label>
@@ -1651,7 +1658,11 @@ export function ConversationView({ v }: { v: AppView }) {
             });
           }}
         >
-          <p>{t('ตอนนี้อ่านอย่างเดียว การทำตามแผนต้องแก้ไฟล์ได้ ระบบจะถามก่อนแก้ทุกครั้ง และสิทธิ์นี้คงอยู่จนกว่าคุณเปลี่ยนในตั้งค่า')}</p>
+          <p>
+            {t(
+              'ตอนนี้อ่านอย่างเดียว การทำตามแผนต้องแก้ไฟล์ได้ ระบบจะถามก่อนแก้ทุกครั้ง และสิทธิ์นี้คงอยู่จนกว่าคุณจะเปลี่ยนสิทธิ์ในกล่องพิมพ์หรือหน้าตั้งค่า',
+            )}
+          </p>
         </ConfirmDialog>
       )}
     </>

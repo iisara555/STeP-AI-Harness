@@ -67,8 +67,14 @@ const safeColor = (value: unknown): string | undefined => {
 
 const toFinite = (value: unknown): number | null => {
   if (value === null || value === undefined || value === '') return null;
-  const num = typeof value === 'number' ? value : typeof value === 'string' ? Number(value.replace(/,/g, '').trim()) : NaN;
-  return Number.isFinite(num) ? num : null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string') {
+    const cleaned = value.trim().replace(/^฿\s*/, '').replace(/\s*%$/, '').replace(/,/g, '');
+    if (!cleaned) return null;
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? num : null;
+  }
+  return null;
 };
 
 function normalizeType(raw: unknown): ChartType {
@@ -314,6 +320,7 @@ export type AxisScale = {
 export function niceScale(rawMin: number, rawMax: number, targetTicks = 5, includeZero = true): AxisScale {
   let min = Number.isFinite(rawMin) ? rawMin : 0;
   let max = Number.isFinite(rawMax) ? rawMax : 1;
+  if (min > max) [min, max] = [max, min];
   if (includeZero) {
     if (min > 0) min = 0;
     if (max < 0) max = 0;
@@ -323,23 +330,32 @@ export function niceScale(rawMin: number, rawMax: number, targetTicks = 5, inclu
       max = 10;
     } else if (min > 0) {
       min = includeZero ? 0 : min * 0.8;
-      max = max * 1.2;
+      max = Number.isFinite(max * 1.2) ? max * 1.2 : max;
     } else {
-      min = min * 1.2;
+      min = Number.isFinite(min * 1.2) ? min * 1.2 : min;
       max = includeZero ? 0 : max * 0.8;
     }
   }
   const range = max - min;
+  if (!Number.isFinite(range) || range <= 0) {
+    return { min: 0, max: 10, step: 2, ticks: [0, 2, 4, 6, 8, 10] };
+  }
   const rough = range / Math.max(2, targetTicks);
   const mag = Math.pow(10, Math.floor(Math.log10(rough)));
-  const norm = rough / mag;
+  const norm = mag > 0 ? rough / mag : 1;
   const niceFactor = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
   const step = niceFactor * mag;
+  if (!Number.isFinite(step) || step <= 0) {
+    return { min, max, step: range, ticks: [min, max] };
+  }
   const niceMin = Math.floor(min / step) * step;
   const niceMax = Math.ceil(max / step) * step;
+  if (!Number.isFinite(niceMin) || !Number.isFinite(niceMax) || niceMax <= niceMin) {
+    return { min, max, step: range, ticks: [min, max] };
+  }
 
   const ticks: number[] = [];
-  const count = Math.min(12, Math.round((niceMax - niceMin) / step));
+  const count = Math.min(12, Math.max(1, Math.round((niceMax - niceMin) / step)));
   for (let i = 0; i <= count; i++) {
     const val = niceMin + i * step;
     ticks.push(Math.abs(val) < step * 1e-9 ? 0 : Number(val.toPrecision(12)));
@@ -360,13 +376,16 @@ export function formatChartValue(value: number | null, format: ValueFormat = 'nu
   return unit ? `${formatted} ${unit}` : formatted;
 }
 
-export function formatAxisTick(value: number, format: ValueFormat = 'number'): string {
+export function formatAxisTick(value: number, format: ValueFormat = 'number', step?: number): string {
   if (!Number.isFinite(value)) return '';
   const abs = Math.abs(value);
+  // On narrow large ranges (e.g. 1,000,000..1,000,010 with step 2), compact K/M suffixes collapse adjacent ticks to identical labels.
+  const canCompact = (divisor: number) => step === undefined || !Number.isFinite(step) || step <= 0 || step >= divisor / 100;
   let body: string;
-  if (abs >= 1_000_000_000) body = `${NUM_FMT.format(value / 1_000_000_000)}B`;
-  else if (abs >= 1_000_000) body = `${NUM_FMT.format(value / 1_000_000)}M`;
-  else if (abs >= 10_000) body = `${NUM_FMT.format(value / 1_000)}K`;
+  if (abs >= 1_000_000_000_000 && canCompact(1_000_000_000_000)) body = `${NUM_FMT.format(value / 1_000_000_000_000)}T`;
+  else if (abs >= 1_000_000_000 && canCompact(1_000_000_000)) body = `${NUM_FMT.format(value / 1_000_000_000)}B`;
+  else if (abs >= 1_000_000 && canCompact(1_000_000)) body = `${NUM_FMT.format(value / 1_000_000)}M`;
+  else if (abs >= 10_000 && canCompact(1_000)) body = `${NUM_FMT.format(value / 1_000)}K`;
   else body = NUM_FMT.format(value);
   if (format === 'percent') return `${body}%`;
   return body;
@@ -383,13 +402,13 @@ export function sortedCategoryIndices(spec: ChartSpec, visibleSeries: ChartSerie
 function escapeCsvCell(value: string | number | null): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
-  // Guard against spreadsheet formula injection in exported CSV text cells.
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  // Guard against spreadsheet formula injection (including leading whitespace before formula characters).
+  const safe = /^\s*[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 /** Builds a UTF-8 BOM CSV string matching the currently visible series and sort order (opens cleanly in Excel). */
-export function chartToCsv(spec: ChartSpec, visibleSeries: ChartSeries[], sort: SortOrder = 'none'): string {
+export function chartToCsv(spec: ChartSpec, visibleSeries: ChartSeries[], sort: SortOrder = 'none', customOrder?: number[]): string {
   const lines: string[] = [];
   if (spec.type === 'scatter') {
     lines.push(['ชุดข้อมูล', 'หมวดหมู่', spec.xLabel || 'X', spec.yLabel || 'Y'].map(escapeCsvCell).join(','));
@@ -401,7 +420,7 @@ export function chartToCsv(spec: ChartSpec, visibleSeries: ChartSeries[], sort: 
   } else {
     const header = [spec.xLabel || 'หมวดหมู่', ...visibleSeries.map(s => (spec.unit ? `${s.name} (${spec.unit})` : s.name))];
     lines.push(header.map(escapeCsvCell).join(','));
-    const order = sortedCategoryIndices(spec, visibleSeries, sort);
+    const order = customOrder ?? sortedCategoryIndices(spec, visibleSeries, sort);
     for (const idx of order) {
       lines.push([spec.labels[idx], ...visibleSeries.map(s => s.data[idx])].map(escapeCsvCell).join(','));
     }

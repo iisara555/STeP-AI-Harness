@@ -223,22 +223,10 @@ export function useDarkTheme(): boolean {
   return dark;
 }
 
-function downloadSvg(svg: string, filename = 'diagram.svg') {
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Renders an offline Mermaid SVG onto a 2x HiDPI canvas with solid theme background and downloads PNG (CSP-safe data: URI). */
-function downloadSvgAsPng(svg: string, dark: boolean, filename = 'diagram.png') {
+/** Wraps a Mermaid SVG with a solid Light/Dark background and xhtml namespace so both SVG and PNG exports render cleanly outside the app. */
+function buildStandaloneMermaidSvg(svg: string, dark: boolean): { markup: string; width: number; height: number } | null {
   const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-  if (!parsed || parsed.nodeName.toLowerCase() !== 'svg') return;
+  if (!parsed || parsed.nodeName.toLowerCase() !== 'svg') return null;
   const vb = (parsed.getAttribute('viewBox') || '')
     .trim()
     .split(/[\s,]+/)
@@ -258,6 +246,7 @@ function downloadSvgAsPng(svg: string, dark: boolean, filename = 'diagram.png') 
   const ns = 'http://www.w3.org/2000/svg';
   const wrapper = document.createElementNS(ns, 'svg');
   wrapper.setAttribute('xmlns', ns);
+  wrapper.setAttribute('xmlns:xhtml', 'http://www.w3.org/1999/xhtml');
   wrapper.setAttribute('width', String(totalW));
   wrapper.setAttribute('height', String(totalH));
   wrapper.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
@@ -276,29 +265,54 @@ function downloadSvgAsPng(svg: string, dark: boolean, filename = 'diagram.png') 
   inner.setAttribute('height', String(height));
   wrapper.appendChild(inner);
 
-  const markup = new XMLSerializer().serializeToString(wrapper);
-  const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+  return { markup: new XMLSerializer().serializeToString(wrapper), width: totalW, height: totalH };
+}
+
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadSvg(svg: string, filename = 'diagram.svg') {
+  triggerBlobDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
+}
+
+function downloadMermaidSvg(svg: string, dark: boolean, filename = 'diagram.svg') {
+  const wrapped = buildStandaloneMermaidSvg(svg, dark);
+  triggerBlobDownload(new Blob([wrapped ? wrapped.markup : svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
+}
+
+/** Renders an offline Mermaid SVG onto a 2x HiDPI canvas with solid theme background and downloads PNG (falling back to SVG if tainted). */
+function downloadSvgAsPng(svg: string, dark: boolean, filename = 'diagram.png') {
+  const wrapped = buildStandaloneMermaidSvg(svg, dark);
+  if (!wrapped) return;
+  const fallbackSvg = () =>
+    triggerBlobDownload(new Blob([wrapped.markup], { type: 'image/svg+xml;charset=utf-8' }), filename.replace(/\.png$/i, '.svg'));
+  const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wrapped.markup)}`;
   const scale = 2;
   const img = new Image();
+  img.onerror = fallbackSvg;
   img.onload = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(totalW * scale);
-    canvas.height = Math.round(totalH * scale);
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(wrapped.width * scale);
+      canvas.height = Math.round(wrapped.height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return fallbackSvg();
       ctx.scale(scale, scale);
-      ctx.drawImage(img, 0, 0, totalW, totalH);
+      ctx.drawImage(img, 0, 0, wrapped.width, wrapped.height);
       canvas.toBlob(blob => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (blob) triggerBlobDownload(blob, filename);
+        else fallbackSvg();
       }, 'image/png');
+    } catch {
+      fallbackSvg();
     }
   };
   img.src = dataUrl;
@@ -348,9 +362,15 @@ function MermaidBlock({ code }: { code: string }) {
   const [showCode, setShowCode] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [fullscreen, setFullscreen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [modalZoom, setModalZoom] = useState(1);
+  const [modalPan, setModalPan] = useState({ x: 0, y: 0 });
+  const [modalDragging, setModalDragging] = useState(false);
   const dragOrigin = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const modalDragOrigin = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const modalCanvasRef = useRef<HTMLDivElement>(null);
+  const expandBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -375,16 +395,44 @@ function MermaidBlock({ code }: { code: string }) {
     };
   }, [code, dark]);
 
+  const closeFullscreen = () => {
+    setFullscreen(false);
+    setModalDragging(false);
+    modalDragOrigin.current = null;
+    queueMicrotask(() => expandBtnRef.current?.focus());
+  };
+
+  const openFullscreen = () => {
+    setModalZoom(1);
+    setModalPan({ x: 0, y: 0 });
+    setFullscreen(true);
+  };
+
   useEffect(() => {
     if (!fullscreen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setFullscreen(false);
+        event.stopPropagation();
+        closeFullscreen();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [fullscreen]);
+
+  // Attach native non-passive wheel listener on the modal canvas so Ctrl/Meta+Scroll zooms without browser zoom conflict.
+  useEffect(() => {
+    if (!fullscreen) return;
+    const el = modalCanvasRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      setModalZoom(z => clampZoom(z + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP)));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
   }, [fullscreen]);
 
   const resetView = () => {
@@ -395,11 +443,18 @@ function MermaidBlock({ code }: { code: string }) {
   const zoomOut = () =>
     setZoom(z => {
       const next = clampZoom(z - ZOOM_STEP);
-      if (next <= 1 && !fullscreen) setPan({ x: 0, y: 0 });
+      if (next <= 1) setPan({ x: 0, y: 0 });
       return next;
     });
 
-  const canPan = fullscreen || zoom > 1;
+  const resetModalView = () => {
+    setModalZoom(1);
+    setModalPan({ x: 0, y: 0 });
+  };
+  const modalZoomIn = () => setModalZoom(z => clampZoom(z + ZOOM_STEP));
+  const modalZoomOut = () => setModalZoom(z => clampZoom(z - ZOOM_STEP));
+
+  const canPan = zoom > 1;
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!canPan || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -418,8 +473,27 @@ function MermaidBlock({ code }: { code: string }) {
     setDragging(false);
   };
 
+  const onModalPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setModalDragging(true);
+    modalDragOrigin.current = { x: e.clientX, y: e.clientY, px: modalPan.x, py: modalPan.y };
+  };
+  const onModalPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!modalDragOrigin.current) return;
+    setModalPan({
+      x: modalDragOrigin.current.px + (e.clientX - modalDragOrigin.current.x),
+      y: modalDragOrigin.current.py + (e.clientY - modalDragOrigin.current.y),
+    });
+  };
+  const endModalDrag = () => {
+    modalDragOrigin.current = null;
+    setModalDragging(false);
+  };
+
   const showingDiagram = Boolean(svg) && !showCode;
   const zoomPercent = `${Math.round(zoom * 100)}%`;
+  const modalZoomPercent = `${Math.round(modalZoom * 100)}%`;
 
   return (
     <figure className="chat-code chat-diagram" data-zoom={zoomPercent}>
@@ -456,9 +530,10 @@ function MermaidBlock({ code }: { code: string }) {
           )}
           {showingDiagram && (
             <button
+              ref={expandBtnRef}
               type="button"
               className="quiet"
-              onClick={() => setFullscreen(true)}
+              onClick={openFullscreen}
               aria-label={t('ขยายเต็มจอ')}
               title={t('ขยายเต็มจอ')}
             >
@@ -478,7 +553,12 @@ function MermaidBlock({ code }: { code: string }) {
                 <Download size={13} />
                 PNG
               </button>
-              <button type="button" className="quiet" onClick={() => downloadSvg(svg, 'diagram.svg')} title={t('ดาวน์โหลด SVG')}>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => downloadMermaidSvg(svg, dark, 'diagram.svg')}
+                title={t('ดาวน์โหลด SVG')}
+              >
                 <Download size={13} />
                 SVG
               </button>
@@ -511,7 +591,7 @@ function MermaidBlock({ code }: { code: string }) {
         <div
           className="dialog-backdrop"
           onClick={e => {
-            if (e.target === e.currentTarget) setFullscreen(false);
+            if (e.target === e.currentTarget) closeFullscreen();
           }}
         >
           <section role="dialog" aria-modal="true" aria-label={t('แผนภาพ Mermaid')} className="chat-diagram-modal">
@@ -522,28 +602,28 @@ function MermaidBlock({ code }: { code: string }) {
                   <button
                     type="button"
                     className="quiet"
-                    onClick={zoomOut}
-                    disabled={zoom <= MIN_ZOOM}
+                    onClick={modalZoomOut}
+                    disabled={modalZoom <= MIN_ZOOM}
                     aria-label={t('ซูมออก')}
                     title={t('ซูมออก')}
                   >
                     <ZoomOut size={14} />
                   </button>
-                  <button type="button" className="quiet chat-diagram-zoom-pct" onClick={resetView} title={t('รีเซ็ตซูม')}>
-                    {zoomPercent}
+                  <button type="button" className="quiet chat-diagram-zoom-pct" onClick={resetModalView} title={t('รีเซ็ตซูม')}>
+                    {modalZoomPercent}
                   </button>
                   <button
                     type="button"
                     className="quiet"
-                    onClick={zoomIn}
-                    disabled={zoom >= MAX_ZOOM}
+                    onClick={modalZoomIn}
+                    disabled={modalZoom >= MAX_ZOOM}
                     aria-label={t('ซูมเข้า')}
                     title={t('ซูมเข้า')}
                   >
                     <ZoomIn size={14} />
                   </button>
                 </div>
-                <button type="button" className="quiet" onClick={resetView} title={t('รีเซ็ตซูม')}>
+                <button type="button" className="quiet" onClick={resetModalView} title={t('รีเซ็ตซูม')}>
                   <RotateCcw size={13} />
                   {t('รีเซ็ตซูม')}
                 </button>
@@ -556,42 +636,38 @@ function MermaidBlock({ code }: { code: string }) {
                   <Download size={13} />
                   PNG
                 </button>
-                <button type="button" className="quiet" onClick={() => downloadSvg(svg, 'diagram.svg')} title={t('ดาวน์โหลด SVG')}>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => downloadMermaidSvg(svg, dark, 'diagram.svg')}
+                  title={t('ดาวน์โหลด SVG')}
+                >
                   <Download size={13} />
                   SVG
                 </button>
-                <button
-                  type="button"
-                  className="icon"
-                  autoFocus
-                  onClick={() => setFullscreen(false)}
-                  aria-label={t('ปิด')}
-                  title={t('ปิด')}
-                >
+                <button type="button" className="icon" autoFocus onClick={closeFullscreen} aria-label={t('ปิด')} title={t('ปิด')}>
                   <X size={16} />
                 </button>
               </div>
             </header>
             <div
-              className={`chat-diagram-modal-canvas can-pan${dragging ? ' is-dragging' : ''}`}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onDoubleClick={resetView}
-              onWheel={e => {
-                if (!e.ctrlKey && !e.metaKey) return;
-                e.preventDefault();
-                setZoom(z => clampZoom(z + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP)));
-              }}
+              ref={modalCanvasRef}
+              className={`chat-diagram-modal-canvas can-pan${modalDragging ? ' is-dragging' : ''}`}
+              onPointerDown={onModalPointerDown}
+              onPointerMove={onModalPointerMove}
+              onPointerUp={endModalDrag}
+              onPointerCancel={endModalDrag}
+              onDoubleClick={resetModalView}
             >
               <div
                 className="chat-diagram-stage"
-                style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+                style={{ transform: `translate(${modalPan.x}px, ${modalPan.y}px) scale(${modalZoom})` }}
                 dangerouslySetInnerHTML={{ __html: svg }}
               />
             </div>
-            <footer className="chat-diagram-modal-foot small muted">{t('ลากเพื่อเลื่อน · ดับเบิลคลิกเพื่อรีเซ็ต')}</footer>
+            <footer className="chat-diagram-modal-foot small muted">
+              {t('ลากเพื่อเลื่อน · Ctrl+Scroll เพื่อซูม · ดับเบิลคลิกเพื่อรีเซ็ต')}
+            </footer>
           </section>
         </div>
       )}

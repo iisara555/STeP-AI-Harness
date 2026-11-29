@@ -39,6 +39,23 @@ function TypeIcon({ type }: { type: ChartType }) {
 
 const truncateLabel = (label: string, max: number) => (label.length > max ? `${label.slice(0, max - 1)}…` : label);
 
+/** Returns true when a hex color is bright enough (e.g. STeP gold #FFC709) to require dark ink for WCAG contrast. */
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map(c => c + c)
+          .join('')
+      : clean;
+  if (full.length !== 6) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -49,64 +66,144 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 function safeFilename(title: string | undefined, ext: string): string {
+  // Keep combining marks (\p{M}) so Thai vowels and tone marks are preserved cleanly in exported filenames.
   const base = (title || 'chart')
-    .replace(/[^\p{L}\p{N}\s_-]+/gu, '')
+    .replace(/[^\p{L}\p{M}\p{N}\s_-]+/gu, '')
     .trim()
     .replace(/\s+/g, '-')
     .slice(0, 48);
   return `${base || 'chart'}.${ext}`;
 }
 
-/** Serializes the live SVG with concrete Light/Dark colors so exported SVG and PNG render cleanly outside the app. */
-function buildStandaloneSvg(svgEl: SVGSVGElement, dark: boolean, title?: string): string {
+type StandaloneExportMeta = {
+  title?: string;
+  subtitle?: string;
+  unit?: string;
+  legend?: { name: string; color: string }[];
+};
+
+/** Serializes the live SVG with concrete Light/Dark colors, title, subtitle/unit, and legend so exports stand alone cleanly. */
+function buildStandaloneSvg(
+  svgEl: SVGSVGElement,
+  dark: boolean,
+  meta: StandaloneExportMeta = {},
+): { markup: string; width: number; height: number } {
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   const vb = svgEl.viewBox.baseVal;
   const width = vb && vb.width ? vb.width : 640;
-  const height = vb && vb.height ? vb.height : 320;
-  const padTop = title ? 32 : 0;
+  const innerHeight = vb && vb.height ? vb.height : 320;
   const bg = dark ? '#231f20' : '#ffffff';
   const text = dark ? '#f4f1ea' : '#231f20';
   const muted = dark ? '#ada6a0' : '#645e5f';
   const line = dark ? '#37312f' : '#e7e4de';
 
+  // Resolve CSS custom properties on cloned attributes so exported SVG/PNG never falls back to transparent/black strokes.
+  for (const el of Array.from(clone.querySelectorAll('*'))) {
+    for (const attr of ['stroke', 'fill']) {
+      const val = el.getAttribute(attr);
+      if (val && val.includes('var(--paper)')) el.setAttribute(attr, val.replace(/var\(--paper\)/g, bg));
+    }
+  }
+
+  const subline = [meta.subtitle, meta.unit ? `${t('หน่วย')}: ${meta.unit}` : ''].filter(Boolean).join(' · ');
+  const legendItems = meta.legend && meta.legend.length > 1 ? meta.legend : [];
+
+  // Lay out wrapped legend rows before sizing the header band.
+  const legendRows: { x: number; y: number; name: string; color: string }[] = [];
+  let legendHeight = 0;
+  if (legendItems.length) {
+    let lx = 18;
+    let ly = 0;
+    const maxW = width - 36;
+    for (const item of legendItems) {
+      const label = truncateLabel(item.name, 26);
+      const itemW = 18 + Math.min(180, label.length * 6.8 + 14);
+      if (lx > 18 && lx + itemW > maxW) {
+        lx = 18;
+        ly += 18;
+      }
+      legendRows.push({ x: lx, y: ly, name: label, color: item.color });
+      lx += itemW;
+    }
+    legendHeight = ly + 22;
+  }
+
+  let padTop = 0;
+  let cursorY = 12;
+  const titleY = meta.title ? ((cursorY += 16), cursorY) : 0;
+  const subY = subline ? ((cursorY += meta.title ? 16 : 14), cursorY) : 0;
+  const legendStartY = legendRows.length ? ((cursorY += meta.title || subline ? 12 : 4), cursorY) : 0;
+  if (meta.title || subline || legendRows.length) {
+    padTop = legendRows.length ? legendStartY + legendHeight : cursorY + 10;
+  }
+  const totalHeight = innerHeight + padTop;
+
   const ns = 'http://www.w3.org/2000/svg';
   const wrapper = document.createElementNS(ns, 'svg');
   wrapper.setAttribute('xmlns', ns);
   wrapper.setAttribute('width', String(width));
-  wrapper.setAttribute('height', String(height + padTop));
-  wrapper.setAttribute('viewBox', `0 0 ${width} ${height + padTop}`);
+  wrapper.setAttribute('height', String(totalHeight));
+  wrapper.setAttribute('viewBox', `0 0 ${width} ${totalHeight}`);
 
   const style = document.createElementNS(ns, 'style');
   style.textContent = `
+    :root, svg { --paper: ${bg}; }
     text { font-family: "Sarabun", "Segoe UI", system-ui, -apple-system, sans-serif; }
     .chart-axis-text { fill: ${muted}; font-size: 11px; }
     .chart-value-text { fill: ${text}; font-size: 11px; font-weight: 600; }
     .chart-grid-line { stroke: ${line}; stroke-width: 1; }
     .chart-zero-line { stroke: ${muted}; stroke-width: 1.25; }
-    .chart-slice-label { fill: #ffffff; font-size: 11px; font-weight: 700; }
+    .chart-slice-label { font-size: 11px; font-weight: 700; }
     .chart-center-total { fill: ${text}; font-size: 18px; font-weight: 700; }
     .chart-center-label { fill: ${muted}; font-size: 11px; }
-    .chart-crosshair { display: none; }
+    .chart-crosshair, .chart-crosshair-band { display: none; }
     .chart-hit { fill: transparent; }
   `;
   wrapper.appendChild(style);
 
   const rect = document.createElementNS(ns, 'rect');
   rect.setAttribute('width', String(width));
-  rect.setAttribute('height', String(height + padTop));
+  rect.setAttribute('height', String(totalHeight));
   rect.setAttribute('rx', '8');
   rect.setAttribute('fill', bg);
   wrapper.appendChild(rect);
 
-  if (title) {
+  if (meta.title) {
     const titleEl = document.createElementNS(ns, 'text');
     titleEl.setAttribute('x', '18');
-    titleEl.setAttribute('y', '24');
+    titleEl.setAttribute('y', String(titleY));
     titleEl.setAttribute('fill', text);
     titleEl.setAttribute('font-size', '14');
     titleEl.setAttribute('font-weight', '600');
-    titleEl.textContent = title;
+    titleEl.textContent = truncateLabel(meta.title, 72);
     wrapper.appendChild(titleEl);
+  }
+  if (subline) {
+    const subEl = document.createElementNS(ns, 'text');
+    subEl.setAttribute('x', '18');
+    subEl.setAttribute('y', String(subY));
+    subEl.setAttribute('fill', muted);
+    subEl.setAttribute('font-size', '11');
+    subEl.textContent = truncateLabel(subline, 96);
+    wrapper.appendChild(subEl);
+  }
+  if (legendRows.length) {
+    for (const item of legendRows) {
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', String(item.x + 4));
+      dot.setAttribute('cy', String(legendStartY + item.y + 5));
+      dot.setAttribute('r', '4');
+      dot.setAttribute('fill', item.color);
+      wrapper.appendChild(dot);
+
+      const lbl = document.createElementNS(ns, 'text');
+      lbl.setAttribute('x', String(item.x + 12));
+      lbl.setAttribute('y', String(legendStartY + item.y + 9));
+      lbl.setAttribute('fill', text);
+      lbl.setAttribute('font-size', '11');
+      lbl.textContent = item.name;
+      wrapper.appendChild(lbl);
+    }
   }
 
   const group = document.createElementNS(ns, 'g');
@@ -114,25 +211,32 @@ function buildStandaloneSvg(svgEl: SVGSVGElement, dark: boolean, title?: string)
   for (const child of Array.from(clone.childNodes)) group.appendChild(child);
   wrapper.appendChild(group);
 
-  return new XMLSerializer().serializeToString(wrapper);
+  return { markup: new XMLSerializer().serializeToString(wrapper), width, height: totalHeight };
 }
 
 function downloadChartPng(svgMarkup: string, width: number, height: number, filename: string) {
   const scale = 2;
+  const fallbackSvg = () =>
+    triggerDownload(new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' }), filename.replace(/\.png$/i, '.svg'));
   // Uses a data: URI (allowed by CSP img-src 'self' data:) instead of blob: so Electron never logs a CSP refusal.
   const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
   const img = new Image();
+  img.onerror = fallbackSvg;
   img.onload = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return fallbackSvg();
       ctx.scale(scale, scale);
       ctx.drawImage(img, 0, 0, width, height);
       canvas.toBlob(blob => {
         if (blob) triggerDownload(blob, filename);
+        else fallbackSvg();
       }, 'image/png');
+    } catch {
+      fallbackSvg();
     }
   };
   img.src = dataUrl;
@@ -180,7 +284,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [hoveredSeries, setHoveredSeries] = useState<number | null>(null);
   const [hoveredScatter, setHoveredScatter] = useState<{ sIdx: number; pIdx: number } | null>(null);
-  const [tableSortCol, setTableSortCol] = useState<number>(-1);
+  const [tableSortKey, setTableSortKey] = useState<string>('');
   const [tableSortDir, setTableSortDir] = useState<'asc' | 'desc'>('desc');
   const [copiedKey, setCopiedKey] = useState<'' | 'json' | 'csv'>('');
 
@@ -218,23 +322,30 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
     );
   };
 
+  const exportMeta = (): StandaloneExportMeta => ({
+    title: spec.title,
+    subtitle: spec.subtitle,
+    unit: spec.unit,
+    legend:
+      spec.series.length > 1 && activeType !== 'pie' && activeType !== 'donut'
+        ? visibleEntries.map(e => ({ name: e.series.name, color: e.color }))
+        : undefined,
+  });
+
   const handleExportSvg = () => {
     if (!svgRef.current) return;
-    const markup = buildStandaloneSvg(svgRef.current, dark, spec.title);
+    const { markup } = buildStandaloneSvg(svgRef.current, dark, exportMeta());
     triggerDownload(new Blob([markup], { type: 'image/svg+xml;charset=utf-8' }), safeFilename(spec.title, 'svg'));
   };
 
   const handleExportPng = () => {
     if (!svgRef.current) return;
-    const vb = svgRef.current.viewBox.baseVal;
-    const width = vb && vb.width ? vb.width : 640;
-    const height = (vb && vb.height ? vb.height : 320) + (spec.title ? 32 : 0);
-    const markup = buildStandaloneSvg(svgRef.current, dark, spec.title);
+    const { markup, width, height } = buildStandaloneSvg(svgRef.current, dark, exportMeta());
     downloadChartPng(markup, width, height, safeFilename(spec.title, 'png'));
   };
 
-  const handleExportCsv = () => {
-    const csv = chartToCsv(spec, visibleSeries, sort);
+  const handleExportCsv = (customOrder?: number[]) => {
+    const csv = chartToCsv(spec, visibleSeries, sort, customOrder);
     triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), safeFilename(spec.title, 'csv'));
   };
 
@@ -244,14 +355,17 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
   // --- Render Cartesian (Bar, Stacked Bar, Line, Area) ---
   const renderCartesian = () => {
     const W = 640;
-    const H = 310;
-    const padL = 62;
+    const count = order.length;
+    const maxTicksX = 12;
+    const labelStep = Math.max(1, Math.ceil(count / maxTicksX));
+    const rotateX = count > 7 || spec.labels.some(l => l.length > 10);
+    const padL = spec.yLabel ? 76 : 62;
     const padR = 20;
     const padT = 18;
-    const padB = spec.labels.length > 7 ? 62 : 42;
+    const padB = (rotateX ? 68 : 42) + (spec.xLabel ? 18 : 0);
+    const H = Math.max(310, 250 + padB);
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
-    const count = order.length;
 
     let minVal = 0;
     let maxVal = 0;
@@ -280,10 +394,6 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
     const slotW = plotW / Math.max(1, count);
     const xCenter = (pos: number) => (count === 1 ? padL + plotW / 2 : padL + slotW * pos + slotW / 2);
 
-    const maxTicksX = 12;
-    const labelStep = Math.max(1, Math.ceil(count / maxTicksX));
-    const rotateX = count > 7 || spec.labels.some(l => l.length > 10);
-
     let tooltip: TooltipState | null = null;
     if (hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < count) {
       const catIdx = order[hoveredIdx];
@@ -292,13 +402,17 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
         color: e.color,
         value: formatChartValue(e.series.data[catIdx], spec.valueFormat, spec.unit),
       }));
+      const hasAnyValue = visibleEntries.some(e => e.series.data[catIdx] !== null);
       const sum = visibleEntries.reduce((acc, e) => acc + (e.series.data[catIdx] ?? 0), 0);
       tooltip = {
         xPct: (xCenter(hoveredIdx) / W) * 100,
         yPct: 16,
         heading: spec.labels[catIdx],
         rows,
-        total: visibleEntries.length > 1 ? formatChartValue(sum, spec.valueFormat, spec.unit) : undefined,
+        total:
+          visibleEntries.length > 1 && spec.valueFormat !== 'percent' && hasAnyValue
+            ? formatChartValue(sum, spec.valueFormat, spec.unit)
+            : undefined,
       };
     }
 
@@ -309,6 +423,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
       4,
       Math.min(48, (groupW - barGap * Math.max(0, visibleEntries.length - 1)) / Math.max(1, visibleEntries.length)),
     );
+    const lastRegularTick = count > 1 ? Math.floor((count - 2) / labelStep) * labelStep : 0;
 
     return (
       <div className="chat-chart-stage" onMouseLeave={() => setHoveredIdx(null)}>
@@ -330,7 +445,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
               <g key={tick}>
                 <line className={isZero ? 'chart-zero-line' : 'chart-grid-line'} x1={padL} y1={y} x2={W - padR} y2={y} />
                 <text className="chart-axis-text" x={padL - 8} y={y + 4} textAnchor="end">
-                  {formatAxisTick(tick, spec.valueFormat)}
+                  {formatAxisTick(tick, spec.valueFormat, scale.step)}
                 </text>
               </g>
             );
@@ -480,22 +595,25 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
                         />
                       );
                     })}
-                    {segments.flat().map(pt => {
-                      const active = hoveredIdx === pt.pos;
-                      return (
-                        <g key={pt.pos}>
-                          {active && <circle cx={pt.x} cy={pt.y} r={7.5} fill={e.color} opacity={0.22} />}
-                          <circle
-                            cx={pt.x}
-                            cy={pt.y}
-                            r={active ? 4.5 : count <= 24 ? 3 : 0}
-                            fill={e.color}
-                            stroke="var(--paper)"
-                            strokeWidth={1.5}
-                          />
-                        </g>
-                      );
-                    })}
+                    {segments.flatMap(seg =>
+                      seg.map(pt => {
+                        const active = hoveredIdx === pt.pos;
+                        const isolated = seg.length === 1;
+                        return (
+                          <g key={pt.pos}>
+                            {active && <circle cx={pt.x} cy={pt.y} r={7.5} fill={e.color} opacity={0.22} />}
+                            <circle
+                              cx={pt.x}
+                              cy={pt.y}
+                              r={active ? 4.5 : isolated ? 3.5 : count <= 24 ? 3 : 0}
+                              fill={e.color}
+                              stroke="var(--paper)"
+                              strokeWidth={1.5}
+                            />
+                          </g>
+                        );
+                      }),
+                    )}
                   </g>
                 );
               })}
@@ -504,7 +622,10 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
 
           {/* X-axis labels */}
           {order.map((catIdx, pos) => {
-            if (pos % labelStep !== 0 && pos !== count - 1) return null;
+            const isRegular = pos % labelStep === 0;
+            const isLast = pos === count - 1;
+            const showLast = isLast && (isRegular || count <= 2 || pos - lastRegularTick >= Math.max(1, Math.ceil(labelStep * 0.6)));
+            if (!isRegular && !showLast) return null;
             const x = xCenter(pos);
             const y = padT + plotH + 16;
             const label = truncateLabel(spec.labels[catIdx], rotateX ? 14 : 18);
@@ -521,6 +642,11 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
               </text>
             );
           })}
+          {spec.xLabel && (
+            <text className="chart-axis-text" x={padL + plotW / 2} y={H - 6} textAnchor="middle">
+              {truncateLabel(spec.xLabel, 36)}
+            </text>
+          )}
 
           {/* Full-column accessible hover/focus hit targets */}
           {order.map((catIdx, pos) => (
@@ -549,17 +675,18 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
   const renderHorizontalBar = () => {
     const W = 640;
     const count = order.length;
+    const vals = visibleEntries.flatMap(e => order.map(idx => e.series.data[idx])).filter((v): v is number => v !== null);
+    const hasNegative = vals.some(v => v < 0);
     const rowH = Math.max(28, visibleEntries.length * 14 + 14);
-    const padL = 136;
-    const padR = 64;
+    const padL = hasNegative ? 156 : 136;
+    const padR = 68;
     const padT = 14;
     const padB = 30;
-    const H = Math.min(540, Math.max(180, padT + padB + count * rowH));
+    const H = Math.min(1200, Math.max(180, padT + padB + count * rowH));
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const actualRowH = plotH / Math.max(1, count);
 
-    const vals = visibleEntries.flatMap(e => order.map(idx => e.series.data[idx])).filter((v): v is number => v !== null);
     const scale = niceScale(vals.length ? Math.min(...vals) : 0, vals.length ? Math.max(...vals) : 10, 4, true);
     const xSpan = scale.max - scale.min || 1;
     const xOf = (val: number) => padL + ((val - scale.min) / xSpan) * plotW;
@@ -596,7 +723,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
               <g key={tick}>
                 <line className={tick === 0 ? 'chart-zero-line' : 'chart-grid-line'} x1={x} y1={padT} x2={x} y2={padT + plotH} />
                 <text className="chart-axis-text" x={x} y={H - 10} textAnchor="middle">
-                  {formatAxisTick(tick, spec.valueFormat)}
+                  {formatAxisTick(tick, spec.valueFormat, scale.step)}
                 </text>
               </g>
             );
@@ -625,8 +752,13 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
                     <g key={e.originalIndex}>
                       <rect className="chart-bar" x={x} y={y} width={w} height={singleH} rx={3} fill={e.color} />
                       {visibleEntries.length === 1 && (
-                        <text className="chart-value-text" x={Math.max(xVal, zeroX) + 6} y={y + singleH / 2 + 4}>
-                          {formatAxisTick(val, spec.valueFormat)}
+                        <text
+                          className="chart-value-text"
+                          x={val < 0 ? xVal - 6 : Math.max(xVal, zeroX) + 6}
+                          y={y + singleH / 2 + 4}
+                          textAnchor={val < 0 ? 'end' : 'start'}
+                        >
+                          {formatAxisTick(val, spec.valueFormat, scale.step)}
                         </text>
                       )}
                     </g>
@@ -728,7 +860,13 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
               >
                 <path d={describeArc(cx, cy, outerR, innerR, arc.start, arc.end)} fill={arc.color} stroke="var(--paper)" strokeWidth={2} />
                 {arc.pct >= 7 && (
-                  <text className="chart-slice-label" x={lx} y={ly + 4} textAnchor="middle">
+                  <text
+                    className="chart-slice-label"
+                    fill={isLightHex(arc.color) ? '#1f1b18' : '#ffffff'}
+                    x={lx}
+                    y={ly + 4}
+                    textAnchor="middle"
+                  >
                     {Math.round(arc.pct)}%
                   </text>
                 )}
@@ -749,7 +887,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
 
           {/* Side breakdown list inside SVG so exported PNG/SVG keeps full legend */}
           <g transform="translate(340, 26)">
-            {arcs.slice(0, 10).map((arc, i) => {
+            {(arcs.length > 10 ? arcs.slice(0, 9) : arcs).map((arc, i) => {
               const active = hoveredIdx === arc.pos;
               const y = i * 24;
               return (
@@ -775,6 +913,23 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
                 </g>
               );
             })}
+            {arcs.length > 10 &&
+              (() => {
+                const rest = arcs.slice(9);
+                const restSum = rest.reduce((acc, a) => acc + a.value, 0);
+                const restPct = (restSum / total) * 100;
+                const y = 9 * 24;
+                return (
+                  <g>
+                    <text className="chart-axis-text" x={16} y={y + 9}>
+                      {t('และอีก {0} รายการ', rest.length)}
+                    </text>
+                    <text className="chart-value-text" x={286} y={y + 9} textAnchor="end">
+                      {formatChartValue(restSum, spec.valueFormat)} ({restPct.toFixed(1)}%)
+                    </text>
+                  </g>
+                );
+              })()}
           </g>
         </svg>
         {tooltip && <ChartTooltip tooltip={tooltip} />}
@@ -786,10 +941,10 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
   const renderScatter = () => {
     const W = 640;
     const H = 310;
-    const padL = 62;
+    const padL = spec.yLabel ? 76 : 62;
     const padR = 24;
     const padT = 18;
-    const padB = 42;
+    const padB = spec.xLabel ? 46 : 36;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
@@ -841,7 +996,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
             <g key={`y-${tick}`}>
               <line className="chart-grid-line" x1={padL} y1={yOf(tick)} x2={W - padR} y2={yOf(tick)} />
               <text className="chart-axis-text" x={padL - 8} y={yOf(tick) + 4} textAnchor="end">
-                {formatAxisTick(tick, spec.valueFormat)}
+                {formatAxisTick(tick, spec.valueFormat, yScale.step)}
               </text>
             </g>
           ))}
@@ -849,7 +1004,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
             <g key={`x-${tick}`}>
               <line className="chart-grid-line" x1={xOf(tick)} y1={padT} x2={xOf(tick)} y2={padT + plotH} />
               <text className="chart-axis-text" x={xOf(tick)} y={padT + plotH + 16} textAnchor="middle">
-                {formatAxisTick(tick, 'number')}
+                {formatAxisTick(tick, 'number', xScale.step)}
               </text>
             </g>
           ))}
@@ -901,10 +1056,10 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
 
   // --- Render Sortable Table View ---
   const renderTable = () => {
-    const toggleTableSort = (col: number) => {
-      if (tableSortCol === col) setTableSortDir(d => (d === 'desc' ? 'asc' : 'desc'));
+    const toggleTableSort = (key: string) => {
+      if (tableSortKey === key) setTableSortDir(d => (d === 'desc' ? 'asc' : 'desc'));
       else {
-        setTableSortCol(col);
+        setTableSortKey(key);
         setTableSortDir('desc');
       }
     };
@@ -920,7 +1075,7 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
                 {copiedKey === 'csv' ? <Check size={13} /> : <Copy size={13} />}
                 {copiedKey === 'csv' ? t('คัดลอกแล้ว') : t('คัดลอก CSV')}
               </button>
-              <button type="button" className="quiet" onClick={handleExportCsv}>
+              <button type="button" className="quiet" onClick={() => handleExportCsv()}>
                 <Download size={13} />
                 {t('ดาวน์โหลด CSV')}
               </button>
@@ -955,29 +1110,33 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
     }
 
     const rowIndices = [...order];
-    if (tableSortCol >= 0) {
-      rowIndices.sort((a, b) => {
-        if (tableSortCol === 0) {
-          const cmp = spec.labels[a].localeCompare(spec.labels[b], 'th');
-          return tableSortDir === 'asc' ? cmp : -cmp;
-        }
-        const s = visibleEntries[tableSortCol - 1]?.series;
-        const va = s?.data[a] ?? -Infinity;
-        const vb = s?.data[b] ?? -Infinity;
-        return tableSortDir === 'asc' ? va - vb : vb - va;
-      });
+    if (tableSortKey) {
+      const sortEntry = tableSortKey === '__label' ? undefined : visibleEntries.find(e => String(e.originalIndex) === tableSortKey);
+      if (tableSortKey === '__label' || sortEntry) {
+        rowIndices.sort((a, b) => {
+          if (tableSortKey === '__label') {
+            const cmp = spec.labels[a].localeCompare(spec.labels[b], 'th');
+            return tableSortDir === 'asc' ? cmp : -cmp;
+          }
+          const va = sortEntry!.series.data[a] ?? -Infinity;
+          const vb = sortEntry!.series.data[b] ?? -Infinity;
+          return tableSortDir === 'asc' ? va - vb : vb - va;
+        });
+      }
     }
+    const ariaSort = (key: string): 'ascending' | 'descending' | 'none' =>
+      tableSortKey === key ? (tableSortDir === 'asc' ? 'ascending' : 'descending') : 'none';
 
     return (
       <div className="chat-chart-table-wrap">
         <div className="chat-chart-table-bar">
           <span className="small muted">{t('{0} รายการ', rowIndices.length)}</span>
           <div className="chat-code-actions">
-            <button type="button" className="quiet" onClick={() => copyText(chartToCsv(spec, visibleSeries, sort), 'csv')}>
+            <button type="button" className="quiet" onClick={() => copyText(chartToCsv(spec, visibleSeries, sort, rowIndices), 'csv')}>
               {copiedKey === 'csv' ? <Check size={13} /> : <Copy size={13} />}
               {copiedKey === 'csv' ? t('คัดลอกแล้ว') : t('คัดลอก CSV')}
             </button>
-            <button type="button" className="quiet" onClick={handleExportCsv}>
+            <button type="button" className="quiet" onClick={() => handleExportCsv(rowIndices)}>
               <Download size={13} />
               {t('ดาวน์โหลด CSV')}
             </button>
@@ -987,21 +1146,24 @@ export function InteractiveChart({ spec, rawCode, dark }: { spec: ChartSpec; raw
           <table>
             <thead>
               <tr>
-                <th>
-                  <button type="button" className="chat-chart-th-btn" onClick={() => toggleTableSort(0)}>
+                <th aria-sort={ariaSort('__label')}>
+                  <button type="button" className="chat-chart-th-btn" onClick={() => toggleTableSort('__label')}>
                     {spec.xLabel || t('หมวดหมู่')}
                     <ArrowUpDown size={11} />
                   </button>
                 </th>
-                {visibleEntries.map((e, i) => (
-                  <th key={e.originalIndex}>
-                    <button type="button" className="chat-chart-th-btn" onClick={() => toggleTableSort(i + 1)}>
-                      <span className="chat-chart-dot" style={{ background: e.color }} />
-                      {e.series.name}
-                      <ArrowUpDown size={11} />
-                    </button>
-                  </th>
-                ))}
+                {visibleEntries.map(e => {
+                  const colKey = String(e.originalIndex);
+                  return (
+                    <th key={e.originalIndex} aria-sort={ariaSort(colKey)}>
+                      <button type="button" className="chat-chart-th-btn" onClick={() => toggleTableSort(colKey)}>
+                        <span className="chat-chart-dot" style={{ background: e.color }} />
+                        {e.series.name}
+                        <ArrowUpDown size={11} />
+                      </button>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
