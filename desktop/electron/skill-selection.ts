@@ -47,21 +47,22 @@ export function highConfidenceSkill(routed: any, entries: Entry[], query: string
 export function shouldRunModelSkillSelection(routed: any, query: string, source: string, hasStrongKnowledge = false): boolean {
   if (source.trim().length > 0) return true;
   const deliverableCue =
-    /อ่านร่าง|ตรวจร่าง|ตรวจเอกสาร|ร่าง|เขียน|จัดทำ|ทำแผน|วางแผน|วิเคราะห์|ประเมิน|ออกแบบ|สร้าง|เตรียม|สรุปผล|คำนวณ|ตรวจสอบ|รีวิว|เปรียบเทียบ|แคปชัน|โพสต์|สคริปต์|บรีฟ|ใบเสนอราคา|สัญญา|บันทึกข้อความ|รายงาน|เช็ก|เช็ค|เปิด|ดึง|ส่ง|เมล|อีเมล|ปฏิทิน|นัด|ไดรฟ์|gmail|drive|calendar|sheets?|docs?|slides?|forms?|tasks?|apps\s*script|google\s*workspace|review|draft|write|create|plan|analyze|prepare|build|design|evaluate|audit/i.test(
+    /อ่านร่าง|ตรวจร่าง|ตรวจเอกสาร|ร่าง|เขียน|จัดทำ|ทำแผน|วางแผน|วิเคราะห์|ประเมิน|ออกแบบ|สร้าง|เตรียม|สรุปผล|คำนวณ|ตรวจสอบ|รีวิว|เปรียบเทียบ|แคปชัน|โพสต์|สคริปต์|บรีฟ|ใบเสนอราคา|สัญญา|บันทึกข้อความ|รายงาน|เช็ก|เช็ค|เปิดไฟล์|เปิดเว็บ|เปิดลิงก์|เปิดหน้า|เปิดโฟลเดอร์|เปิดเมล|เปิดปฏิทิน|ดึง|ส่ง|เมล|อีเมล|ปฏิทิน|นัด|ไดรฟ์|gmail|drive|calendar|sheets?|docs?|slides?|forms?|tasks?|apps\s*script|google\s*workspace|review|draft|write|create|plan|analyze|prepare|build|design|evaluate|audit/i.test(
       query,
     );
   if (hasStrongKnowledge && !deliverableCue) return false;
-  const quickLookup = /(?:แผนที่|เส้นทาง|พิกัด|อยู่ที่ไหน|เบอร์โทร|ติดต่อที่ไหน|เปิดกี่โมง|วันหยุดราชการ)/.test(query);
-  if (quickLookup && !deliverableCue) return false;
   const topScore = Number(routed?.ranked?.[0]?.score ?? routed?.candidateSkills?.[0]?.score ?? 0);
   const trimmed = query.trim();
-  // Short acknowledgements or pure public-fact questions without a strong Skill hit skip the extra selector call.
-  if (
-    !deliverableCue &&
-    topScore < 0.35 &&
-    (/^(?:ขอบคุณ|ขอบใจ|รับทราบ|โอเค|ok|thanks?|ได้ครับ|ได้ค่ะ|ครับ|ค่ะ|สวัสดี|หวัดดี|ดีครับ|ดีค่ะ)[!.\sครับค่ะคะๆ]*$/i.test(trimmed) ||
-      /อากาศวันนี้|พยากรณ์อากาศ|อัตราแลกเปลี่ยน|ค่าเงินบาท|ราคาทองคำ|วันหยุดราชการ|วันหยุดนักขัตฤกษ์/.test(trimmed))
-  ) {
+  const quickLookup =
+    /(?:แผนที่|เส้นทาง|พิกัด|อยู่ที่ไหน|เบอร์โทร|ติดต่อที่ไหน|เปิดกี่โมง|วันหยุดราชการ|วันหยุดนักขัตฤกษ์|อากาศวันนี้|พยากรณ์อากาศ|อัตราแลกเปลี่ยน|ค่าเงินบาท|ราคาทองคำ)/.test(
+      trimmed,
+    );
+  const trivialAck =
+    /^(?:ขอบคุณ|ขอบใจ|รับทราบ|เข้าใจแล้ว|โอเค|ได้เลย|ok|okay|thanks?|thank\s+you|ได้|ครับ|ค่ะ|สวัสดี|หวัดดี|ดี)(?:[!.,?\s]|ครับ|ค่ะ|คะ|ๆ|มาก|นะ|จ้า|จ๊ะ|krub|ka)*$/i.test(
+      trimmed,
+    );
+  // Short acknowledgements or pure public/directory lookups without a strong Skill hit skip the extra selector call.
+  if (!deliverableCue && topScore < 0.35 && (quickLookup || trivialAck)) {
     return false;
   }
   if (!deliverableCue && (!routed?.candidateSkills?.length || topScore < 0.22)) return false;

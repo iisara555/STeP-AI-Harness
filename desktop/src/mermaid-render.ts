@@ -26,21 +26,23 @@ export function renderMermaidSvg(source: string, dark: boolean): Promise<string 
         theme,
         htmlLabels: false,
         suppressErrorRendering: true,
-        flowchart: { htmlLabels: false, useMaxWidth: true },
+        flowchart: { useMaxWidth: true },
         sequence: { useMaxWidth: true },
       });
       configuredTheme = theme;
     }
+    let id = '';
     try {
       const valid = await mermaid.parse(trimmed, { suppressErrors: true });
       if (!valid) return null;
-      const id = `step-mmd-${++counter}`;
+      id = `step-mmd-${++counter}`;
       const rendered = await mermaid.render(id, trimmed);
-      // Remove any orphaned temp container Mermaid creates on document.body.
-      document.getElementById(`d${id}`)?.remove();
       return rendered?.svg ? sanitizeSvg(rendered.svg) : null;
     } catch {
       return null;
+    } finally {
+      // Always remove any orphaned temp container Mermaid creates on document.body (even after render errors).
+      if (id) document.getElementById(`d${id}`)?.remove();
     }
   };
   const next = queue.then(run, run);
