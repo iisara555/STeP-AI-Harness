@@ -392,9 +392,10 @@ async function main() {
       throw new Error('VAULT_EXECUTION_CONFLICT');
   };
   const documentTemplates = new DocumentTemplates(store);
-  // The MIS quality-document register shipped with the organization documents; read once, on the first template export.
+  // The MIS quality-document register shipped with the organization documents (or refreshed Knowledge Pack overlay).
+  let qsRegisterKey = '';
   let qsRegister: Promise<Map<string, RegisterEntry>> | undefined;
-  const loadQsRegister = () =>
+  let loadQsRegister = () =>
     (qsRegister ??= readFile(join(root, 'docs/knowledge/mis-iso-document-register.md'), 'utf8')
       .then(parseRegister)
       .catch(() => new Map()));
@@ -490,6 +491,18 @@ async function main() {
     return privacy.evaluatePrivacyGate(vaultRedaction.mask(text, options?.credentialMetadata === true), options);
   }
   const knowledgePack = new KnowledgePackManager(join(data, 'knowledge-pack'), root, () => policyState.policy);
+  loadQsRegister = () => {
+    const activeBase = knowledgePack.activeRoot();
+    const key = `${activeBase}:${knowledgePack.status().packVersion || 'bundled'}`;
+    if (!qsRegister || qsRegisterKey !== key) {
+      qsRegisterKey = key;
+      qsRegister = readFile(join(activeBase, 'docs/knowledge/mis-iso-document-register.md'), 'utf8')
+        .catch(() => readFile(join(root, 'docs/knowledge/mis-iso-document-register.md'), 'utf8'))
+        .then(parseRegister)
+        .catch(() => new Map());
+    }
+    return qsRegister;
+  };
   const harness: Harness = {
     permissionMode: () => permissionMode(),
     memoryDir: () => store.settings().workspace || app.getPath('userData'),
@@ -527,7 +540,13 @@ async function main() {
     autoEffort: () => policyState.policy.features.autoEffort,
     skillMetadata: async id => {
       const m = await routing.loadSkillContextMetadata(id);
-      return { ...m, mandatoryReferences: await routing.loadDocumentContextMetadata(m?.mandatory || []) };
+      const mandatoryIds = m?.mandatory || [];
+      return {
+        ...m,
+        mandatoryReferences: harness.documentMetadata
+          ? await harness.documentMetadata(mandatoryIds)
+          : await routing.loadDocumentContextMetadata(mandatoryIds),
+      };
     },
     documentPrivacy: async (path: string, options: any = {}) => {
       const report = await documents.evaluateDocumentPrivacy(path, { ...options, scan: policyState.policy.checks.privacy });
@@ -2310,9 +2329,21 @@ async function main() {
     }
     return policyBlocked;
   };
+  let codingWorkspaceCache: { path: string; value: boolean; at: number } | undefined;
+  const isCodingWorkspaceCached = async (workspace?: string) => {
+    const normalized = workspace?.trim() || '';
+    if (!normalized) return false;
+    const now = Date.now();
+    if (codingWorkspaceCache && codingWorkspaceCache.path === normalized && now - codingWorkspaceCache.at < 10_000) {
+      return codingWorkspaceCache.value;
+    }
+    const value = await hasCodingWorkspace(normalized);
+    codingWorkspaceCache = { path: normalized, value, at: now };
+    return value;
+  };
   const snapshot = async () => ({
     appVersion: app.getVersion(),
-    codingWorkspace: await hasCodingWorkspace(store.settings().workspace),
+    codingWorkspace: await isCodingWorkspaceCached(store.settings().workspace),
     usage: { ...ledger.report(), accounts: store.connections().map(c => providerUsage.snapshot(c)) },
     features: {
       claudeSubscription: claudeSubscriptionOn(),
@@ -5561,18 +5592,45 @@ async function main() {
                   new AbortController().signal,
                   join(__dirname, 'sheet-worker.cjs'),
                 );
-                const formatted = formatWorkbookForAttachment(extracted.sheets || []);
-                const scanned = harness.privacy(formatted.text);
-                report = { ...scanned, extractionStatus: 'text-extracted' };
+                const formatted = formatWorkbookForAttachment(extracted.sheets || [], 150_000, extracted.sheetCount);
+                const scannedPreview = harness.privacy(formatted.text);
+                const scannedFull =
+                  typeof extracted.fullScanText === 'string' && extracted.fullScanText.trim()
+                    ? harness.privacy(extracted.fullScanText)
+                    : scannedPreview;
+                const combinedAction =
+                  scannedPreview.action === 'block-external' || scannedFull.action === 'block-external'
+                    ? 'block-external'
+                    : scannedPreview.action === 'human-confirm' || scannedFull.action === 'human-confirm'
+                      ? 'human-confirm'
+                      : 'pass';
+                const unresolvedIdentifiers = Boolean(scannedPreview.unresolvedIdentifiers || scannedFull.unresolvedIdentifiers);
+                const withholdText =
+                  combinedAction === 'block-external' ||
+                  (policyState.policy.checks.privacy && combinedAction === 'human-confirm' && unresolvedIdentifiers);
+                report = {
+                  ...scannedPreview,
+                  action: combinedAction,
+                  unresolvedIdentifiers,
+                  findings: [...(scannedPreview.findings || []), ...(scannedFull.findings || [])].slice(0, 50),
+                  redactedText: withholdText ? undefined : scannedPreview.redactedText,
+                  extractionStatus: 'text-extracted',
+                };
                 excelMeta = { sheets: (extracted.sheets || []).length, rows: formatted.totalRows };
               }
             } catch (error) {
               const code = error instanceof Error ? error.message : '';
+              const reviewReason =
+                code === 'FILE_LIMIT' || code === 'OFFICE_PACKAGE_LIMIT'
+                  ? 'file-size-limit'
+                  : code === 'OFFICE_PACKAGE_UNSUPPORTED'
+                    ? 'office-unsupported'
+                    : 'parser-failed';
               report = {
                 classification: 'restricted',
                 action: 'human-confirm',
                 extractionStatus: 'unavailable',
-                reviewReasons: [code === 'FILE_LIMIT' || code === 'OFFICE_PACKAGE_LIMIT' ? 'file-size-limit' : 'parser-failed'],
+                reviewReasons: [reviewReason],
               };
             }
           } else {

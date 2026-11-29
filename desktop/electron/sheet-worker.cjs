@@ -23,34 +23,76 @@ const cell = value => {
       const MAX_PREVIEW_ROWS = 120;
       const MAX_STAT_COLS = 30;
       const MAX_PREVIEW_COLS = 24;
+      const MAX_SCAN_TEXT_CHARS = 350_000;
+      const IDENTIFIER_COL_RE =
+        /เลขบัตร|บัตรประชาชน|citizen|national\s*id|เลขบัญชี|account\s*(?:no|num|number)|เบอร์โทร|โทรศัพท์|phone|mobile|รหัสพนักงาน|employee\s*id|รหัสประจำตัว|tax\s*id|เลขผู้เสียภาษี|เลขประจำตัว/i;
+      const SUMMARY_ROW_RE = /^(?:รวม|รวมทั้งหมด|รวมทั้งสิ้น|ยอดรวม|ผลรวม|สุทธิ|total|grand\s*total|subtotal|sum)(?:\s|:|$)/i;
+      const SUMMARY_FORMULA_RE = /^(?:_xlfn\.)?(?:SUM|SUMIF|SUMIFS|SUBTOTAL|AGGREGATE|AVERAGE|AVERAGEIF|AVERAGEIFS)\s*\(/i;
+      const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
+      const toArabicDigits = s => s.replace(/[๐-๙]/g, d => String(THAI_DIGITS.indexOf(d)));
+      const isIdentifierInteger = n => Number.isInteger(n) && Math.abs(n) >= 1_000_000_000 && Math.abs(n) <= 9_999_999_999_999_999;
+      const formatUtcDate = d => {
+        if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '';
+        const iso = d.toISOString();
+        return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 16).replace('T', ' ');
+      };
       const parseNum = raw => {
-        if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+        if (typeof raw === 'number') return Number.isFinite(raw) && !isIdentifierInteger(raw) ? raw : null;
         if (typeof raw !== 'string') return null;
-        const s = raw.trim();
-        if (!s || s.length > 24 || /^0\d{2,}$/.test(s) || /^\d{10,13}$/.test(s)) return null;
-        const norm = s
-          .replace(/^[฿$€£]\s*/, '')
-          .replace(/\s*%$/, '')
-          .replace(/,/g, '');
+        const s = toArabicDigits(raw.trim());
+        if (!s || s.length > 32 || /^0\d{2,}$/.test(s) || /^\d{10,16}$/.test(s)) return null;
+        let working = s;
+        let negative = false;
+        if (working.startsWith('(') && working.endsWith(')')) {
+          negative = true;
+          working = working.slice(1, -1).trim();
+        }
+        const norm = working
+          .replace(/^(?:THB|USD|EUR|GBP|[฿$€£])\s*/i, '')
+          .replace(/\s*(?:บาท|THB|USD|EUR|GBP|[฿$€£%])$/i, '')
+          .replace(/,/g, '')
+          .trim();
         if (!/^-?\d+(?:\.\d+)?$/.test(norm)) return null;
-        const n = Number(norm);
-        return Number.isFinite(n) ? n : null;
+        if (/^0\d{2,}$/.test(norm) || /^\d{10,16}$/.test(norm)) return null;
+        const n = Number(norm) * (negative && !norm.startsWith('-') ? -1 : 1);
+        return Number.isFinite(n) && !isIdentifierInteger(n) ? n : null;
       };
       const cellDisplay = c => {
+        if (!c) return '';
+        if (c.isMerged && c.master && c.master.address !== c.address) return '';
         if (c.formula) {
           const res = c.result;
+          if (res instanceof Date) return formatUtcDate(res);
+          if (res && typeof res === 'object') {
+            if ('error' in res && res.error !== undefined) return String(res.error);
+            if ('result' in res && res.result !== undefined && res.result !== null) {
+              return res.result instanceof Date ? formatUtcDate(res.result) : String(res.result);
+            }
+          }
           if (res !== undefined && res !== null && typeof res !== 'object') return String(res);
-          if (res && typeof res === 'object' && 'result' in res && res.result !== undefined && res.result !== null)
-            return String(res.result);
+          return `[สูตร: =${String(c.formula).slice(0, 80)}]`;
         }
+        if (c.value instanceof Date) return formatUtcDate(c.value);
+        if (c.value && typeof c.value === 'object' && 'error' in c.value) return String(c.value.error);
         return c.text || '';
       };
       const cellNumeric = c => {
+        if (!c) return null;
+        if (c.isMerged && c.master && c.master.address !== c.address) return null;
         const val = c.formula ? (c.result && typeof c.result === 'object' && 'result' in c.result ? c.result.result : c.result) : c.value;
-        if (typeof val === 'number' && Number.isFinite(val)) return val;
+        if (val instanceof Date) return null;
+        if (typeof val === 'number') return Number.isFinite(val) && !isIdentifierInteger(val) ? val : null;
         return parseNum(cellDisplay(c));
       };
       const sheets = [];
+      const scanChunks = [];
+      let scanChars = 0;
+      const pushScan = text => {
+        if (!text || scanChars >= MAX_SCAN_TEXT_CHARS) return;
+        const slice = text.slice(0, MAX_SCAN_TEXT_CHARS - scanChars);
+        scanChunks.push(slice);
+        scanChars += slice.length;
+      };
       for (const ws of book.worksheets.slice(0, MAX_SHEETS)) {
         const rowCount = ws.rowCount || 0;
         const colCount = ws.columnCount || 0;
@@ -58,21 +100,60 @@ const cell = value => {
         const statCols = Math.min(colCount, MAX_STAT_COLS);
         const prevRows = Math.min(rowCount, MAX_PREVIEW_ROWS);
         const prevCols = Math.min(colCount, MAX_PREVIEW_COLS);
+        const readRowCells = r => {
+          const rowObj = ws.findRow(r);
+          if (!rowObj) return null;
+          const cells = [];
+          let nonEmpty = 0;
+          for (let c = 1; c <= statCols; c++) {
+            const cellObj = rowObj.findCell(c);
+            const text = cellDisplay(cellObj);
+            if (text.trim()) nonEmpty++;
+            cells.push({ cellObj, text });
+          }
+          return nonEmpty > 0 ? { cells, nonEmpty } : null;
+        };
+        // Detect a Row 1 merged title banner when Row 1 has 1 non-empty cell and Row 2 has >=2 distinct headers.
+        const row1 = readRowCells(1);
+        const row2 = statRows >= 2 ? readRowCells(2) : null;
+        const row2TextCount = row2 ? row2.cells.filter(item => item.text.trim() && cellNumeric(item.cellObj) === null).length : 0;
+        const hasTitleBanner = Boolean(row1 && row1.nonEmpty === 1 && row2 && row2.nonEmpty >= 2 && row2TextCount >= 2);
+        const headerRowIdx = hasTitleBanner ? 2 : 1;
+        const titleBanner = hasTitleBanner ? row1.cells.find(item => item.text.trim())?.text.trim() || '' : '';
+        const headerData = hasTitleBanner ? row2 : row1;
+        const headers = Array.from({ length: statCols }, (_, idx) => headerData?.cells[idx]?.text.trim() || `คอลัมน์ ${idx + 1}`);
+        const skipColStats = headers.map(h => IDENTIFIER_COL_RE.test(h));
+        if (titleBanner) pushScan(titleBanner + '\n');
+        pushScan(headers.join('\t') + '\n');
+
         const previewRows = [];
-        const headers = [];
+        if (headerData) previewRows.push(headers.slice(0, prevCols));
         const colAcc = Array.from({ length: statCols }, () => ({ count: 0, nonEmpty: 0, sum: 0, min: Infinity, max: -Infinity }));
         let formulaCount = 0;
-        for (let r = 1; r <= statRows; r++) {
-          const preview = r <= prevRows ? [] : null;
-          let rowHasContent = false;
-          for (let c = 1; c <= statCols; c++) {
-            const cellObj = ws.getCell(r, c);
-            if (cellObj.formula) formulaCount++;
-            const text = cellDisplay(cellObj);
-            if (text.trim()) rowHasContent = true;
-            if (r === 1) headers.push(text.trim() || `คอลัมน์ ${c}`);
-            else if (text.trim()) {
-              const acc = colAcc[c - 1];
+        let skippedSummaryRows = 0;
+        for (let r = headerRowIdx + 1; r <= statRows; r++) {
+          const rowData = readRowCells(r);
+          if (!rowData) continue;
+          const texts = rowData.cells.map(item => item.text);
+          pushScan(texts.join('\t') + '\n');
+          let firstText = '';
+          let hasSummaryFormula = false;
+          for (const item of rowData.cells) {
+            if (item.cellObj?.formula) {
+              formulaCount++;
+              if (SUMMARY_FORMULA_RE.test(String(item.cellObj.formula).trim())) hasSummaryFormula = true;
+            }
+            if (!firstText && item.text.trim()) firstText = item.text.trim();
+          }
+          const isSummaryRow = hasSummaryFormula || SUMMARY_ROW_RE.test(firstText);
+          if (isSummaryRow) {
+            skippedSummaryRows++;
+          } else {
+            for (let c = 0; c < statCols; c++) {
+              if (skipColStats[c]) continue;
+              const { cellObj, text } = rowData.cells[c];
+              if (!text.trim()) continue;
+              const acc = colAcc[c];
               acc.nonEmpty++;
               const num = cellNumeric(cellObj);
               if (num !== null) {
@@ -82,14 +163,13 @@ const cell = value => {
                 if (num > acc.max) acc.max = num;
               }
             }
-            if (preview && c <= prevCols) preview.push(text);
           }
-          if (preview && (r === 1 || rowHasContent)) previewRows.push(preview);
+          if (r <= prevRows) previewRows.push(texts.slice(0, prevCols));
         }
         const numericStats = [];
         for (let c = 0; c < statCols; c++) {
           const acc = colAcc[c];
-          if (acc.count >= 2 && acc.count * 2 >= acc.nonEmpty) {
+          if (!skipColStats[c] && acc.count >= 2 && acc.count * 2 >= acc.nonEmpty) {
             numericStats.push({
               column: (headers[c] || `คอลัมน์ ${c + 1}`).slice(0, 60),
               count: acc.count,
@@ -102,16 +182,20 @@ const cell = value => {
         }
         sheets.push({
           name: ws.name,
+          ...(titleBanner ? { titleBanner } : {}),
           rowCount,
           columnCount: colCount,
           previewRows,
           truncatedRows: rowCount > MAX_PREVIEW_ROWS,
           truncatedCols: colCount > MAX_PREVIEW_COLS,
+          statsTruncatedRows: rowCount > MAX_STAT_ROWS,
+          statsTruncatedCols: colCount > MAX_STAT_COLS,
+          skippedSummaryRows,
           formulaCount,
           numericStats,
         });
       }
-      parentPort.postMessage({ sheets, sheetCount: book.worksheets.length });
+      parentPort.postMessage({ sheets, sheetCount: book.worksheets.length, fullScanText: scanChunks.join('') });
       return;
     }
     if (workerData.operation) {

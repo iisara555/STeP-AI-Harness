@@ -47,6 +47,15 @@ test('[OFFICE-P1] Thai public web search adds th-TH locale, strips polite filler
   assert.equal(enUrl.searchParams.get('mkt'), null);
 
   assert.equal(compactSearchQuery('ขอแผนที่เดินทางมายัง STeP หน่อยครับ'), 'แผนที่เดินทาง STeP');
+  // Boundary-safe filler stripping must NEVER corrupt real Thai words (ของ, ขอนแก่น, ขอบเขต, ช่วยเหลือ, คะแนน, ผู้ช่วย).
+  assert.equal(compactSearchQuery('แผนที่ของ STeP เชียงใหม่'), 'แผนที่ของ STeP เชียงใหม่');
+  assert.equal(compactSearchQuery('มหาวิทยาลัยขอนแก่น แผนที่'), 'มหาวิทยาลัยขอนแก่น แผนที่');
+  assert.equal(compactSearchQuery('ขอบเขตงาน TOR คืออะไร'), 'ขอบเขตงาน TOR');
+  assert.equal(compactSearchQuery('ทุนช่วยเหลือผู้ประกอบการ STeP'), 'ทุนช่วยเหลือผู้ประกอบการ STeP');
+  assert.equal(compactSearchQuery('คะแนนประเมิน OIT 2569'), 'คะแนนประเมิน OIT 2569');
+  assert.equal(compactSearchQuery('ผู้ช่วยผู้อำนวยการ STeP'), 'ผู้ช่วยผู้อำนวยการ STeP');
+  // Overlong Thai queries exceeding the 2000-byte percent-encoded URL cap throw WEB_SEARCH_QUERY_LIMIT, not INVALID_URL.
+  assert.throws(() => searchUrl('ก'.repeat(250)), /WEB_SEARCH_QUERY_LIMIT/);
 
   const hits = [
     {
@@ -74,8 +83,15 @@ test('[OFFICE-P1] Thai public web search adds th-TH locale, strips polite filler
 test('[OFFICE-P1] Excel (.xlsx) worker extraction and CSV stats compute exact totals while ignoring ID codes', async () => {
   assert.equal(parseSummableNumber('1,250.50'), 1250.5);
   assert.equal(parseSummableNumber('฿45,000'), 45000);
+  assert.equal(parseSummableNumber('1,500 บาท'), 1500);
+  assert.equal(parseSummableNumber('(250.50)'), -250.5);
+  assert.equal(parseSummableNumber('๑,๒๐๐'), 1200);
   assert.equal(parseSummableNumber('0812345678'), null);
   assert.equal(parseSummableNumber('0994000423179'), null);
+  // Numeric 13-digit Thai national IDs & 16-digit card numbers must NEVER be aggregated!
+  assert.equal(parseSummableNumber(1100501234567), null);
+  assert.equal(parseSummableNumber(3509900123456), null);
+  assert.equal(parseSummableNumber('4532123456789012'), null);
 
   // Round-trip real XLSX created by sheetWorker -> extracted by sheet_extract in the isolated worker!
   const created = await sheetWorker(
@@ -124,11 +140,55 @@ test('[OFFICE-P1] Excel (.xlsx) worker extraction and CSV stats compute exact to
   assert.match(formatted.text, /250,000/);
   assert.match(formatted.text, /210,000/);
 
-  // CSV enrichment computes identical host-verified stats
-  const csv = 'รายการ,เบอร์โทร,จำนวนเงิน\nค่าวิทยากร,0812345678,3600\nค่าอาหาร,0898765432,4400\n';
+  // CSV enrichment computes identical host-verified stats (including leading space before quotes & skipping summary/ID rows)
+  const csv = 'รายการ,เบอร์โทร,จำนวนเงิน\nค่าวิทยากร,0812345678, "3,600"\nค่าอาหาร,0898765432, "4,400"\nรวมทั้งหมด,,8000\n';
   const enriched = enrichDelimitedAttachmentText(csv, 'csv');
   assert.match(enriched, /8,000/);
+  assert.doesNotMatch(enriched, /16,000/);
   assert.equal(computeColumnStats([['เบอร์โทร'], ['0812345678'], ['0898765432']]).length, 0);
+  assert.equal(computeColumnStats([['เลขบัตรประชาชน'], [1100501234567], [3509900123456]]).length, 0);
+});
+
+test('[OFFICE-P1] Excel (.xlsx) hardening: no 13-digit ID leak, no merged/SUM double-count, title banner & clean dates/errors', async () => {
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('เบิกจ่าย');
+  // Row 1 merged title banner; Row 2 real column headers
+  ws.mergeCells('A1:E1');
+  ws.getCell('A1').value = 'รายงานงบประมาณประจำปี 2569';
+  ws.getRow(2).values = ['รายการ', 'วันที่', 'เลขบัตรประชาชน', 'จำนวนเงิน', 'อัตราส่วน'];
+  ws.getRow(3).values = [
+    'โครงการ A',
+    new Date('2026-11-29T00:00:00Z'),
+    1100501234567,
+    500,
+    { formula: '1/0', result: { error: '#DIV/0!' } },
+  ];
+  ws.getRow(4).values = ['โครงการ B', new Date('2026-11-30T00:00:00Z'), 3509900123456, 500, 10];
+  ws.mergeCells('D3:D4'); // merged 500 across D3:D4 -> must count once, NOT twice!
+  ws.getRow(5).values = ['โครงการ C', new Date('2026-12-01T00:00:00Z'), 1509900555666, 700, 20];
+  ws.getRow(6).values = ['รวมทั้งหมด', '', '', { formula: 'SUM(D3:D5)', result: 1200 }, 30];
+
+  const buf = Buffer.from(await wb.xlsx.writeBuffer());
+  const extracted = await sheetWorker(buf, { operation: 'sheet_extract' }, new AbortController().signal);
+  const sheet = extracted.sheets[0];
+  assert.equal(sheet.titleBanner, 'รายงานงบประมาณประจำปี 2569');
+  // Column headers come from Row 2, not Row 1 title banner
+  assert.deepEqual(sheet.previewRows[0].slice(0, 4), ['รายการ', 'วันที่', 'เลขบัตรประชาชน', 'จำนวนเงิน']);
+  // 13-digit national IDs must NOT appear in numericStats
+  assert.equal(
+    sheet.numericStats.some((s: any) => s.column === 'เลขบัตรประชาชน'),
+    false,
+  );
+  // Amount must be 500 (merged once) + 700 = 1200, NOT double-counted merged (1700) or SUM row (2400/2900)!
+  const amountStat = sheet.numericStats.find((s: any) => s.column === 'จำนวนเงิน');
+  assert.ok(amountStat);
+  assert.equal(amountStat.count, 2);
+  assert.equal(amountStat.sum, 1200);
+  // Date formatted as clean UTC YYYY-MM-DD, formula error as #DIV/0! (never [object Object])
+  assert.equal(sheet.previewRows[1][1], '2026-11-29');
+  assert.equal(sheet.previewRows[1][4], '#DIV/0!');
+  assert.doesNotMatch(JSON.stringify(sheet.previewRows), /\[object Object\]/);
 });
 
 test('[OFFICE-P0] hasCodingWorkspace hides Coding nav for ordinary office folders and shows it for software repos', async () => {
@@ -137,6 +197,11 @@ test('[OFFICE-P0] hasCodingWorkspace hides Coding nav for ordinary office folder
     await writeFile(join(dir, 'รายงานประจำเดือน.docx'), 'dummy');
     assert.equal(await hasCodingWorkspace(dir), false);
     assert.equal(await hasCodingWorkspace(''), false);
+
+    // Recognizes Python/Java/Flutter/.NET markers too
+    await writeFile(join(dir, 'requirements.txt'), 'fastapi\n');
+    assert.equal(await hasCodingWorkspace(dir), true);
+    await rm(join(dir, 'requirements.txt'));
 
     await mkdir(join(dir, 'apps', 'web'), { recursive: true });
     await writeFile(join(dir, 'apps', 'web', 'package.json'), '{"name":"web"}');

@@ -345,8 +345,10 @@ function closedPolicy(): Policy {
   policy.features.developmentMode = false;
   policy.features.learningReview = false;
   policy.features.coordinator = false;
+  policy.features.knowledgePackRefresh = false;
   policy.receiptLocalOnly = true;
   delete policy.googleWorkspace;
+  delete policy.knowledgePack;
   // Prompts must not go to a default organization address on the strength of a policy file that failed to parse.
   delete policy.organizationAi;
   return policy;

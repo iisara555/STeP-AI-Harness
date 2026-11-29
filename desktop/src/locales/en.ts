@@ -1772,12 +1772,12 @@ export const en: Record<string, string> = {
   'คำขออนุมัตินี้หมดอายุ กรุณาสั่งงานใหม่': 'This approval request has expired. Please run the task again',
   'พบข้อมูลความเสี่ยงสูง เช่น รหัสผ่าน token หรือข้อมูลที่ห้ามส่งออก ลบหรือปิดบังส่วนนั้นในไฟล์แล้วแนบใหม่':
     'High-risk data found, such as passwords, tokens or data that must not leave. Remove or mask it in the file and attach it again',
-  'ยังไม่รองรับไฟล์ชนิดนี้ ใช้ PDF, Word (DOCX), TXT, MD, CSV หรือ TSV':
-    "This file type isn't supported yet. Use PDF, Word (DOCX), TXT, MD, CSV or TSV",
+  'ยังไม่รองรับไฟล์ชนิดนี้ ใช้ PDF, Word (DOCX), Excel (XLSX), TXT, MD, CSV, TSV หรือไฟล์เสียงประชุม':
+    "This file type isn't supported yet. Use PDF, Word (DOCX), Excel (XLSX), TXT, MD, CSV, TSV or meeting audio",
   'แนบไฟล์เกินจำนวนสูงสุด (64 ไฟล์ต่อครั้ง) กรุณานำไฟล์บางส่วนออก':
     'Too many attachments (maximum 64 files per send). Remove some files and try again',
-  'ไฟล์ยาวหรือใหญ่เกินขอบเขต (เกิน 50 MB, ข้อความเกิน 180,000 ตัวอักษร, ภาพเกิน 10 MB หรือรวมเกิน 20 ภาพ/20 MB) แบ่งไฟล์แล้วแนบทีละส่วน':
-    'The attachment exceeds limits (over 50 MB file, 180,000 characters, 10 MB image, or 20 images / 20 MB combined). Split and attach separately',
+  'ไฟล์ยาวหรือใหญ่เกินขอบเขต (เกิน 50 MB, Excel เกิน 8 MB, ข้อความเกิน 180,000 ตัวอักษร, ภาพเกิน 10 MB หรือรวมเกิน 20 ภาพ/20 MB) แบ่งไฟล์แล้วแนบทีละส่วน':
+    'The attachment exceeds limits (over 50 MB file, 8 MB Excel, 180,000 characters, 10 MB image, or 20 images / 20 MB combined). Split and attach separately',
   'ไฟล์นี้ไม่มีตัวอักษรให้อ่าน มักเป็น PDF สแกนหรือรูปภาพ ใช้ไฟล์ต้นฉบับ (Word หรือ PDF ที่พิมพ์) แทน':
     "This file has no readable text; it's usually a scanned PDF or an image. Use the original (Word or a typed PDF) instead",
   'บางหน้าใน PDF เป็นภาพสแกนที่อ่านตัวอักษรไม่ได้ ระบบจึงยังไม่ส่ง เพื่อไม่ให้ AI สรุปจากเนื้อหาที่ขาดไป ใช้ไฟล์ต้นฉบับหรือตัดหน้าที่เป็นภาพออก':
@@ -3754,6 +3754,13 @@ export const en: Record<string, string> = {
   'ยังดึงคลังความรู้รุ่นใหม่ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อเครือข่ายหรือแจ้งผู้ดูแล':
     'Could not download the latest knowledge pack. Check your network connection or contact your administrator',
   คลังความรู้มีขนาดใหญ่เกินกำหนดที่แอปอนุญาต: 'The knowledge pack exceeds the maximum size allowed by the app',
+  'การอัปเดตคลังความรู้ออนไลน์ยังไม่รองรับ proxy ที่นโยบายกำหนด กรุณาแจ้งผู้ดูแล':
+    'Online knowledge pack updates do not support the proxy required by policy. Please contact your administrator',
+  'กำลังตรวจสถานะคลังความรู้…': 'Checking knowledge pack status…',
+  'กำลังย้อนกลับ…': 'Reverting…',
+  อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
+  คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
+  กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
   แนบไฟล์เสียงประชุม: 'Attach meeting audio',
   'แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)': 'Attach meeting audio to transcribe and summarise decisions (MP3, M4A, WAV)',
   คำสั่งด่วนสำหรับไฟล์เสียงประชุม: 'Quick actions for meeting audio',

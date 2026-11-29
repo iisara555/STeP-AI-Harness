@@ -62,6 +62,10 @@ export function AppSidebar({ v }: { v: AppView }) {
     update,
     view,
   } = v;
+  const showCoding =
+    Boolean(snapshot.features?.developmentMode && snapshot.settings.developmentMode) ||
+    Boolean(snapshot.codingWorkspace) ||
+    (showPanel && toolTab === 'coding');
   return (
     <>
       {!fullSidebar && (
@@ -76,6 +80,7 @@ export function AppSidebar({ v }: { v: AppView }) {
           receiptBusy={receiptBusy}
           needsYou={needsYou}
           codingOpen={showPanel && toolTab === 'coding'}
+          showCoding={showCoding}
           onNew={() => void action(create)}
           onSearch={() => setPalette(true)}
           onTasks={() => commandRef.current.left?.()}
@@ -259,9 +264,7 @@ export function AppSidebar({ v }: { v: AppView }) {
               </span>
               <span className="count">{staffSkills ? staffSkills.length + toolCount : ''}</span>
             </button>
-            {(Boolean(snapshot.features?.developmentMode && snapshot.settings.developmentMode) ||
-              Boolean(snapshot.codingWorkspace) ||
-              (showPanel && toolTab === 'coding')) && (
+            {showCoding && (
               <button className={showPanel && toolTab === 'coding' ? 'nav-active' : ''} onClick={() => commandRef.current.coding?.()}>
                 <CodeXml size={17} />
                 <span className="nav-label">{t('พื้นที่เขียนโค้ด')}</span>

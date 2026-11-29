@@ -1338,7 +1338,13 @@ export function ConversationView({ v }: { v: AppView }) {
                     <option value="chat">{t('คุยกับผู้ช่วย')}</option>
                     {/* Native workflows of the harness, like Claude Code's plan mode: rules for how the assistant works. */}
                     <optgroup label={t('ขั้นตอนทำงาน')}>
-                      {COMPOSER_WORKFLOWS.map(id => (
+                      {COMPOSER_WORKFLOWS.filter(
+                        id =>
+                          id !== 'coding' ||
+                          workflow === 'coding' ||
+                          Boolean(snapshot.codingWorkspace) ||
+                          Boolean(snapshot.features?.developmentMode && snapshot.settings.developmentMode),
+                      ).map(id => (
                         <option key={id} value={id}>
                           {t(WORKFLOW_LABELS[id])}
                         </option>

@@ -111,6 +111,7 @@ export function SidebarRail({
   settings,
   receiptBusy,
   codingOpen,
+  showCoding = false,
   needsYou = 0,
   onNew,
   onSearch,
@@ -127,6 +128,7 @@ export function SidebarRail({
   settings: boolean;
   receiptBusy: boolean;
   codingOpen: boolean;
+  showCoding?: boolean;
   /** Tasks waiting on the employee (src/task-alerts.ts), counted on the task list icon. */
   needsYou?: number;
   onNew: () => void;
@@ -162,7 +164,9 @@ export function SidebarRail({
         <RailButton icon={MessageSquareIcon} stillIcon={MessageSquare} label={t('งานทั้งหมด')} badge={needsYou} onClick={onTasks} />
         <span className="rail-divider" aria-hidden="true" />
         <nav aria-label={t('เครื่องมือ')}>
-          <RailButton stillIcon={CodeXml} label={t('พื้นที่เขียนโค้ด')} className={codingOpen ? 'nav-active' : ''} onClick={onCoding} />
+          {showCoding && (
+            <RailButton stillIcon={CodeXml} label={t('พื้นที่เขียนโค้ด')} className={codingOpen ? 'nav-active' : ''} onClick={onCoding} />
+          )}
           {tools.map(([id, label, Icon, StillIcon]) => (
             <RailButton
               key={id}
