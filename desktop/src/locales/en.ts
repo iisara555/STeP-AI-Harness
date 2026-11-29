@@ -29,6 +29,14 @@ import { uxToolsEn } from './ux-tools-en';
 import { uxReviewEn } from './ux-review-en';
 import { googleChangesEn } from './google-changes-en';
 export const en: Record<string, string> = {
+  'แนบไฟล์เสียงหรืออัดเสียงจากหน้ารายงานการประชุมเพื่อถอดข้อความภาษาไทย แล้วนำไปสรุปมติและงานที่ต้องติดตาม':
+    'Attach or record meeting audio in the minutes tool, transcribe it in Thai, and use the transcript to draft decisions and follow-up actions.',
+  'ดูกราฟจากตัวเลขในแชตและส่งออกได้ ตาราง Excel นับยอดรายโครงการและงบหลักพันล้านโดยไม่บวกแถวรวมซ้ำ':
+    'Explore and export charts in chat. Excel statistics include project line items and billion-baht budgets and exclude subtotal rows.',
+  'แอปตรวจหาเอกสารความรู้ STeP ฉบับปรับปรุงได้ระหว่างรุ่น และค้นหาเส้นทางหรือข้อมูลติดต่อ STeP เป็นภาษาไทยได้ดีขึ้น':
+    'The app can refresh STeP knowledge documents between releases and better handles Thai requests for directions and contact details.',
+  'คำถามสั้น ๆ ที่ขอข้อมูลเพิ่มเป็นภาษาอังกฤษข้ามการตรวจร่างซ้ำได้ และการถอดเสียงใช้การตั้งค่าการคิดที่ Gemini 2.5 Pro รองรับ':
+    'Short English intake questions can skip a redundant draft review, and meeting transcription uses thinking settings supported by Gemini 2.5 Pro.',
   'ขอร่างเอกสารต่อจากบทสนทนาได้ โดยใช้ Skill และแม่แบบเดียวกับหน้าเอกสาร และเก็บร่างเดิมไว้เมื่อเริ่มเอกสารใหม่':
     'Draft documents from a conversation with the same Skills and templates as the document page, preserving earlier drafts when starting a new document.',
   ปิดแผนที่เสร็จแล้ว: 'Dismiss completed plan',
