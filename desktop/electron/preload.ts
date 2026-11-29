@@ -183,6 +183,7 @@ const allowed = new Set([
   'restore',
   'attach',
   'attachClipboard',
+  'pendingAudioAttachments',
   'detach',
   'documentImageAdd',
   'documentAsset',

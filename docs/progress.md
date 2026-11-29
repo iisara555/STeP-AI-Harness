@@ -8,6 +8,8 @@ _Last updated: 2026-11-29_
 
 ## In flight
 
+- **Chat audio attachments (2026-11-29).** Completed transcripts now stay with their original task while Desktop is open, until the employee sends or removes the attachment. Chat reports when transcription finishes and restores the attachment on return. Electron coverage delays a synthetic completion across task switches and checks ownership, visibility and explicit removal.
+
 - **Desktop 0.6.49 release preparation (2026-11-29).** Includes bounded organization lookups (#455) and Local Whisper/Antigravity meeting transcription (#456). Store package version 1.6.49.0. GitHub publication and Store package verification follow the version PR.
 
 - **Short Desktop organization lookups (2026-11-29).** A reported STeP question spent 172 seconds in Skill selection, workspace search and repeated reference turns. Standalone factual chat uses current registered evidence, with at most two reading turns and four reference requests. The host returns an evidence-gap reply if the model keeps requesting tools past the limit. Requests tied to earlier work, files, personal Google Calendar/Tasks/Gmail, live public events/recruitment, web research or workflows use the usual path. Regression coverage spans HR, facilities, AFP, chat file sessions, and personal STeP schedule/public event exclusions with a synthetic provider. Live latency on staff accounts remains open.
