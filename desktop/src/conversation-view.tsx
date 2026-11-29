@@ -40,6 +40,7 @@ import { ConfirmDialog, RichText, formatElapsed } from './ui';
 import { ThinkingScribble, waitingKind } from './thinking-scribble';
 import { VoiceButton } from './voice';
 import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
+import { canTranscribeMeetingAudio } from './connection-capabilities';
 import { COMPOSER_WORKFLOWS, WORKFLOW_LABELS, WorkPlanCard } from './work-plan';
 import { WelcomeGreeting } from './welcome-greeting';
 import { liveAnswer, liveThinking, offerWriteNow, useElapsed, useLiveRun, useSteadyLabel } from './live-run';
@@ -67,7 +68,9 @@ export function ConversationView({ v }: { v: AppView }) {
     activeUsageAccount,
     activityAt,
     attachFiles,
+    attachingFiles,
     attachExternalFile,
+    cleanupEmptySession,
     ensureSessionForAudio,
     aiLabel,
     aiPicker,
@@ -172,11 +175,14 @@ export function ConversationView({ v }: { v: AppView }) {
     workflow,
     workflowRef,
   } = v;
+  const audioSupported = canTranscribeMeetingAudio(connection);
   const meetingRecorder = useMeetingRecorder({
     api,
+    connectionId,
     ensureSession: ensureSessionForAudio,
     onAttached: attachExternalFile,
     onSaved: message => notify(message, 'info'),
+    onDiscarded: id => void cleanupEmptySession(id),
   });
   const recordingBusy = meetingRecorder.state !== 'idle';
   // Keep everyday chat uncluttered: show meeting audio controls here only when using /meeting-summary or working with audio.
@@ -374,7 +380,7 @@ export function ConversationView({ v }: { v: AppView }) {
                         </figure>
                       ) : (
                         <span key={i}>
-                          <Paperclip size={12} />
+                          {/\.(?:mp3|m4a|wav|ogg|webm|flac|aac)$/i.test(file.name) ? <FileAudio size={12} /> : <Paperclip size={12} />}
                           {file.name}
                         </span>
                       ),
@@ -1237,18 +1243,18 @@ export function ConversationView({ v }: { v: AppView }) {
                   <button
                     className="icon composer-add"
                     data-tour="attach"
-                    aria-label={t('ตรวจและแนบเอกสาร')}
-                    title={t('ตรวจและแนบเอกสาร')}
-                    disabled={running || pastingImage || (!session && connectionId === CLAUDE_CODE)}
+                    aria-label={t('ตรวจและแนบเอกสารหรือไฟล์เสียง')}
+                    title={t('ตรวจและแนบเอกสารหรือไฟล์เสียง')}
+                    disabled={running || pastingImage || attachingFiles || (!session && connectionId === CLAUDE_CODE)}
                     onClick={() => void action(() => attachFiles())}
                   >
-                    <Plus size={18} />
+                    {attachingFiles ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
                   </button>
                   {snapshot.policy?.features.voice && (
                     <VoiceButton
                       key={session?.id || 'composer'}
                       api={api}
-                      disabled={running || pastingImage}
+                      disabled={running || pastingImage || recordingBusy || attachingFiles}
                       onText={text => setQuery(q => (q ? q + '\n' : '') + text)}
                     />
                   )}
@@ -1257,7 +1263,7 @@ export function ConversationView({ v }: { v: AppView }) {
                       className="icon"
                       aria-label={t('แนบภาพให้ AI')}
                       title={t('ตรวจและแนบภาพต้นฉบับให้ AI')}
-                      disabled={running || pastingImage}
+                      disabled={running || pastingImage || attachingFiles}
                       onClick={() => void action(() => attachFiles(true))}
                     >
                       <ImagePlus size={18} />
@@ -1268,17 +1274,43 @@ export function ConversationView({ v }: { v: AppView }) {
                       <button
                         className="icon"
                         aria-label={t('แนบไฟล์เสียงประชุม')}
-                        title={t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')}
-                        disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
+                        title={
+                          audioSupported
+                            ? t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')
+                            : t(
+                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                              )
+                        }
+                        disabled={
+                          running ||
+                          pastingImage ||
+                          attachingFiles ||
+                          recordingBusy ||
+                          !audioSupported ||
+                          (!session && connectionId === CLAUDE_CODE)
+                        }
                         onClick={() => void action(() => attachFiles(false, true))}
                       >
-                        <FileAudio size={18} />
+                        {attachingFiles ? <LoaderCircle size={18} className="spin" /> : <FileAudio size={18} />}
                       </button>
                       <button
                         className={`icon ${meetingRecorder.state === 'recording' || meetingRecorder.state === 'paused' ? 'active' : ''}`}
                         aria-label={t('อัดเสียงประชุมสด')}
-                        title={t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')}
-                        disabled={running || pastingImage || recordingBusy || (!session && connectionId === CLAUDE_CODE)}
+                        title={
+                          audioSupported
+                            ? t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')
+                            : t(
+                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                              )
+                        }
+                        disabled={
+                          running ||
+                          pastingImage ||
+                          attachingFiles ||
+                          recordingBusy ||
+                          !audioSupported ||
+                          (!session && connectionId === CLAUDE_CODE)
+                        }
                         onClick={() => void meetingRecorder.start()}
                       >
                         <Mic size={18} />

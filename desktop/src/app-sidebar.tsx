@@ -39,6 +39,7 @@ export function AppSidebar({ v }: { v: AppView }) {
     openSettings,
     profileAvatar,
     receiptBusy,
+    recordingActive,
     refresh,
     renameCancelled,
     renaming,
@@ -225,6 +226,9 @@ export function AppSidebar({ v }: { v: AppView }) {
               <span className="nav-short" aria-hidden="true">
                 {t('เอกสาร')}
               </span>
+              {recordingActive && view !== 'documents' && (
+                <span className="recorder-dot recording" aria-label={t('กำลังอัดเสียงประชุมอยู่')} />
+              )}
             </button>
             <button
               data-tour="media"

@@ -6,10 +6,26 @@ import type { Policy } from './policy';
 export const AUDIO_EXTENSIONS = ['mp3', 'm4a', 'wav', 'ogg', 'webm', 'flac', 'aac'] as const;
 export type AudioExtension = (typeof AUDIO_EXTENSIONS)[number];
 
-/** 20 MB cap (~40-60 minutes of compressed MP3/M4A meeting audio; safe for Gemini inlineData and OpenAI /audio/transcriptions). */
+/** 20 MB cap (~40-60 minutes of compressed MP3/M4A meeting audio; >14 MB uses Gemini Files API to stay under the 20 MB base64 cap). */
 export const MAX_AUDIO_FILE_BYTES = 20 * 1024 * 1024;
+export const GEMINI_INLINE_MAX_BYTES = 14 * 1024 * 1024;
 const MAX_TRANSCRIPT_CHARS = 160_000;
 const TRANSCRIPTION_TIMEOUT_MS = 240_000;
+const OPENAI_AUDIO_EXTENSIONS = new Set<AudioExtension>(['mp3', 'm4a', 'wav', 'ogg', 'webm', 'flac']);
+/** Presets known to expose chat-only endpoints (no compatible /audio/transcriptions with whisper-1/gpt-4o-mini-transcribe). */
+export const AUDIO_UNSUPPORTED_COMPATIBLE_PRESETS = new Set([
+  'openrouter',
+  'deepseek',
+  'qwen',
+  'minimax',
+  'zai',
+  'kimi',
+  'xai',
+  'ollama',
+  'lmstudio',
+  'organization',
+  'groq',
+]);
 
 const AUDIO_MIMES: Record<AudioExtension, string> = {
   mp3: 'audio/mpeg',
@@ -115,7 +131,7 @@ function assertLocalTestUrl(raw: string) {
 export function resolveAudioTranscriptionTarget(
   connection: Connection | undefined,
   policy: Policy,
-  options: { geminiBaseUrl?: string; openaiBaseUrl?: string; testCompatibleBaseUrl?: string } = {},
+  options: { geminiBaseUrl?: string; openaiBaseUrl?: string; testCompatibleBaseUrl?: string; sessionModel?: string } = {},
 ): AudioTranscriptionTarget | null {
   if (!connection) return null;
   if (connection.provider === 'gemini' && connection.mode === 'api') {
@@ -123,7 +139,7 @@ export function resolveAudioTranscriptionTarget(
     const baseUrl = options.geminiBaseUrl
       ? assertLocalTestUrl(options.geminiBaseUrl) + '/v1beta'
       : 'https://generativelanguage.googleapis.com/v1beta';
-    const rawModel = (connection.model || DEFAULT_GEMINI_AUDIO_MODEL).replace(/^models\//, '');
+    const rawModel = (options.sessionModel || connection.model || DEFAULT_GEMINI_AUDIO_MODEL).replace(/^models\//, '');
     const model = /^gemini-[a-zA-Z0-9._-]{1,120}$/.test(rawModel) ? rawModel : DEFAULT_GEMINI_AUDIO_MODEL;
     return { kind: 'gemini', baseUrl, model, hostLabel: `Google Gemini API (${model})`, keyRequired: true };
   }
@@ -133,6 +149,7 @@ export function resolveAudioTranscriptionTarget(
     return { kind: 'openai', baseUrl, hostLabel: 'OpenAI Audio API', keyRequired: true };
   }
   if (connection.provider === 'compatible' && (connection.protocol || 'openai') === 'openai') {
+    if (connection.preset && AUDIO_UNSUPPORTED_COMPATIBLE_PRESETS.has(connection.preset)) return null;
     const endpoint = compatibleEndpoint(connection, policy, options.testCompatibleBaseUrl);
     // Strip trailing /chat/completions to reach the sibling /audio/transcriptions path on the same approved origin.
     const baseUrl = endpoint.toString().replace(/\/chat\/completions\/?$/, '');
@@ -140,7 +157,7 @@ export function resolveAudioTranscriptionTarget(
       kind: 'openai',
       baseUrl,
       hostLabel: `${endpoint.host} (Audio API)`,
-      keyRequired: Boolean(connection.preset !== 'ollama' && connection.preset !== 'lmstudio'),
+      keyRequired: true,
     };
   }
   return null;
@@ -168,6 +185,7 @@ async function readBoundedText(response: Response, limit: number): Promise<strin
 
 function mapHttpError(status: number, bodyText: string): Error {
   if ([401, 403].includes(status)) return new Error('LOGIN_REQUIRED');
+  if (status === 413) return new Error('AUDIO_TOO_LARGE');
   if (status === 429) {
     return new Error(/PerDay|billing|credit|quota|limit:\s*0\b/i.test(bodyText) ? 'PROVIDER_QUOTA' : 'PROVIDER_BUSY');
   }
@@ -192,56 +210,113 @@ export async function transcribeMeetingAudio(
   const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;
 
   if (input.target.kind === 'gemini') {
-    let response: Response;
+    const apiHeaders = { 'x-goog-api-key': input.apiKey || '' };
+    let uploadedFileName = '';
+    let mediaPart: { inlineData: { mimeType: string; data: string } } | { fileData: { mimeType: string; fileUri: string } };
+
+    // Gemini generateContent caps total HTTP payload at ~20 MB; base64 expands binary by +33%, so >14 MB uses Files API.
+    if (input.bytes.length > GEMINI_INLINE_MAX_BYTES) {
+      const uploadBase = input.target.baseUrl.replace(/\/v1beta\/?$/, '');
+      let uploadRes: Response;
+      try {
+        uploadRes = await fetcher(`${uploadBase}/upload/v1beta/files?uploadType=media`, {
+          method: 'POST',
+          redirect: 'error',
+          headers: {
+            ...apiHeaders,
+            'content-type': validated.mime,
+            'x-goog-upload-protocol': 'raw',
+          },
+          signal,
+          body: new Uint8Array(input.bytes),
+        });
+      } catch {
+        throw new Error(input.signal?.aborted ? 'CANCELLED' : timeout.aborted ? 'PROVIDER_TIMEOUT' : 'PROVIDER_NETWORK');
+      }
+      const uploadRaw = await readBoundedText(uploadRes, 256_000);
+      if (!uploadRes.ok) throw mapHttpError(uploadRes.status, uploadRaw);
+      let uploadParsed: any;
+      try {
+        uploadParsed = JSON.parse(uploadRaw);
+      } catch {
+        throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+      }
+      const fileUri = uploadParsed?.file?.uri || uploadParsed?.uri;
+      uploadedFileName = String(uploadParsed?.file?.name || uploadParsed?.name || '');
+      if (typeof fileUri !== 'string' || !fileUri) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+      mediaPart = { fileData: { mimeType: validated.mime, fileUri } };
+    } else {
+      mediaPart = { inlineData: { mimeType: validated.mime, data: input.bytes.toString('base64') } };
+    }
+
     try {
-      response = await fetcher(`${input.target.baseUrl}/models/${input.target.model}:generateContent`, {
-        method: 'POST',
-        redirect: 'error',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': input.apiKey || '' },
-        signal,
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: THAI_MEETING_TRANSCRIPTION_PROMPT },
-                { inlineData: { mimeType: validated.mime, data: input.bytes.toString('base64') } },
-              ],
+      let response: Response;
+      try {
+        response = await fetcher(`${input.target.baseUrl}/models/${input.target.model}:generateContent`, {
+          method: 'POST',
+          redirect: 'error',
+          headers: { 'content-type': 'application/json', ...apiHeaders },
+          signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: THAI_MEETING_TRANSCRIPTION_PROMPT }, mediaPart],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 16_384,
+              ...(input.target.model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
             },
-          ],
-          generationConfig: { temperature: 0.1 },
-        }),
-      });
-    } catch {
-      throw new Error(input.signal?.aborted ? 'CANCELLED' : timeout.aborted ? 'PROVIDER_TIMEOUT' : 'PROVIDER_NETWORK');
+          }),
+        });
+      } catch {
+        throw new Error(input.signal?.aborted ? 'CANCELLED' : timeout.aborted ? 'PROVIDER_TIMEOUT' : 'PROVIDER_NETWORK');
+      }
+      const raw = await readBoundedText(response, MAX_TRANSCRIPT_CHARS * 4);
+      if (!response.ok) throw mapHttpError(response.status, raw);
+      let parsed: any;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+      }
+      const candidate = parsed?.candidates?.[0];
+      const parts: any[] = candidate?.content?.parts || [];
+      let transcript = parts
+        .filter(p => typeof p?.text === 'string' && !p?.thought)
+        .map(p => String(p.text))
+        .join('')
+        .trim()
+        .slice(0, MAX_TRANSCRIPT_CHARS);
+      if (!transcript) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+      if (candidate?.finishReason === 'MAX_TOKENS') {
+        transcript = `${transcript}\n\n[หมายเหตุ: บทถอดความยาวถึงขีดจำกัดของโมเดล อาจมีช่วงท้ายที่ไม่ครบ โปรดตรวจทานหรือแบ่งไฟล์เสียงเป็นช่วงสั้นลง]`;
+      }
+      return { transcript, backendLabel: input.target.hostLabel, charCount: transcript.length };
+    } finally {
+      if (uploadedFileName && /^files\/[a-zA-Z0-9_-]{1,120}$/.test(uploadedFileName)) {
+        await fetcher(`${input.target.baseUrl}/${uploadedFileName}`, {
+          method: 'DELETE',
+          redirect: 'error',
+          headers: apiHeaders,
+          signal: AbortSignal.timeout(10_000),
+        }).catch(() => {});
+      }
     }
-    const raw = await readBoundedText(response, MAX_TRANSCRIPT_CHARS * 4);
-    if (!response.ok) throw mapHttpError(response.status, raw);
-    let parsed: any;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      throw new Error('AUDIO_TRANSCRIPTION_FAILED');
-    }
-    const parts: any[] = parsed?.candidates?.[0]?.content?.parts || [];
-    const transcript = parts
-      .filter(p => typeof p?.text === 'string' && !p?.thought)
-      .map(p => String(p.text))
-      .join('')
-      .trim()
-      .slice(0, MAX_TRANSCRIPT_CHARS);
-    if (!transcript) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
-    return { transcript, backendLabel: input.target.hostLabel, charCount: transcript.length };
   }
 
-  // OpenAI & OpenAI-compatible /audio/transcriptions (try gpt-4o-mini-transcribe, fall back to whisper-1).
+  // OpenAI & custom OpenAI-compatible /audio/transcriptions (try gpt-4o-mini-transcribe, fall back to whisper-1).
+  if (!OPENAI_AUDIO_EXTENSIONS.has(validated.ext)) throw new Error('AUDIO_FORMAT_INVALID');
   const models = ['gpt-4o-mini-transcribe', 'whisper-1'];
   let lastError: Error | undefined;
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
     const form = new FormData();
-    const safeName = input.fileName.replace(/[^a-zA-Z0-9._\u0E00-\u0E7F -]/g, '_') || `meeting.${validated.ext}`;
-    form.append('file', new Blob([new Uint8Array(input.bytes)], { type: validated.mime }), safeName);
+    // Always send a clean ASCII multipart filename so strict gateways do not choke on Thai UTF-8 headers.
+    const uploadName = `meeting.${validated.ext}`;
+    form.append('file', new Blob([new Uint8Array(input.bytes)], { type: validated.mime }), uploadName);
     form.append('model', model);
     form.append('language', 'th');
     form.append('response_format', 'text');
@@ -282,10 +357,21 @@ export async function transcribeMeetingAudio(
 }
 
 /** Format a verified audio transcript as structured meeting source text ready for meeting-summary or official minutes. */
-export function formatMeetingTranscript(input: { fileName: string; bytes: number; backendLabel: string; transcript: string }): string {
+export function formatMeetingTranscript(input: {
+  fileName: string;
+  bytes: number;
+  backendLabel: string;
+  transcript: string;
+  durationSec?: number;
+}): string {
+  const durationLine =
+    typeof input.durationSec === 'number' && Number.isFinite(input.durationSec) && input.durationSec > 0
+      ? `- ระยะเวลาเสียง: ${Math.floor(input.durationSec / 60)}:${String(Math.floor(input.durationSec % 60)).padStart(2, '0')} นาที`
+      : '';
   return [
     `[บทถอดความจากไฟล์เสียงประชุม: ${input.fileName}]`,
     `- ขนาดไฟล์เสียง: ${formatAudioBytes(input.bytes)}`,
+    ...(durationLine ? [durationLine] : []),
     `- ช่องทางถอดเสียง: ${input.backendLabel}`,
     `- หมายเหตุ: ถอดข้อความอัตโนมัติจากไฟล์เสียง โปรดตรวจทานชื่อบุคคล ตัวเลข และมติให้ตรงกับข้อเท็จจริงก่อนนำไปเผยแพร่หรืออ้างอิง`,
     '',

@@ -3798,4 +3798,30 @@ export const en: Record<string, string> = {
   บันทึกไฟล์เสียงลงเครื่อง: 'Save audio file locally',
   ทิ้งไฟล์เสียงที่อัด: 'Discard recording',
   กรุณากดอนุญาตเปิดไมโครโฟนสำหรับรอบการอัดเสียงนี้ก่อน: 'Please allow microphone access for this recording session first',
+  'ไม่ได้รับสิทธิ์เปิดไมโครโฟน กรุณาอนุญาตการใช้ไมโครโฟนในการตั้งค่าเครื่อง (Privacy & Security) แล้วลองใหม่':
+    'Microphone permission denied. Allow microphone access in system Privacy & Security settings and try again',
+  'ไม่พบไมโครโฟนในเครื่องนี้ กรุณาเชื่อมต่อไมโครโฟนหรือเลือกแนบไฟล์เสียงแทน':
+    'No microphone found on this computer. Connect a microphone or attach an audio file instead',
+  'ไมโครโฟนกำลังถูกใช้งานโดยโปรแกรมอื่น กรุณาปิดการใช้งานไมค์ในแอปอื่นแล้วลองใหม่':
+    'Microphone is in use by another app. Close the other app using the mic and try again',
+  'ไม่พบงานนี้แล้ว อาจถูกลบไประหว่างดำเนินการ': 'This task no longer exists; it may have been deleted',
+  ส่งไฟล์เสียงประชุมเพื่อถอดข้อความ: 'Send meeting audio for transcription',
+  'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} และตรวจรหัสลับก่อนให้คุณทบทวน (โหมดตรวจข้อมูลส่วนบุคคลขององค์กรปิดอยู่)':
+    'Audio file "{0}" ({1}) will be sent to {2} for transcription and scanned for secrets before review (organisation personal-data check is off)',
+  'บทถอดความจากไฟล์เสียงที่ถอดข้อความแล้ว โปรดตรวจทานชื่อบุคคล ตัวเลข และมติให้ถูกต้องก่อนส่งให้ AI':
+    'Transcribed from meeting audio. Check names, figures, and decisions carefully before sending to the AI',
+  'ไมโครโฟนขัดข้องระหว่างอัดเสียง บันทึกส่วนที่อัดไว้แล้ว สามารถลองถอดเสียงหรือเซฟลงเครื่องได้':
+    'Microphone error during recording. Your audio so far is safe — retry transcription or save it locally',
+  'ไมโครโฟนถูกตัดการเชื่อมต่อระหว่างอัดเสียง บันทึกส่วนที่อัดไว้แล้ว สามารถลองถอดเสียงหรือเซฟลงเครื่องได้':
+    'Microphone disconnected during recording. Your audio so far is safe — retry transcription or save it locally',
+  'ยกเลิกการถอดเสียงแล้ว สามารถลองใหม่หรือบันทึกไฟล์เสียงลงเครื่องได้':
+    'Transcription cancelled. You can retry or save the recording locally',
+  กำลังอัดเสียงประชุม: 'Recording meeting audio',
+  'กำลังถอดข้อความจากเสียงประชุม…': 'Transcribing meeting recording…',
+  ยืนยันทิ้งเสียง: 'Confirm discard',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม':
+    'The selected AI cannot transcribe audio directly — switch to Gemini API or OpenAI API below to record or attach meeting audio',
+  'กำลังถอดข้อความจากไฟล์เสียง…': 'Transcribing audio file…',
+  ตรวจและแนบเอกสารหรือไฟล์เสียง: 'Check and attach document or audio file',
+  กำลังอัดเสียงประชุมอยู่: 'Meeting recording active',
 };

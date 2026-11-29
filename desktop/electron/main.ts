@@ -22,6 +22,7 @@ import {
   clipboard,
   Notification,
   net,
+  systemPreferences,
   session as electronSession,
 } from 'electron';
 import { mkdir, mkdtemp, rmdir, writeFile, appendFile, rm, readFile, open, stat, lstat } from 'node:fs/promises';
@@ -125,6 +126,7 @@ import { Voice } from './voice';
 import { KnowledgePackManager } from './knowledge-pack';
 import {
   AUDIO_EXTENSIONS,
+  MAX_AUDIO_FILE_BYTES,
   extensionFromAudioMime,
   formatAudioBytes,
   formatMeetingTranscript,
@@ -328,7 +330,9 @@ async function main() {
   let voicePermissionUntil = 0,
     voiceTicketUntil = 0,
     meetingRecordPermissionUntil = 0,
-    meetingRecordTicketUntil = 0;
+    meetingRecordTicketUntil = 0,
+    meetingRecordSessionId = '',
+    meetingTranscribeController: AbortController | undefined;
   electronSession.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
     callback(
       permission === 'notifications' ||
@@ -892,6 +896,9 @@ async function main() {
     voiceTicketUntil = 0;
     meetingRecordPermissionUntil = 0;
     meetingRecordTicketUntil = 0;
+    meetingRecordSessionId = '';
+    meetingTranscribeController?.abort();
+    meetingTranscribeController = undefined;
     approvals.close();
     questions.close();
     diagnose('policy-reloaded', {
@@ -3756,15 +3763,20 @@ async function main() {
       case 'meetingAudioRecordCancel': {
         meetingRecordPermissionUntil = 0;
         meetingRecordTicketUntil = 0;
+        meetingRecordSessionId = '';
+        meetingTranscribeController?.abort();
+        meetingTranscribeController = undefined;
         return true;
       }
       case 'meetingAudioRecordPermission': {
         const sessionId = inputText(input.id, 60);
         const recSession = store.session(sessionId);
         const recConnection = store.get<Connection>('connection', recSession.connectionId);
-        const voiceState = await voice.status().catch(() => ({ enabled: false, installed: false }));
-        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy);
-        if (!target && !(voiceState.enabled && voiceState.installed)) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
+        // Live recording captures compressed WebM/Ogg/M4A; require a genuinely supported audio transcription API + key upfront.
+        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy, { sessionModel: recSession.model });
+        if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
+        const preflightKey = recConnection ? await key(recConnection) : undefined;
+        if (target.keyRequired && !preflightKey) throw new Error('API_KEY_REQUIRED');
         const consent = await dialog.showMessageBox(window!, {
           type: 'question',
           buttons: [tm('ยกเลิก'), tm('เริ่มอัดเสียงประชุม')],
@@ -3774,15 +3786,22 @@ async function main() {
           detail: tm('บันทึกได้สูงสุด 60 นาที (ไม่เกิน 20 MB) เสียงเก็บในเครื่องชั่วคราว และจะถามยืนยันอีกครั้งก่อนส่งถอดข้อความ'),
         });
         if (consent.response !== 1) throw new Error('CANCELLED');
+        if (process.platform === 'darwin') {
+          const macMicGranted = await systemPreferences.askForMediaAccess('microphone').catch(() => false);
+          if (!macMicGranted) throw new Error('AUDIO_MIC_DENIED');
+        }
         meetingRecordPermissionUntil = Date.now() + 30_000;
         meetingRecordTicketUntil = Date.now() + 90 * 60_000;
+        meetingRecordSessionId = sessionId;
         return { granted: true };
       }
       case 'meetingAudioSaveRecording': {
-        if (Date.now() >= meetingRecordTicketUntil || !(input.bytes instanceof Uint8Array))
-          throw new Error('AUDIO_RECORD_APPROVAL_REQUIRED');
+        // Native Save dialog already requires explicit user confirmation — never trap unsaved recordings behind an expiring ticket.
+        if (!(input.bytes instanceof Uint8Array)) throw new Error('AUDIO_FORMAT_INVALID');
+        if (input.bytes.byteLength < 12) throw new Error('AUDIO_FORMAT_INVALID');
+        if (input.bytes.byteLength > MAX_AUDIO_FILE_BYTES) throw new Error('AUDIO_TOO_LARGE');
         const ext = extensionFromAudioMime(inputText(input.mime || 'audio/webm', 80));
-        const bytes = Buffer.from(input.bytes);
+        const bytes = Buffer.from(input.bytes.buffer, input.bytes.byteOffset, input.bytes.byteLength);
         validateAudioBuffer(ext, bytes);
         const selected = await dialog.showSaveDialog(window!, {
           title: tm('บันทึกไฟล์เสียงประชุม'),
@@ -3796,71 +3815,103 @@ async function main() {
       case 'meetingAudioAttachRecording': {
         if (Date.now() >= meetingRecordTicketUntil || !(input.bytes instanceof Uint8Array))
           throw new Error('AUDIO_RECORD_APPROVAL_REQUIRED');
+        if (meetingTranscribeController) throw new Error('COMPONENT_BUSY');
         const sessionId = inputText(input.id, 60);
+        if (meetingRecordSessionId && meetingRecordSessionId !== sessionId) throw new Error('AUDIO_RECORD_APPROVAL_REQUIRED');
+        if (input.bytes.byteLength < 12) throw new Error('AUDIO_FORMAT_INVALID');
+        if (input.bytes.byteLength > MAX_AUDIO_FILE_BYTES) throw new Error('AUDIO_TOO_LARGE');
         const recSession = store.session(sessionId);
-        const recConnection = store.get<Connection>('connection', recSession.connectionId);
+        // Allow switching to another ready AI connection during recovery retry without losing the recorded audio.
+        const overrideConnId = typeof input.connectionId === 'string' && input.connectionId.trim() ? inputText(input.connectionId, 60) : '';
+        const chosenConnId = overrideConnId || recSession.connectionId;
+        const recConnection = store.get<Connection>('connection', chosenConnId);
+        if (overrideConnId && recConnection && recSession.connectionId !== overrideConnId) {
+          store.put('session', sessionId, { ...recSession, connectionId: overrideConnId });
+        }
         const ext = extensionFromAudioMime(inputText(input.mime || 'audio/webm', 80));
-        const bytes = Buffer.from(input.bytes);
+        const bytes = Buffer.from(input.bytes.buffer, input.bytes.byteOffset, input.bytes.byteLength);
         validateAudioBuffer(ext, bytes);
         const fileName = meetingRecordingFilename(ext);
-        let transcript = '';
-        let backendLabel = '';
-        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy);
+        const durationSec =
+          typeof input.durationSec === 'number' && Number.isFinite(input.durationSec) && input.durationSec > 0
+            ? Math.min(3600, Math.floor(input.durationSec))
+            : undefined;
+        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy, {
+          sessionModel: overrideConnId ? undefined : recSession.model,
+        });
         if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
         const apiKey = recConnection ? await key(recConnection) : undefined;
         if (target.keyRequired && !apiKey) throw new Error('API_KEY_REQUIRED');
-        const ok = await approvals.request(
-          approvals.rule(store.settings().workspace || data, 'audio_transcribe', `${fileName}:${target.hostLabel}`),
-          {
-            title: tm('อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ'),
-            body: tm(
-              'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน',
-              fileName,
-              formatAudioBytes(bytes.length),
-              target.hostLabel,
-            ),
-            privacyClass: 'restricted',
-            allowRemember: false,
+        const controller = new AbortController();
+        meetingTranscribeController = controller;
+        try {
+          const ok = await approvals.request(
+            approvals.rule(store.settings().workspace || data, 'audio_transcribe', `${fileName}:${target.hostLabel}`),
+            {
+              title: tm('อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ'),
+              body: policyState.policy.checks.privacy
+                ? tm(
+                    'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน',
+                    fileName,
+                    formatAudioBytes(bytes.length),
+                    target.hostLabel,
+                  )
+                : tm(
+                    'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} และตรวจรหัสลับก่อนให้คุณทบทวน (โหมดตรวจข้อมูลส่วนบุคคลขององค์กรปิดอยู่)',
+                    fileName,
+                    formatAudioBytes(bytes.length),
+                    target.hostLabel,
+                  ),
+              privacyClass: 'restricted',
+              allowRemember: false,
+              sessionId,
+            },
+          );
+          if (!ok) throw new Error('AUDIO_CONSENT_DENIED');
+          const transcribed = await transcribeMeetingAudio({
+            fileName,
+            extension: ext,
+            bytes,
+            target,
+            apiKey,
+            signal: controller.signal,
+          });
+          const transcript = transcribed.transcript;
+          const backendLabel = transcribed.backendLabel;
+          const formatted = formatMeetingTranscript({ fileName, bytes: bytes.length, backendLabel, transcript, durationSec });
+          const scanned = harness.privacy(formatted);
+          const report = { ...scanned, extractionStatus: 'text-extracted', audio: true };
+          const { sourceUsable, usable, reason } = attachmentCapabilities(report, false);
+          // If Privacy Gate blocks the transcript (e.g. high-risk sensitive content), throw instead of consuming the
+          // recording buffer so the user enters recovery and can still save their audio file to disk.
+          if (!usable && reason === 'ATTACH_SENSITIVE') throw new Error('ATTACH_SENSITIVE');
+          const view: Attachment = {
+            id: randomUUID(),
+            name: fileName,
+            status: usable
+              ? tm('ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง', backendLabel, transcript.length)
+              : tm('ส่งไฟล์นี้ให้ AI ไม่ได้'),
+            preview: usable ? report.redactedText : '',
+            usable,
+            sourceUsable,
+            audio: true,
+            ...(reason ? { reason } : {}),
+          };
+          store.session(sessionId);
+          attachments.set(view.id, {
+            view,
+            text: sourceUsable ? ocrAttachmentSource(report, 'attachment:' + view.id) : '',
             sessionId,
-          },
-        );
-        if (!ok) throw new Error('AUDIO_CONSENT_DENIED');
-        const transcribed = await transcribeMeetingAudio({
-          fileName,
-          extension: ext,
-          bytes,
-          target,
-          apiKey,
-        });
-        transcript = transcribed.transcript;
-        backendLabel = transcribed.backendLabel;
-        const formatted = formatMeetingTranscript({ fileName, bytes: bytes.length, backendLabel, transcript });
-        const scanned = harness.privacy(formatted);
-        const report = { ...scanned, extractionStatus: 'text-extracted' };
-        const { sourceUsable, usable, reason } = attachmentCapabilities(report, false);
-        const view: Attachment = {
-          id: randomUUID(),
-          name: fileName,
-          status: usable
-            ? tm('ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง', backendLabel, transcript.length)
-            : tm('ส่งไฟล์นี้ให้ AI ไม่ได้'),
-          preview: usable ? report.redactedText : '',
-          usable,
-          sourceUsable,
-          audio: true,
-          ...(reason ? { reason } : {}),
-        };
-        store.session(sessionId);
-        attachments.set(view.id, {
-          view,
-          text: sourceUsable ? ocrAttachmentSource(report, 'attachment:' + view.id) : '',
-          sessionId,
-          sourceUsable,
-        });
-        // Consume the recording ticket only after transcription & attach succeed so errors remain retryable/savable.
-        meetingRecordTicketUntil = 0;
-        meetingRecordPermissionUntil = 0;
-        return view;
+            sourceUsable,
+          });
+          // Consume the recording ticket only after transcription & attach succeed so errors remain retryable/savable.
+          meetingRecordTicketUntil = 0;
+          meetingRecordPermissionUntil = 0;
+          meetingRecordSessionId = '';
+          return view;
+        } finally {
+          if (meetingTranscribeController === controller) meetingTranscribeController = undefined;
+        }
       }
       case 'keyboardSettings': {
         if (typeof input.vimMode !== 'boolean') throw new Error('INVALID_SETTINGS');
@@ -5423,6 +5474,9 @@ async function main() {
           let excelMeta: { sheets: number; rows: number } | undefined;
           let images: VisionInput[] | undefined;
           if (isAudioExtension(extension)) {
+            const info = await stat(path);
+            if (info.size < 12) throw new Error('AUDIO_FORMAT_INVALID');
+            if (info.size > MAX_AUDIO_FILE_BYTES) throw new Error('AUDIO_TOO_LARGE');
             const bytes = await readFile(path);
             validateAudioBuffer(extension, bytes);
             let transcript = '';
@@ -5434,12 +5488,16 @@ async function main() {
                 const local = await voice.transcribe(bytes);
                 transcript = local.text;
                 backendLabel = 'Whisper ในเครื่อง';
-              } catch {
-                // Fall through to configured audio transcription API when WAV encoding differs from 16kHz mono PCM.
+              } catch (whisperError) {
+                // Only fall through to cloud transcription when WAV encoding differs from 16kHz mono PCM;
+                // NEVER silently bypass local privacy blocks (PRIVACY_REVIEW_REQUIRED) or integrity errors!
+                if (!(whisperError instanceof Error) || whisperError.message !== 'VOICE_AUDIO_INVALID') throw whisperError;
               }
             }
             if (!transcript) {
-              const target = resolveAudioTranscriptionTarget(sessionConnection, policyState.policy);
+              const target = resolveAudioTranscriptionTarget(sessionConnection, policyState.policy, {
+                sessionModel: attachingSession.model,
+              });
               if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
               const apiKey = sessionConnection ? await key(sessionConnection) : undefined;
               if (target.keyRequired && !apiKey) throw new Error('API_KEY_REQUIRED');
@@ -5447,12 +5505,19 @@ async function main() {
                 approvals.rule(store.settings().workspace || data, 'audio_transcribe', `${basename(path)}:${target.hostLabel}`),
                 {
                   title: tm('อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ'),
-                  body: tm(
-                    'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน',
-                    basename(path),
-                    formatAudioBytes(bytes.length),
-                    target.hostLabel,
-                  ),
+                  body: policyState.policy.checks.privacy
+                    ? tm(
+                        'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน',
+                        basename(path),
+                        formatAudioBytes(bytes.length),
+                        target.hostLabel,
+                      )
+                    : tm(
+                        'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} และตรวจรหัสลับก่อนให้คุณทบทวน (โหมดตรวจข้อมูลส่วนบุคคลขององค์กรปิดอยู่)',
+                        basename(path),
+                        formatAudioBytes(bytes.length),
+                        target.hostLabel,
+                      ),
                   privacyClass: 'restricted',
                   allowRemember: false,
                   sessionId,
@@ -5476,7 +5541,7 @@ async function main() {
               transcript,
             });
             const scanned = harness.privacy(formatted);
-            report = { ...scanned, extractionStatus: 'text-extracted' };
+            report = { ...scanned, extractionStatus: 'text-extracted', audio: true };
             audioMeta = { backendLabel, chars: transcript.length };
           } else if (extension === 'xlsx') {
             try {
@@ -5826,6 +5891,9 @@ async function main() {
     voiceTicketUntil = 0;
     meetingRecordPermissionUntil = 0;
     meetingRecordTicketUntil = 0;
+    meetingRecordSessionId = '';
+    meetingTranscribeController?.abort();
+    meetingTranscribeController = undefined;
     unwatchFile(policyState.path);
     service.cancelAll();
     coordinator.cancelAll();
