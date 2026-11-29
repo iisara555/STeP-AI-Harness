@@ -160,6 +160,8 @@ export type LoopHost = {
   tooLarge?: (prompt: string) => boolean;
   /** A tool call answered during a provider turn (the native bridge): the model is still working. */
   progress?: () => void;
+  /** Optional override for the wrap-up prompt when the loop hits maxTurns (e.g. bounded knowledge lookups). */
+  wrapUpNotice?: string;
   /** The loop told the model to write its answer now: the step's time is nearly spent, or it only re-read. */
   finalTurn?: (reason: 'deadline' | 'reread') => void;
   /**
@@ -500,7 +502,12 @@ export class ToolLoop {
     return { ok, ...(Object.keys(result).length ? { result } : {}), ...(code ? { code } : {}), ...(hint ? { hint } : {}) };
   }
   /** One last turn without tools: the AI's progress report. If it still asks for tools, the limit error stands. */
-  private async wrapUp(next: string, provider: (prompt: string) => Promise<string>, signal: AbortSignal, notice = WRAP_UP) {
+  private async wrapUp(
+    next: string,
+    provider: (prompt: string) => Promise<string>,
+    signal: AbortSignal,
+    notice = this.host.wrapUpNotice || WRAP_UP,
+  ) {
     if (signal.aborted) throw new Error('CANCELLED');
     await this.host.check();
     const report = await provider(next + notice);

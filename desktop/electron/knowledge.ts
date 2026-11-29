@@ -1,6 +1,7 @@
 import { lstat, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { estimateTextTokens } from '../../src/modules/context-budget/index.js';
+import { inferIntentFromText } from '../../src/modules/router/context-scanner.js';
 
 export type CatalogEntry = {
   id: string;
@@ -128,6 +129,26 @@ export function expandAbbreviations(text: string) {
 export const MATCH_THRESHOLD = 0.3;
 /** A match this strong answers from the documents alone; weaker matches still allow a public web search afterwards. */
 export const STRONG_MATCH = 0.5;
+const FACTUAL_QUESTION =
+  /กี่(?:วัน|เดือน|ปี|บาท|คน|โมง|ครั้ง|ข้อ)|เท่า(?:ไหร่|ไร)|อะไร|ใคร|ที่ไหน|เมื่อ(?:ไหร่|ไร)|(?:อย่างไร|ยังไง)|ไหม|หรือไม่|\b(?:what|which|when|where|who|how (?:many|much|long|often))\b/i;
+const PERSONAL_WORKSPACE_REQUEST =
+  /(?:วันนี้|พรุ่งนี้|มะรืน|สัปดาห์นี้|สัปดาห์หน้า|อาทิตย์นี้|อาทิตย์หน้า).{0,16}(?:มีนัด|มีประชุม|งานค้าง|ต้องทำอะไร|ตารางนัด|ตารางประชุม)|ปฏิทิน|นัดหมาย|ตารางนัด|งานค้าง|รายการงาน|อีเมล|กล่องจดหมาย|จดหมายเข้า|\b(?:calendar|gmail|inbox|google\s*(?:drive|docs?|sheets?|slides?|tasks?|meet)|my\s+(?:meetings?|appointments?|tasks?|emails?))\b/i;
+const EXTENDED_REQUEST =
+  /(?:ช่วย|ขอให้|กรุณา)\s*(?:ร่าง|เขียน|จัดทำ|สร้าง|แก้|วิเคราะห์|เทียบ|เปรียบเทียบ|คำนวณ|ตรวจสอบ|เปิด|ส่ง)|(?:และ|แล้ว|พร้อม)\s*(?:ร่าง|เขียน|จัดทำ|สร้าง|แก้|ลงชื่อ|อนุมัติ|ส่ง)|ค้น(?:เว็บ|(?:ให้)?ละเอียด|ทั้งหมด|เชิงลึก|เพิ่มเติม)|ค้น(?:หา)?\s*(?:ใน|จาก)\s*(?:เว็บ|ไฟล์|โฟลเดอร์|พื้นที่ทำงาน)|จากไฟล์|ในโฟลเดอร์|เว็บไซต์|พิกัด|เส้นทาง(?:ไป|มา)|ข่าวล่าสุด|ข่าวประชาสัมพันธ์|ประกาศล่าสุด|กิจกรรม.{0,12}(?:เดือนนี้|สัปดาห์นี้|วันนี้|ช่วงนี้|ล่าสุด)|(?:เดือนนี้|สัปดาห์นี้|วันนี้|ช่วงนี้|ล่าสุด).{0,12}กิจกรรม|รับสมัคร(?:งาน|พนักงาน|ทุน|โครงการ)?|https?:\/\/|\b(?:draft|write|create|analy[sz]e|compare|research|scan|search the web|workspace|file|folder)\b/i;
+
+/** A short standalone question can be answered from registered evidence. Complex requests keep the normal tools. */
+export function isDirectKnowledgeQuestion(value: string) {
+  const text = value.trim();
+  return (
+    text.length <= 160 &&
+    !/[\r\n]/.test(text) &&
+    !/^(?:แล้ว|ถ้าอย่างนั้น|กรณีนี้|what about\b|and if\b)/i.test(text) &&
+    FACTUAL_QUESTION.test(text) &&
+    !PERSONAL_WORKSPACE_REQUEST.test(text) &&
+    !EXTENDED_REQUEST.test(text) &&
+    ['unknown', 'hr-entitlement', 'afp-operations', 'triage'].includes(inferIntentFromText(text))
+  );
+}
 const HISTORY_HEADING = /^(?:\d+\.\s*)?ประวัติการ(?:แก้ไข|เปลี่ยนแปลง)/;
 const REVISION_QUESTION = /รุ่นล่าสุด|รุ่นปัจจุบัน|ฉบับล่าสุด|ฉบับปัจจุบัน|ใช้ฉบับไหน|\brev\b|มีผลวันไหน|วันที่บังคับใช้/i;
 /** A message that starts a new subject in the same chat. */

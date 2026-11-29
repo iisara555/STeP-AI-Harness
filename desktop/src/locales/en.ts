@@ -3901,4 +3901,6 @@ export const en: Record<string, string> = {
   'ใช้ Whisper ในเครื่องเสมอ (ออฟไลน์)': 'Always use local Whisper (offline)',
   'ใช้ AI ที่เลือกเมื่อรองรับ (Antigravity / Gemini / OpenAI)': 'Use selected AI when supported (Antigravity / Gemini / OpenAI)',
   ไฟล์เสียงประชุม: 'Meeting audio files',
+  'เอกสาร STeP ที่ตรวจได้ยังยืนยันคำตอบนี้ไม่ได้ กรุณาตรวจสอบกับทีมเจ้าของเรื่องครับ':
+    'The available STeP documents could not confirm the answer. Please check with the team responsible for this topic.',
 };
