@@ -1243,7 +1243,7 @@ export function ConversationView({ v }: { v: AppView }) {
                   <button
                     className="icon composer-add"
                     data-tour="attach"
-                    aria-label={t('ตรวจและแนบเอกสารหรือไฟล์เสียง')}
+                    aria-label={t('ตรวจและแนบเอกสาร')}
                     title={t('ตรวจและแนบเอกสารหรือไฟล์เสียง')}
                     disabled={running || pastingImage || attachingFiles || (!session && connectionId === CLAUDE_CODE)}
                     onClick={() => void action(() => attachFiles())}
