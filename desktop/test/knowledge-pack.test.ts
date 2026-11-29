@@ -214,8 +214,8 @@ test('[P1-3] Flat GitHub Release assets, manifest no-op short-circuit, and daily
 
     const flatNames = await readdir(outDir);
     assert.ok(flatNames.includes('knowledge-pack-manifest.json'));
-    assert.ok(flatNames.includes('manifest__documents.yaml'));
-    assert.ok(flatNames.some(n => n.startsWith('docs__knowledge__') && n.endsWith('.md')));
+    assert.ok(flatNames.includes('2026.11.28-flat1__manifest__documents.yaml'));
+    assert.ok(flatNames.some(n => n.startsWith('2026.11.28-flat1__docs__knowledge__') && n.endsWith('.md')));
 
     const policy = defaultPolicy();
     const manager = new KnowledgePackManager(dataDir, resolve('..'), () => policy, { allowLocalHttp: true });
@@ -250,8 +250,64 @@ test('[P1-3] Flat GitHub Release assets, manifest no-op short-circuit, and daily
     assert.equal(due.checked, true);
     assert.equal(due.status.updated, false);
     assert.equal(manifestFetches, 3);
+
+    // Real-repo OrganizationKnowledge with bundledRoot fallback preserves all 8 non-docs/knowledge/* docs (e.g. Brand CI & rules)
+    const orgKnowledge = new OrganizationKnowledge(
+      () => manager.activeRoot(),
+      async () => (await manager.overlayDocumentCatalog()) || [],
+      resolve('..'),
+    );
+    const brandHits = await orgKnowledge.search('STeP Corporate Identity Digital palette #FFC709');
+    assert.ok(
+      brandHits.some(h => h.id === 'step-brand-ci-guideline' && h.text.includes('#FFC709')),
+      'bundled Brand CI doc remains searchable with active pack',
+    );
+    const dataRuleHits = await orgKnowledge.search('การจัดประเภทข้อมูล PDPA ข้อมูลส่วนบุคคล data-classification');
+    assert.ok(
+      dataRuleHits.some(h => h.path === 'rules/data-classification.md' && h.text.length > 100),
+      'bundled rules/data-classification.md remains loaded with active pack',
+    );
+
+    // Deliberate reset records reverted manifest so background refreshIfDue does not immediately re-install the reverted pack
+    const reverted = await manager.reset();
+    assert.equal(reverted.source, 'bundled');
+    const afterRevertDue = await manager.refreshIfDue(24 * 60 * 60 * 1000, {
+      manifestUrl,
+      now: Date.now() + 50 * 60 * 60 * 1000,
+    });
+    assert.equal(afterRevertDue.checked, true);
+    assert.equal(afterRevertDue.status.source, 'bundled');
+    assert.equal(afterRevertDue.status.updated, false);
   } finally {
     if (server) await new Promise<void>(resolveClose => server!.close(() => resolveClose()));
+    await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});
+
+test('[P1-3] KnowledgePackManager blocks private IPs, incomplete manifests, retired docs, and invalid policy fails closed', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'step-kpack-sec-'));
+  const bundledRoot = join(work, 'bundled');
+  const dataDir = join(work, 'user-data');
+  await createSampleRepo(bundledRoot, 'เอกสารเดิม', '# เอกสารเดิม\nเนื้อหาเดิม');
+  const policy = defaultPolicy();
+  const manager = new KnowledgePackManager(dataDir, bundledRoot, () => policy);
+
+  try {
+    // Rejects RFC1918 & cloud metadata URLs
+    await assert.rejects(() => manager.refresh({ manifestUrl: 'https://10.0.0.1/knowledge-pack-manifest.json' }), /KNOWLEDGE_PACK_INVALID/);
+    await assert.rejects(() => manager.refresh({ manifestUrl: 'https://169.254.169.254/latest/meta-data' }), /KNOWLEDGE_PACK_INVALID/);
+
+    // Proxy error uses dedicated Knowledge Pack error code instead of AI-connection copy
+    const proxyPolicy = defaultPolicy();
+    proxyPolicy.network = { proxyUrl: 'http://proxy.corp:8080' };
+    const proxyManager = new KnowledgePackManager(dataDir, bundledRoot, () => proxyPolicy);
+    await assert.rejects(() => proxyManager.refresh(), /KNOWLEDGE_PACK_PROXY_UNAVAILABLE/);
+
+    // Invalid managed policy fails closed with knowledgePackRefresh disabled
+    const broken = parsePolicy({ unknownInvalid: true, features: { knowledgePackRefresh: 'yes' as any } });
+    assert.ok(broken.problems.length > 0);
+    assert.equal(broken.policy.features.knowledgePackRefresh, false);
+  } finally {
     await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });

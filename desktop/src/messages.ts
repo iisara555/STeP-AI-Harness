@@ -96,6 +96,7 @@ export const errorText: Record<string, string> = localized({
   KNOWLEDGE_PACK_CHECKSUM_FAILED: 'รหัสตรวจสอบ (SHA-256) ของคลังความรู้ไม่ตรงกับรายการที่รับรอง จึงยกเลิกการติดตั้งอัตโนมัติ',
   KNOWLEDGE_PACK_DOWNLOAD_FAILED: 'ยังดึงคลังความรู้รุ่นใหม่ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อเครือข่ายหรือแจ้งผู้ดูแล',
   KNOWLEDGE_PACK_LIMIT: 'คลังความรู้มีขนาดใหญ่เกินกำหนดที่แอปอนุญาต',
+  KNOWLEDGE_PACK_PROXY_UNAVAILABLE: 'การอัปเดตคลังความรู้ออนไลน์ยังไม่รองรับ proxy ที่นโยบายกำหนด กรุณาแจ้งผู้ดูแล',
   PACK_APPROVAL_REQUIRED: 'Skill Pack นี้ยังไม่ได้รับรอง ให้ผู้ดูแลตรวจและเปิดใช้ก่อน',
   PACK_DISABLED: 'ชุดนี้ปิดใช้หรือไฟล์เปลี่ยนจากที่ผู้ดูแลรับรอง',
   PACK_REVIEW_FAILED: 'Skill นี้ยังไม่ผ่านการตรวจ แก้ตามรายการแล้วนำเข้าใหม่ก่อนใช้',
@@ -223,10 +224,10 @@ export const errorText: Record<string, string> = localized({
   APPROVAL_EXPIRED: 'คำขออนุมัตินี้หมดอายุ กรุณาสั่งงานใหม่',
   // Why an attached file cannot be sent (electron/attachments.ts). Shown on the chip and when sending is refused.
   ATTACH_SENSITIVE: 'พบข้อมูลความเสี่ยงสูง เช่น รหัสผ่าน token หรือข้อมูลที่ห้ามส่งออก ลบหรือปิดบังส่วนนั้นในไฟล์แล้วแนบใหม่',
-  ATTACH_UNSUPPORTED: 'ยังไม่รองรับไฟล์ชนิดนี้ ใช้ PDF, Word (DOCX), TXT, MD, CSV หรือ TSV',
+  ATTACH_UNSUPPORTED: 'ยังไม่รองรับไฟล์ชนิดนี้ ใช้ PDF, Word (DOCX), Excel (XLSX), TXT, MD, CSV, TSV หรือไฟล์เสียงประชุม',
   ATTACH_COUNT_LIMIT: 'แนบไฟล์เกินจำนวนสูงสุด (64 ไฟล์ต่อครั้ง) กรุณานำไฟล์บางส่วนออก',
   ATTACH_TOO_LARGE:
-    'ไฟล์ยาวหรือใหญ่เกินขอบเขต (เกิน 50 MB, ข้อความเกิน 180,000 ตัวอักษร, ภาพเกิน 10 MB หรือรวมเกิน 20 ภาพ/20 MB) แบ่งไฟล์แล้วแนบทีละส่วน',
+    'ไฟล์ยาวหรือใหญ่เกินขอบเขต (เกิน 50 MB, Excel เกิน 8 MB, ข้อความเกิน 180,000 ตัวอักษร, ภาพเกิน 10 MB หรือรวมเกิน 20 ภาพ/20 MB) แบ่งไฟล์แล้วแนบทีละส่วน',
   CLIPBOARD_IMAGE_SIZE: 'ภาพจากคลิปบอร์ดต้องมีขนาดไม่เกิน 10 MB',
   CLIPBOARD_IMAGE_UNSUPPORTED: 'วางภาพ PNG หรือ JPEG ได้',
   ATTACH_NO_TEXT: 'ไฟล์นี้ไม่มีตัวอักษรให้อ่าน มักเป็น PDF สแกนหรือรูปภาพ ใช้ไฟล์ต้นฉบับ (Word หรือ PDF ที่พิมพ์) แทน',

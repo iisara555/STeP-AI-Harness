@@ -28,6 +28,7 @@ export function attachmentReason(report: any, limit = MAX_ATTACHMENT_CHARS): str
     if (reason === 'no-extractable-text') return 'ATTACH_NO_TEXT';
     if (reason === 'processing-time-limit') return 'ATTACH_TIMEOUT';
     if (reason === 'scanned-needs-vision') return 'ATTACH_SCANNED_NEEDS_VISION';
+    if (reason === 'office-unsupported') return 'OFFICE_PACKAGE_UNSUPPORTED';
     return 'ATTACH_READ_FAILED';
   }
   // The scan withholds text it could not read completely, so the AI never summarizes half a document.

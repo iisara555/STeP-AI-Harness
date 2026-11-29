@@ -1,6 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, open, readFile, rename, rm, stat } from 'node:fs/promises';
+import { isIP } from 'node:net';
 import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import type { CatalogEntry } from './knowledge';
 import type { Policy } from './policy';
@@ -15,7 +16,14 @@ const MAX_TOTAL_BYTES = 12 * 1024 * 1024;
 const MAX_PACK_FILES = 150;
 const MAX_REDIRECTS = 3;
 const FETCH_TIMEOUT_MS = 30_000;
+const DOWNLOAD_CONCURRENCY = 4;
 const UNREADABLE_DOCUMENT = new Set(['not-provided', 'superseded', 'archived', 'withdrawn', 'restricted', 'unregistered']);
+const GITHUB_RELEASE_CDN_HOSTS = new Set([
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+  'github-releases.githubusercontent.com',
+]);
 
 export type KnowledgePackFile = {
   path: string;
@@ -103,6 +111,27 @@ export function readableCatalogFromYaml(text: string): CatalogEntry[] {
     .filter(ref => ref.path && ref.title && !UNREADABLE_DOCUMENT.has(ref.status || ''));
 }
 
+function isPrivateOrBlockedHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return true;
+  if (host.startsWith('::ffff:')) return true;
+  const ipKind = isIP(host);
+  if (ipKind === 4) {
+    const parts = host.split('.').map(Number);
+    if (parts.length !== 4 || parts.some(p => !Number.isInteger(p) || p < 0 || p > 255)) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+  } else if (ipKind === 6) {
+    if (host === '::' || host === '::1' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80')) return true;
+  }
+  return false;
+}
+
 function assertSafeUrl(raw: string, allowLocalHttp: boolean): URL {
   let url: URL;
   try {
@@ -111,13 +140,49 @@ function assertSafeUrl(raw: string, allowLocalHttp: boolean): URL {
     throw new Error('KNOWLEDGE_PACK_INVALID');
   }
   if (url.username || url.password || url.hash) throw new Error('KNOWLEDGE_PACK_INVALID');
-  const isLocal = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
-  if (url.protocol === 'https:') {
-    if (isLocal && !allowLocalHttp) throw new Error('KNOWLEDGE_PACK_INVALID');
+  const isLocal = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname.toLowerCase());
+  if (allowLocalHttp && isLocal && (url.protocol === 'http:' || url.protocol === 'https:')) {
     return url;
   }
-  if (allowLocalHttp && url.protocol === 'http:' && isLocal) return url;
-  throw new Error('KNOWLEDGE_PACK_INVALID');
+  if (url.protocol !== 'https:') throw new Error('KNOWLEDGE_PACK_INVALID');
+  if (url.port && url.port !== '443') throw new Error('KNOWLEDGE_PACK_INVALID');
+  if (isPrivateOrBlockedHost(url.hostname)) throw new Error('KNOWLEDGE_PACK_INVALID');
+  return url;
+}
+
+function isAllowedRedirectTarget(originUrl: URL, nextUrl: URL, allowLocalHttp: boolean): boolean {
+  if (nextUrl.origin === originUrl.origin) return true;
+  if (!allowLocalHttp && originUrl.hostname.toLowerCase() === 'github.com' && nextUrl.protocol === 'https:') {
+    return GITHUB_RELEASE_CDN_HOSTS.has(nextUrl.hostname.toLowerCase());
+  }
+  return false;
+}
+
+function noSymlinkAlongPath(baseDir: string, targetPath: string): boolean {
+  const rel = relative(baseDir, targetPath);
+  if (isAbsolute(rel) || rel.startsWith('..')) return false;
+  let cursor = baseDir;
+  if (existsSync(cursor) && lstatSync(cursor).isSymbolicLink()) return false;
+  for (const segment of rel.split(/[\\/]/).filter(Boolean)) {
+    cursor = join(cursor, segment);
+    if (!existsSync(cursor)) return false;
+    if (lstatSync(cursor).isSymbolicLink()) return false;
+  }
+  return true;
+}
+
+async function retryFs<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(error?.code) || i === attempts - 1) throw error;
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 100 * (i + 1)));
+    }
+  }
+  throw lastError;
 }
 
 function validateSafeDocPath(path: string, expectDocumentsYaml: boolean) {
@@ -153,7 +218,7 @@ export function validateKnowledgePackManifest(raw: unknown): KnowledgePackManife
   if (obj.schemaVersion !== 1) throw new Error('KNOWLEDGE_PACK_INVALID');
   const packVersion = typeof obj.packVersion === 'string' ? obj.packVersion.trim() : '';
   const publishedAt = typeof obj.publishedAt === 'string' ? obj.publishedAt.trim() : '';
-  if (!/^[a-zA-Z0-9._-]{1,64}$/.test(packVersion) || !/^\d{4}-\d{2}-\d{2}/.test(publishedAt) || publishedAt.length > 40)
+  if (!/^[a-zA-Z0-9._-]{1,64}$/.test(packVersion) || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/.test(publishedAt))
     throw new Error('KNOWLEDGE_PACK_INVALID');
   const baseUrl = obj.baseUrl === undefined ? undefined : typeof obj.baseUrl === 'string' ? obj.baseUrl.trim() : '';
   if (obj.baseUrl !== undefined && !baseUrl) throw new Error('KNOWLEDGE_PACK_INVALID');
@@ -186,8 +251,10 @@ async function fetchBoundedBytes(
   signal: AbortSignal,
   fetcher: typeof fetch,
 ): Promise<Buffer> {
-  let current = assertSafeUrl(targetUrl, allowLocalHttp);
+  const initial = assertSafeUrl(targetUrl, allowLocalHttp);
+  let current = initial;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (signal.aborted) throw new Error('CANCELLED');
     let response: Response;
     try {
       response = await fetcher(current, {
@@ -201,7 +268,9 @@ async function fetchBoundedBytes(
       const location = response.headers.get('location');
       await response.body?.cancel().catch(() => {});
       if (!location || hop === MAX_REDIRECTS) throw new Error('KNOWLEDGE_PACK_DOWNLOAD_FAILED');
-      current = assertSafeUrl(new URL(location, current).toString(), allowLocalHttp);
+      const next = assertSafeUrl(new URL(location, current).toString(), allowLocalHttp);
+      if (!isAllowedRedirectTarget(initial, next, allowLocalHttp)) throw new Error('KNOWLEDGE_PACK_INVALID');
+      current = next;
       continue;
     }
     if (!response.ok || !response.body) {
@@ -213,7 +282,12 @@ async function fetchBoundedBytes(
     let size = 0;
     try {
       while (true) {
-        const part = await reader.read();
+        let part: ReadableStreamReadResult<Uint8Array>;
+        try {
+          part = await reader.read();
+        } catch {
+          throw new Error(signal.aborted ? 'CANCELLED' : 'KNOWLEDGE_PACK_DOWNLOAD_FAILED');
+        }
         if (part.done) break;
         size += part.value.length;
         if (size > limit) throw new Error('KNOWLEDGE_PACK_LIMIT');
@@ -280,29 +354,46 @@ export class KnowledgePackManager {
     return join(this.dir, 'state.json');
   }
 
-  private readLastCheckedAt(): string | undefined {
+  private readState(): { lastCheckedAt?: string; revertedManifestSha256?: string } {
     try {
       const file = this.statePath();
-      if (!existsSync(file) || lstatSync(file).isSymbolicLink()) return undefined;
+      if (!noSymlinkAlongPath(this.dir, file)) return {};
       const parsed = JSON.parse(readFileSync(file, 'utf8'));
-      return typeof parsed?.lastCheckedAt === 'string' ? parsed.lastCheckedAt : undefined;
+      return {
+        ...(typeof parsed?.lastCheckedAt === 'string' ? { lastCheckedAt: parsed.lastCheckedAt } : {}),
+        ...(typeof parsed?.revertedManifestSha256 === 'string' ? { revertedManifestSha256: parsed.revertedManifestSha256 } : {}),
+      };
     } catch {
-      return undefined;
+      return {};
     }
   }
 
-  private async writeLastCheckedAt(iso: string) {
+  private async writeState(patch: { lastCheckedAt?: string; revertedManifestSha256?: string | null }) {
+    let tmp = '';
     try {
       await mkdir(this.dir, { recursive: true, mode: 0o700 });
-      const tmp = join(this.dir, `state-${Date.now()}.json`);
+      const prev = this.readState();
+      const next: Record<string, string> = {};
+      const lastCheckedAt = patch.lastCheckedAt !== undefined ? patch.lastCheckedAt : prev.lastCheckedAt;
+      if (lastCheckedAt) next.lastCheckedAt = lastCheckedAt;
+      const reverted =
+        patch.revertedManifestSha256 === null
+          ? undefined
+          : patch.revertedManifestSha256 !== undefined
+            ? patch.revertedManifestSha256
+            : prev.revertedManifestSha256;
+      if (reverted) next.revertedManifestSha256 = reverted;
+      tmp = join(this.dir, `state-${randomUUID()}.json`);
       const handle = await open(tmp, 'wx', 0o600);
       try {
-        await handle.writeFile(JSON.stringify({ lastCheckedAt: iso }), 'utf8');
+        await handle.writeFile(JSON.stringify(next), 'utf8');
       } finally {
         await handle.close();
       }
-      await rename(tmp, this.statePath());
+      await retryFs(() => rename(tmp, this.statePath()));
+      tmp = '';
     } catch {
+      if (tmp) await rm(tmp, { force: true }).catch(() => {});
       // Non-fatal: failing to record check timestamp never breaks knowledge serving.
     }
   }
@@ -311,13 +402,26 @@ export class KnowledgePackManager {
     try {
       const metaFile = this.metaPath();
       const yamlFile = join(this.currentDir(), 'manifest', 'documents.yaml');
-      if (!existsSync(metaFile) || !existsSync(yamlFile)) return undefined;
-      if (lstatSync(metaFile).isSymbolicLink() || lstatSync(yamlFile).isSymbolicLink()) return undefined;
+      if (!noSymlinkAlongPath(this.dir, metaFile) || !noSymlinkAlongPath(this.dir, yamlFile)) return undefined;
       const meta = JSON.parse(readFileSync(metaFile, 'utf8'));
       if (typeof meta?.packVersion !== 'string' || !meta.packVersion) return undefined;
       return meta as KnowledgePackMeta;
     } catch {
       return undefined;
+    }
+  }
+
+  private isInstalledPackIntact(): boolean {
+    try {
+      const current = this.currentDir();
+      const yamlFile = join(current, 'manifest', 'documents.yaml');
+      if (!noSymlinkAlongPath(this.dir, yamlFile)) return false;
+      const catalog = readableCatalogFromYaml(readFileSync(yamlFile, 'utf8'));
+      const knowledgePaths = [...new Set(catalog.map(e => e.path).filter(p => p.startsWith('docs/knowledge/')))];
+      if (!knowledgePaths.length) return false;
+      return knowledgePaths.every(rel => noSymlinkAlongPath(current, join(current, rel)));
+    } catch {
+      return false;
     }
   }
 
@@ -328,7 +432,7 @@ export class KnowledgePackManager {
   status(extra?: { updated?: boolean }): KnowledgePackStatus {
     const enabled = this.policy().features.knowledgePackRefresh !== false;
     const meta = enabled ? this.readActiveMeta() : undefined;
-    const lastCheckedAt = this.readLastCheckedAt();
+    const lastCheckedAt = this.readState().lastCheckedAt;
     return {
       enabled,
       source: meta ? 'pack' : 'bundled',
@@ -357,7 +461,9 @@ export class KnowledgePackManager {
     const root = this.activeRoot();
     if (root === this.bundledRoot) return undefined;
     try {
-      const yaml = await readFile(join(root, 'manifest', 'documents.yaml'), 'utf8');
+      const yamlFile = join(root, 'manifest', 'documents.yaml');
+      if (!noSymlinkAlongPath(this.dir, yamlFile)) return undefined;
+      const yaml = await readFile(yamlFile, 'utf8');
       const entries = readableCatalogFromYaml(yaml);
       return entries.length ? entries : undefined;
     } catch {
@@ -365,21 +471,20 @@ export class KnowledgePackManager {
     }
   }
 
-  /** Returns overlay metadata for requested document IDs, falling back to bundled loader for non-overlay entries. */
+  /** Returns overlay metadata for requested document IDs when a pack is active; retired IDs absent from the pack are unregistered. */
   async overlayDocumentMetadata(ids: string[], bundledLoader: (ids: string[]) => Promise<any[]>): Promise<any[]> {
     const root = this.activeRoot();
     if (root === this.bundledRoot || !ids.length) return bundledLoader(ids);
     try {
-      const yaml = await readFile(join(root, 'manifest', 'documents.yaml'), 'utf8');
+      const yamlFile = join(root, 'manifest', 'documents.yaml');
+      if (!noSymlinkAlongPath(this.dir, yamlFile)) return bundledLoader(ids);
+      const yaml = await readFile(yamlFile, 'utf8');
       const parsed = parseDocumentsYaml(yaml);
       const byId = new Map(parsed.map(item => [item.id, item]));
-      const missingIds = ids.filter(id => !byId.has(id));
-      const fallback = missingIds.length ? await bundledLoader(missingIds) : [];
-      const fallbackById = new Map(fallback.map((item: any) => [item.id, item]));
       return ids.map(id => {
         const hit = byId.get(id);
         if (hit) return hit.sensitivity === 'restricted' ? { ...hit, path: '', status: 'restricted' } : hit;
-        return fallbackById.get(id) || { id, title: '', path: '', status: 'unregistered', authority: 'unverified', verification: '' };
+        return { id, title: '', path: '', status: 'unregistered', authority: 'unverified', verification: '' };
       });
     } catch {
       return bundledLoader(ids);
@@ -387,10 +492,12 @@ export class KnowledgePackManager {
   }
 
   /** Download, SHA-256 verify, and atomically install a refreshed Knowledge Pack from the configured manifest URL. */
-  async refresh(options: { signal?: AbortSignal; fetcher?: typeof fetch; manifestUrl?: string } = {}): Promise<KnowledgePackStatus> {
+  async refresh(
+    options: { signal?: AbortSignal; fetcher?: typeof fetch; manifestUrl?: string; background?: boolean } = {},
+  ): Promise<KnowledgePackStatus> {
     const pol = this.policy();
     if (pol.features.knowledgePackRefresh === false) throw new Error('KNOWLEDGE_PACK_DISABLED');
-    if (pol.network?.proxyUrl && !this.options.allowLocalHttp) throw new Error('PROVIDER_PROXY_UNAVAILABLE');
+    if (pol.network?.proxyUrl && !this.options.allowLocalHttp) throw new Error('KNOWLEDGE_PACK_PROXY_UNAVAILABLE');
     if (this.active) throw new Error('COMPONENT_BUSY');
     this.active = true;
     const allowLocal = Boolean(this.options.allowLocalHttp);
@@ -399,13 +506,24 @@ export class KnowledgePackManager {
     const targetManifestUrl = options.manifestUrl || this.manifestUrl();
     let stage = '';
     try {
+      const manifestOrigin = assertSafeUrl(targetManifestUrl, allowLocal).origin;
       const manifestBytes = await fetchBoundedBytes(targetManifestUrl, MAX_MANIFEST_BYTES, allowLocal, signal, fetcher);
       const manifestDigest = sha256Hex(manifestBytes);
       if (pol.knowledgePack?.sha256 && manifestDigest !== pol.knowledgePack.sha256) throw new Error('KNOWLEDGE_PACK_CHECKSUM_FAILED');
 
       const existing = this.readActiveMeta();
-      if (existing && existing.manifestSha256 === manifestDigest && existing.manifestUrl === targetManifestUrl) {
-        await this.writeLastCheckedAt(new Date().toISOString());
+      if (
+        existing &&
+        existing.manifestSha256 === manifestDigest &&
+        existing.manifestUrl === targetManifestUrl &&
+        this.isInstalledPackIntact()
+      ) {
+        await this.writeState({ lastCheckedAt: new Date().toISOString() });
+        return this.status({ updated: false });
+      }
+      // Respect an employee's deliberate Revert during quiet background checks until a newer manifest is published.
+      if (options.background && !existing && this.readState().revertedManifestSha256 === manifestDigest) {
+        await this.writeState({ lastCheckedAt: new Date().toISOString() });
         return this.status({ updated: false });
       }
 
@@ -419,13 +537,16 @@ export class KnowledgePackManager {
       const base = manifest.baseUrl
         ? assertSafeUrl(manifest.baseUrl.endsWith('/') ? manifest.baseUrl : manifest.baseUrl + '/', allowLocal)
         : new URL('./', assertSafeUrl(targetManifestUrl, allowLocal));
+      if (base.origin !== manifestOrigin) throw new Error('KNOWLEDGE_PACK_INVALID');
 
       await mkdir(this.dir, { recursive: true, mode: 0o700 });
       stage = await mkdtemp(join(this.dir, 'stage-'));
 
       const downloadAndStage = async (spec: KnowledgePackFile) => {
-        const fileUrl = spec.url ? assertSafeUrl(spec.url, allowLocal).toString() : new URL(spec.path, base).toString();
-        const bytes = await fetchBoundedBytes(fileUrl, MAX_FILE_BYTES, allowLocal, signal, fetcher);
+        if (signal.aborted) throw new Error('CANCELLED');
+        const resolvedUrl = spec.url ? assertSafeUrl(spec.url, allowLocal) : new URL(spec.path, base);
+        if (resolvedUrl.origin !== manifestOrigin) throw new Error('KNOWLEDGE_PACK_INVALID');
+        const bytes = await fetchBoundedBytes(resolvedUrl.toString(), MAX_FILE_BYTES, allowLocal, signal, fetcher);
         if (bytes.length !== spec.bytes || sha256Hex(bytes) !== spec.sha256) throw new Error('KNOWLEDGE_PACK_CHECKSUM_FAILED');
         const dest = resolve(stage, spec.path);
         const rel = relative(stage, dest);
@@ -444,10 +565,23 @@ export class KnowledgePackManager {
       const readableDocs = readableCatalogFromYaml(yamlBytes.toString('utf8'));
       if (!readableDocs.length) throw new Error('KNOWLEDGE_PACK_INVALID');
 
-      for (const fileSpec of manifest.files) {
-        signal.throwIfAborted();
-        await downloadAndStage(fileSpec);
+      // Cross-check completeness: every readable docs/knowledge/*.md registered in documents.yaml must exist in manifest.files.
+      const manifestPaths = new Set(manifest.files.map(f => f.path));
+      for (const doc of readableDocs) {
+        if (doc.path.startsWith('docs/knowledge/') && !manifestPaths.has(doc.path)) {
+          throw new Error('KNOWLEDGE_PACK_INVALID');
+        }
       }
+
+      // Download pack files with bounded concurrency so 30+ docs finish in a few seconds without hammering the host.
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(DOWNLOAD_CONCURRENCY, manifest.files.length) }, async () => {
+        while (cursor < manifest.files.length) {
+          const index = cursor++;
+          await downloadAndStage(manifest.files[index]);
+        }
+      });
+      await Promise.all(workers);
 
       const meta: KnowledgePackMeta = {
         packVersion: manifest.packVersion,
@@ -455,7 +589,7 @@ export class KnowledgePackManager {
         installedAt: new Date().toISOString(),
         manifestUrl: targetManifestUrl,
         manifestSha256: manifestDigest,
-        documentCount: readableDocs.length,
+        documentCount: manifest.files.length,
       };
       const metaHandle = await open(join(stage, 'pack-meta.json'), 'wx', 0o600);
       try {
@@ -464,25 +598,25 @@ export class KnowledgePackManager {
         await metaHandle.close();
       }
 
-      // Atomic swap with safe backup rollback if rename fails on Windows.
+      // Atomic swap with Windows EPERM/EBUSY retries and safe backup rollback.
       const current = this.currentDir();
-      const backup = join(this.dir, `prev-${Date.now()}`);
+      const backup = join(this.dir, `prev-${randomUUID()}`);
       const hadCurrent = await stat(current)
         .then(() => true)
         .catch(() => false);
-      if (hadCurrent) await rename(current, backup);
+      if (hadCurrent) await retryFs(() => rename(current, backup));
       try {
-        await rename(stage, current);
+        await retryFs(() => rename(stage, current));
         stage = '';
       } catch (swapError) {
-        if (hadCurrent) await rename(backup, current).catch(() => {});
+        if (hadCurrent) await retryFs(() => rename(backup, current)).catch(() => {});
         throw swapError;
       }
-      if (hadCurrent) await rm(backup, { recursive: true, force: true }).catch(() => {});
-      await this.writeLastCheckedAt(new Date().toISOString());
+      if (hadCurrent) await rm(backup, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
+      await this.writeState({ lastCheckedAt: new Date().toISOString(), revertedManifestSha256: null });
       return this.status({ updated: true });
     } finally {
-      if (stage) await rm(stage, { recursive: true, force: true }).catch(() => {});
+      if (stage) await rm(stage, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
       this.active = false;
     }
   }
@@ -502,14 +636,21 @@ export class KnowledgePackManager {
     if (Number.isFinite(lastMs) && now - lastMs < intervalMs) {
       return { checked: false, status: current };
     }
-    const next = await this.refresh(options);
+    const next = await this.refresh({ ...options, background: true });
     return { checked: true, status: next };
   }
 
   /** Remove any downloaded Knowledge Pack overlay and revert immediately to bundled app knowledge. */
   async reset(): Promise<KnowledgePackStatus> {
     if (this.active) throw new Error('COMPONENT_BUSY');
-    await rm(this.currentDir(), { recursive: true, force: true });
-    return this.status();
+    this.active = true;
+    try {
+      const prevMeta = this.readActiveMeta();
+      await rm(this.currentDir(), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      await this.writeState({ revertedManifestSha256: prevMeta?.manifestSha256 || null });
+      return this.status();
+    } finally {
+      this.active = false;
+    }
   }
 }

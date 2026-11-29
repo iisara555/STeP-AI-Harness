@@ -2,8 +2,13 @@ import { DOMParser } from '@xmldom/xmldom';
 import { fetchPublic, publicUrl } from './web-fetch';
 
 const THAI_SCRIPT = /[\u0E00-\u0E7F]/;
-const THAI_FILLER =
-  /(?:ขอทราบ|ขอข้อมูล|ช่วยหา|ช่วยค้นหา|ช่วยดู|ให้หน่อย|ได้ไหม|ได้มั้ย|คืออะไร|อยู่ที่ไหน|ที่ไหน|อย่างไร|ยังไง|มีอะไรบ้าง|มายัง|หน่อย|ครับ|ค่ะ|คะ|ช่วย|ขอ|บ้าง)/g;
+// Only remove clear Thai request prefixes and trailing/isolated politeness fillers — never strip substrings inside real
+// words like ของ, ขอนแก่น, ขอบเขต, ช่วยเหลือ, คะแนน, or ผู้ช่วย.
+const THAI_PREFIX_FILLER = /^(?:ช่วยหา|ช่วยค้นหา|ช่วยดู|ช่วยเช็ก|ช่วยเช็ค|ขอทราบ|ขอข้อมูล|ขอ)(?!ง|นแก่น|บเขต|งขวัญ|งฝาก|งใช้|งดี|บคุณ)\s*/;
+const THAI_PHRASE_FILLER = /(?:ให้หน่อย|ได้ไหม|ได้มั้ย|คืออะไร|อยู่ที่ไหน|อย่างไร|ยังไง|มีอะไรบ้าง|มายัง)/g;
+const THAI_POLITE_TAIL = /(?:\s*(?:หน่อย|ครับ|ค่ะ|คะ|บ้าง|นะ))+$/g;
+const THAI_POLITE_ISOLATED = /(?:^|\s)(?:หน่อย|ครับ|ค่ะ|คะ|บ้าง|นะ)(?=\s|$)/g;
+const MAX_PUBLIC_URL_CHARS = 2000;
 
 export function searchUrl(query: string) {
   if (!query.trim() || query.length > 1000 || /[\u0000-\u001f]/.test(query)) throw new Error('WEB_SEARCH_QUERY_LIMIT');
@@ -16,12 +21,21 @@ export function searchUrl(query: string) {
     url.searchParams.set('cc', 'TH');
     url.searchParams.set('setlang', 'th');
   }
+  if (url.href.length > MAX_PUBLIC_URL_CHARS) throw new Error('WEB_SEARCH_QUERY_LIMIT');
   return publicUrl(url.href).href;
 }
 
-/** Removes Thai politeness and question filler words so relevance scoring focuses on the topic itself. */
+/** Removes Thai politeness and question filler phrases without corrupting real Thai words. */
 export function compactSearchQuery(query: string): string {
-  const cleaned = query.normalize('NFC').replace(THAI_FILLER, ' ').replace(/\s+/g, ' ').trim();
+  const cleaned = query
+    .normalize('NFC')
+    .trim()
+    .replace(THAI_PREFIX_FILLER, '')
+    .replace(THAI_PHRASE_FILLER, ' ')
+    .replace(THAI_POLITE_TAIL, '')
+    .replace(THAI_POLITE_ISOLATED, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   return cleaned.length >= 2 ? cleaned : query.trim();
 }
 
@@ -95,11 +109,21 @@ export function parseSearchFeed(xml: string) {
   return results;
 }
 
+const allowBingRegionalRedirect = {
+  onRedirect: async (nextUrl: string) => {
+    const target = new URL(nextUrl);
+    if (target.protocol !== 'https:' || !(target.hostname === 'bing.com' || target.hostname.endsWith('.bing.com'))) {
+      throw new Error('WEB_REDIRECT_REQUIRES_CONSENT');
+    }
+  },
+};
+
 export async function searchPublicWeb(
   query: string,
   signal: AbortSignal,
   proxyUrl?: string,
-  fetchFeed = (url: string, signal: AbortSignal, proxy?: string) => fetchPublic(url, signal, proxy, undefined, 'rss'),
+  fetchFeed = (url: string, signal: AbortSignal, proxy?: string) =>
+    fetchPublic(url, signal, proxy, undefined, 'rss', allowBingRegionalRedirect),
 ) {
   if (signal.aborted) throw new Error('CANCELLED');
   const response = await fetchFeed(searchUrl(query), signal, proxyUrl);
