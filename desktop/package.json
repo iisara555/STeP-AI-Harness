@@ -172,6 +172,9 @@
       "gatekeeperAssess": false,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "STeP Desktop ใช้งานไมโครโฟนเพื่อบันทึกเสียงการประชุมและถอดข้อความตามคำสั่งของคุณเท่านั้น"
+      },
       "target": [
         "dmg",
         "zip"

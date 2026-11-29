@@ -12,11 +12,15 @@ export type ColumnNumericStat = {
 
 export type ExtractedWorksheet = {
   name: string;
+  titleBanner?: string;
   rowCount: number;
   columnCount: number;
   previewRows: string[][];
   truncatedRows: boolean;
   truncatedCols: boolean;
+  statsTruncatedRows?: boolean;
+  statsTruncatedCols?: boolean;
+  skippedSummaryRows?: number;
   formulaCount: number;
   numericStats: ColumnNumericStat[];
 };
@@ -29,23 +33,37 @@ const cleanCell = (value: string) =>
     .replace(/\|/g, '\\|')
     .trim()
     .slice(0, 160);
+const IDENTIFIER_COL_RE =
+  /เลขบัตร|บัตรประชาชน|citizen|national\s*id|เลขบัญชี|account\s*(?:no|num|number)|เบอร์โทร|โทรศัพท์|phone|mobile|รหัสพนักงาน|employee\s*id|รหัสประจำตัว|tax\s*id|เลขผู้เสียภาษี|เลขประจำตัว/i;
+const SUMMARY_ROW_RE = /^(?:รวม|รวมทั้งหมด|รวมทั้งสิ้น|ยอดรวม|ผลรวม|สุทธิ|total|grand\s*total|subtotal|sum)(?:\s|:|$)/i;
+const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
+const toArabicDigits = (s: string) => s.replace(/[๐-๙]/g, d => String(THAI_DIGITS.indexOf(d)));
+const isIdentifierInteger = (n: number) => Number.isInteger(n) && Math.abs(n) >= 1_000_000_000 && Math.abs(n) <= 9_999_999_999_999_999;
 
-/** Parses a spreadsheet scalar as a summable numeric quantity, ignoring identifier-like leading-zero codes and tax IDs. */
+/** Parses a spreadsheet scalar as a summable numeric quantity, ignoring identifier-like codes, phones, tax IDs, and 10–16 digit IDs. */
 export function parseSummableNumber(raw: unknown): number | null {
-  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === 'number') return Number.isFinite(raw) && !isIdentifierInteger(raw) ? raw : null;
   if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 24) return null;
-  // Skip phone numbers, tax IDs, bank accounts, postal codes, and padded identifiers (e.g. "0812345678", "0012").
+  const trimmed = toArabicDigits(raw.trim());
+  if (!trimmed || trimmed.length > 32) return null;
+  // Skip phone numbers, tax IDs, national IDs, bank accounts, postal codes, and padded identifiers.
   if (/^0\d{2,}$/.test(trimmed)) return null;
-  if (/^\d{10,13}$/.test(trimmed)) return null;
-  const normalized = trimmed
-    .replace(/^[฿$€£]\s*/, '')
-    .replace(/\s*%$/, '')
-    .replace(/,/g, '');
+  if (/^\d{10,16}$/.test(trimmed)) return null;
+  let working = trimmed;
+  let negative = false;
+  if (working.startsWith('(') && working.endsWith(')')) {
+    negative = true;
+    working = working.slice(1, -1).trim();
+  }
+  const normalized = working
+    .replace(/^(?:THB|USD|EUR|GBP|[฿$€£])\s*/i, '')
+    .replace(/\s*(?:บาท|THB|USD|EUR|GBP|[฿$€£%])$/i, '')
+    .replace(/,/g, '')
+    .trim();
   if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) return null;
-  const num = Number(normalized);
-  return Number.isFinite(num) ? num : null;
+  if (/^0\d{2,}$/.test(normalized) || /^\d{10,16}$/.test(normalized)) return null;
+  const num = Number(normalized) * (negative && !normalized.startsWith('-') ? -1 : 1);
+  return Number.isFinite(num) && !isIdentifierInteger(num) ? num : null;
 }
 
 /** Computes exact host-verified numeric statistics per column from a 2D table whose first row holds column headings. */
@@ -57,12 +75,15 @@ export function computeColumnStats(rows: unknown[][], maxRows = 5000): ColumnNum
   const dataRowEnd = Math.min(rows.length, maxRows + 1);
 
   for (let c = 0; c < colCount; c++) {
+    if (IDENTIFIER_COL_RE.test(header[c])) continue;
     let count = 0;
     let nonEmpty = 0;
     let sum = 0;
     let min = Infinity;
     let max = -Infinity;
     for (let r = 1; r < dataRowEnd; r++) {
+      const firstCell = String(rows[r]?.find(v => String(v ?? '').trim()) ?? '').trim();
+      if (SUMMARY_ROW_RE.test(firstCell)) continue;
       const cell = rows[r]?.[c];
       if (cell === null || cell === undefined || String(cell).trim() === '') continue;
       nonEmpty++;
@@ -88,21 +109,28 @@ export function computeColumnStats(rows: unknown[][], maxRows = 5000): ColumnNum
   return stats;
 }
 
-function renderStatsTable(stats: ColumnNumericStat[]): string {
+function renderStatsTable(stats: ColumnNumericStat[], notes: string[] = []): string {
   if (!stats.length) return '';
   const lines = [
     '### สรุปสถิติตัวเลขที่ระบบคำนวณจากข้อมูลจริง',
     '| คอลัมน์ | จำนวนค่า | ผลรวม | ค่าเฉลี่ย | ต่ำสุด | สูงสุด |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
     ...stats.map(s => `| ${cleanCell(s.column)} | ${fmt(s.count)} | ${fmt(s.sum)} | ${fmt(s.avg)} | ${fmt(s.min)} | ${fmt(s.max)} |`),
+    ...notes.map(note => `_(${note})_`),
   ];
   return lines.join('\n');
 }
 
 /** Formats extracted Excel worksheets into a bounded Markdown summary + preview tables ready for privacy scanning. */
-export function formatWorkbookForAttachment(sheets: ExtractedWorksheet[], maxChars = 150_000): { text: string; totalRows: number } {
+export function formatWorkbookForAttachment(
+  sheets: ExtractedWorksheet[],
+  maxChars = 150_000,
+  totalSheetCount?: number,
+): { text: string; totalRows: number } {
   const totalRows = sheets.reduce((acc, s) => acc + s.rowCount, 0);
-  const parts: string[] = [`# ข้อมูลจากไฟล์ Excel (${sheets.length} ชีต · รวม ${fmt(totalRows)} แถว)`];
+  const sheetLabel =
+    totalSheetCount && totalSheetCount > sheets.length ? `แสดง ${sheets.length} จาก ${fmt(totalSheetCount)} ชีต` : `${sheets.length} ชีต`;
+  const parts: string[] = [`# ข้อมูลจากไฟล์ Excel (${sheetLabel} · รวม ${fmt(totalRows)} แถว)`];
   let chars = parts[0].length;
 
   for (const sheet of sheets) {
@@ -110,12 +138,17 @@ export function formatWorkbookForAttachment(sheets: ExtractedWorksheet[], maxCha
       '',
       `## ชีต: ${cleanCell(sheet.name)} (${fmt(sheet.rowCount)} แถว × ${fmt(sheet.columnCount)} คอลัมน์${sheet.formulaCount ? ` · สูตร ${fmt(sheet.formulaCount)} เซลล์` : ''})`,
     ];
-    const statsBlock = renderStatsTable(sheet.numericStats);
+    if (sheet.titleBanner) headerLines.push(`หัวเรื่องชีต: ${cleanCell(sheet.titleBanner)}`);
+    const statNotes: string[] = [];
+    if (sheet.statsTruncatedRows) statNotes.push(`สถิติคำนวณจาก 5,000 แถวแรกจากทั้งหมด ${fmt(sheet.rowCount)} แถว`);
+    if (sheet.statsTruncatedCols) statNotes.push(`สถิติคำนวณจาก 30 คอลัมน์แรกจากทั้งหมด ${fmt(sheet.columnCount)} คอลัมน์`);
+    if (sheet.skippedSummaryRows) statNotes.push(`ข้ามแถวสรุป/สูตรรวม ${fmt(sheet.skippedSummaryRows)} แถวเพื่อไม่ให้นับยอดซ้ำ`);
+    const statsBlock = renderStatsTable(sheet.numericStats, statNotes);
     if (statsBlock) headerLines.push('', statsBlock);
 
     const preview = sheet.previewRows;
     if (preview.length) {
-      const cols = Math.max(1, Math.min(24, ...preview.map(r => Math.max(1, r.length)), preview[0].length));
+      const cols = Math.min(24, Math.max(1, ...preview.map(r => r.length)));
       const headRow = Array.from({ length: cols }, (_, i) => cleanCell(preview[0][i] || `คอลัมน์ ${i + 1}`));
       headerLines.push(
         '',
@@ -170,7 +203,8 @@ export function parseDelimitedRows(text: string, delimiter: ',' | '\t', maxRows 
       }
       continue;
     }
-    if (ch === '"' && !cell) {
+    if (ch === '"' && !cell.trim()) {
+      cell = '';
       inQuotes = true;
     } else if (ch === delimiter) {
       row.push(cell.trim());
@@ -197,9 +231,12 @@ export function parseDelimitedRows(text: string, delimiter: ',' | '\t', maxRows 
 export function enrichDelimitedAttachmentText(text: string, extension: string, maxChars = 175_000): string {
   const delimiter: ',' | '\t' | null = extension === 'csv' ? ',' : extension === 'tsv' ? '\t' : null;
   if (!delimiter || !text.trim()) return text;
-  const rows = parseDelimitedRows(text, delimiter);
-  const stats = computeColumnStats(rows);
+  const rows = parseDelimitedRows(text, delimiter, 5002);
+  const truncated = rows.length > 5001;
+  const capped = truncated ? rows.slice(0, 5001) : rows;
+  const stats = computeColumnStats(capped);
   if (!stats.length) return text;
-  const summary = `\n\n${renderStatsTable(stats)}\n_(จำนวนข้อมูลทั้งหมด ${fmt(rows.length - 1)} แถว)_`;
+  const rowNote = truncated ? `คำนวณจาก 5,000 แถวแรก (ไฟล์นี้มีมากกว่า 5,000 แถว)` : `จำนวนข้อมูลทั้งหมด ${fmt(capped.length - 1)} แถว`;
+  const summary = `\n\n${renderStatsTable(stats)}\n_(${rowNote})_`;
   return text.length + summary.length <= maxChars ? text + summary : text;
 }

@@ -222,7 +222,12 @@ export function SidePanel({ v }: { v: AppView }) {
             <nav className="workbench-tabs" aria-label={t('เครื่องมือข้างร่าง')}>
               <div className="workbench-tab-list">
                 {(['output', 'files', 'changes', 'coding', 'browser', 'tasks', 'terminal'] as ToolTab[])
-                  .filter(tab => advancedTools || toolTab === tab || ['output', 'files', 'changes', 'coding'].includes(tab))
+                  .filter(tab => {
+                    const showCodingTab =
+                      Boolean(snapshot.features?.developmentMode && snapshot.settings.developmentMode) || Boolean(snapshot.codingWorkspace);
+                    if (tab === 'coding' && !showCodingTab && !advancedTools && toolTab !== 'coding') return false;
+                    return advancedTools || toolTab === tab || ['output', 'files', 'changes', 'coding'].includes(tab);
+                  })
                   .map(tab => (
                     <button
                       key={tab}

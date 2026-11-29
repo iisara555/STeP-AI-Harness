@@ -428,6 +428,7 @@ export class WorkService {
     this.knowledgeIndex ??= new OrganizationKnowledge(
       () => this.harness.knowledgeRoot?.() || this.harness.root,
       this.harness.documentCatalog,
+      this.harness.root,
     );
     return this.knowledgeIndex;
   }
@@ -652,10 +653,19 @@ export class WorkService {
     return { action, labels, keywordOnly, masked };
   }
   private async contextFile(path: string) {
-    const full = resolve(this.harness.root, path),
-      rel = relative(this.harness.root, full);
-    if (rel.startsWith('..') || isAbsolute(rel)) throw new Error('INVALID_CONTEXT_PATH');
-    return readFile(full, 'utf8');
+    const knowledgeBase = path.startsWith('docs/knowledge/') ? this.harness.knowledgeRoot?.() || this.harness.root : this.harness.root;
+    const bases = knowledgeBase === this.harness.root ? [this.harness.root] : [knowledgeBase, this.harness.root];
+    for (const base of bases) {
+      const full = resolve(base, path);
+      const rel = relative(base, full);
+      if (rel.startsWith('..') || isAbsolute(rel)) throw new Error('INVALID_CONTEXT_PATH');
+      try {
+        return await readFile(full, 'utf8');
+      } catch (error: any) {
+        if (error?.code !== 'ENOENT' || base === this.harness.root) throw error;
+      }
+    }
+    throw new Error('INVALID_CONTEXT_PATH');
   }
   /**
    * `skill` names a routed Skill the employee invoked directly; it skips scoring, never authority or scope checks.

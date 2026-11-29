@@ -2,6 +2,31 @@ import type { Connection, PolicySnapshot } from './types';
 import { takesImages } from './vision-transport';
 import { canGenerateImages } from './image-routing';
 
+const CHAT_ONLY_COMPATIBLE_PRESETS = new Set([
+  'openrouter',
+  'deepseek',
+  'qwen',
+  'minimax',
+  'zai',
+  'kimi',
+  'xai',
+  'ollama',
+  'lmstudio',
+  'organization',
+  'groq',
+]);
+
+/** Whether this connection supports direct meeting audio transcription (Gemini API, OpenAI API, or custom OpenAI-compatible server). */
+export function canTranscribeMeetingAudio(c?: Connection): boolean {
+  if (!c || !c.ready || c.policyBlocked) return false;
+  if (c.provider === 'gemini' && c.mode === 'api') return true;
+  if (c.provider === 'openai' && c.mode === 'api') return true;
+  if (c.provider === 'compatible' && (c.protocol || 'openai') === 'openai') {
+    return !c.preset || !CHAT_ONLY_COMPATIBLE_PRESETS.has(c.preset);
+  }
+  return false;
+}
+
 export type Capability = {
   id: string;
   title: string;

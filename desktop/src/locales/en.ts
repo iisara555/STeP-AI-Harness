@@ -1772,12 +1772,12 @@ export const en: Record<string, string> = {
   'คำขออนุมัตินี้หมดอายุ กรุณาสั่งงานใหม่': 'This approval request has expired. Please run the task again',
   'พบข้อมูลความเสี่ยงสูง เช่น รหัสผ่าน token หรือข้อมูลที่ห้ามส่งออก ลบหรือปิดบังส่วนนั้นในไฟล์แล้วแนบใหม่':
     'High-risk data found, such as passwords, tokens or data that must not leave. Remove or mask it in the file and attach it again',
-  'ยังไม่รองรับไฟล์ชนิดนี้ ใช้ PDF, Word (DOCX), TXT, MD, CSV หรือ TSV':
-    "This file type isn't supported yet. Use PDF, Word (DOCX), TXT, MD, CSV or TSV",
+  'ยังไม่รองรับไฟล์ชนิดนี้ ใช้ PDF, Word (DOCX), Excel (XLSX), TXT, MD, CSV, TSV หรือไฟล์เสียงประชุม':
+    "This file type isn't supported yet. Use PDF, Word (DOCX), Excel (XLSX), TXT, MD, CSV, TSV or meeting audio",
   'แนบไฟล์เกินจำนวนสูงสุด (64 ไฟล์ต่อครั้ง) กรุณานำไฟล์บางส่วนออก':
     'Too many attachments (maximum 64 files per send). Remove some files and try again',
-  'ไฟล์ยาวหรือใหญ่เกินขอบเขต (เกิน 50 MB, ข้อความเกิน 180,000 ตัวอักษร, ภาพเกิน 10 MB หรือรวมเกิน 20 ภาพ/20 MB) แบ่งไฟล์แล้วแนบทีละส่วน':
-    'The attachment exceeds limits (over 50 MB file, 180,000 characters, 10 MB image, or 20 images / 20 MB combined). Split and attach separately',
+  'ไฟล์ยาวหรือใหญ่เกินขอบเขต (เกิน 50 MB, Excel เกิน 8 MB, ข้อความเกิน 180,000 ตัวอักษร, ภาพเกิน 10 MB หรือรวมเกิน 20 ภาพ/20 MB) แบ่งไฟล์แล้วแนบทีละส่วน':
+    'The attachment exceeds limits (over 50 MB file, 8 MB Excel, 180,000 characters, 10 MB image, or 20 images / 20 MB combined). Split and attach separately',
   'ไฟล์นี้ไม่มีตัวอักษรให้อ่าน มักเป็น PDF สแกนหรือรูปภาพ ใช้ไฟล์ต้นฉบับ (Word หรือ PDF ที่พิมพ์) แทน':
     "This file has no readable text; it's usually a scanned PDF or an image. Use the original (Word or a typed PDF) instead",
   'บางหน้าใน PDF เป็นภาพสแกนที่อ่านตัวอักษรไม่ได้ ระบบจึงยังไม่ส่ง เพื่อไม่ให้ AI สรุปจากเนื้อหาที่ขาดไป ใช้ไฟล์ต้นฉบับหรือตัดหน้าที่เป็นภาพออก':
@@ -3754,6 +3754,13 @@ export const en: Record<string, string> = {
   'ยังดึงคลังความรู้รุ่นใหม่ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อเครือข่ายหรือแจ้งผู้ดูแล':
     'Could not download the latest knowledge pack. Check your network connection or contact your administrator',
   คลังความรู้มีขนาดใหญ่เกินกำหนดที่แอปอนุญาต: 'The knowledge pack exceeds the maximum size allowed by the app',
+  'การอัปเดตคลังความรู้ออนไลน์ยังไม่รองรับ proxy ที่นโยบายกำหนด กรุณาแจ้งผู้ดูแล':
+    'Online knowledge pack updates do not support the proxy required by policy. Please contact your administrator',
+  'กำลังตรวจสถานะคลังความรู้…': 'Checking knowledge pack status…',
+  'กำลังย้อนกลับ…': 'Reverting…',
+  อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
+  คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
+  กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
   แนบไฟล์เสียงประชุม: 'Attach meeting audio',
   'แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)': 'Attach meeting audio to transcribe and summarise decisions (MP3, M4A, WAV)',
   คำสั่งด่วนสำหรับไฟล์เสียงประชุม: 'Quick actions for meeting audio',
@@ -3798,6 +3805,32 @@ export const en: Record<string, string> = {
   บันทึกไฟล์เสียงลงเครื่อง: 'Save audio file locally',
   ทิ้งไฟล์เสียงที่อัด: 'Discard recording',
   กรุณากดอนุญาตเปิดไมโครโฟนสำหรับรอบการอัดเสียงนี้ก่อน: 'Please allow microphone access for this recording session first',
+  'ไม่ได้รับสิทธิ์เปิดไมโครโฟน กรุณาอนุญาตการใช้ไมโครโฟนในการตั้งค่าเครื่อง (Privacy & Security) แล้วลองใหม่':
+    'Microphone permission denied. Allow microphone access in system Privacy & Security settings and try again',
+  'ไม่พบไมโครโฟนในเครื่องนี้ กรุณาเชื่อมต่อไมโครโฟนหรือเลือกแนบไฟล์เสียงแทน':
+    'No microphone found on this computer. Connect a microphone or attach an audio file instead',
+  'ไมโครโฟนกำลังถูกใช้งานโดยโปรแกรมอื่น กรุณาปิดการใช้งานไมค์ในแอปอื่นแล้วลองใหม่':
+    'Microphone is in use by another app. Close the other app using the mic and try again',
+  'ไม่พบงานนี้แล้ว อาจถูกลบไประหว่างดำเนินการ': 'This task no longer exists; it may have been deleted',
+  ส่งไฟล์เสียงประชุมเพื่อถอดข้อความ: 'Send meeting audio for transcription',
+  'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} และตรวจรหัสลับก่อนให้คุณทบทวน (โหมดตรวจข้อมูลส่วนบุคคลขององค์กรปิดอยู่)':
+    'Audio file "{0}" ({1}) will be sent to {2} for transcription and scanned for secrets before review (organisation personal-data check is off)',
+  'บทถอดความจากไฟล์เสียงที่ถอดข้อความแล้ว โปรดตรวจทานชื่อบุคคล ตัวเลข และมติให้ถูกต้องก่อนส่งให้ AI':
+    'Transcribed from meeting audio. Check names, figures, and decisions carefully before sending to the AI',
+  'ไมโครโฟนขัดข้องระหว่างอัดเสียง บันทึกส่วนที่อัดไว้แล้ว สามารถลองถอดเสียงหรือเซฟลงเครื่องได้':
+    'Microphone error during recording. Your audio so far is safe — retry transcription or save it locally',
+  'ไมโครโฟนถูกตัดการเชื่อมต่อระหว่างอัดเสียง บันทึกส่วนที่อัดไว้แล้ว สามารถลองถอดเสียงหรือเซฟลงเครื่องได้':
+    'Microphone disconnected during recording. Your audio so far is safe — retry transcription or save it locally',
+  'ยกเลิกการถอดเสียงแล้ว สามารถลองใหม่หรือบันทึกไฟล์เสียงลงเครื่องได้':
+    'Transcription cancelled. You can retry or save the recording locally',
+  กำลังอัดเสียงประชุม: 'Recording meeting audio',
+  'กำลังถอดข้อความจากเสียงประชุม…': 'Transcribing meeting recording…',
+  ยืนยันทิ้งเสียง: 'Confirm discard',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม':
+    'The selected AI cannot transcribe audio directly — switch to Gemini API or OpenAI API below to record or attach meeting audio',
+  'กำลังถอดข้อความจากไฟล์เสียง…': 'Transcribing audio file…',
+  ตรวจและแนบเอกสารหรือไฟล์เสียง: 'Check and attach document or audio file',
+  กำลังอัดเสียงประชุมอยู่: 'Meeting recording active',
   'ตอนนี้อ่านอย่างเดียว การทำตามแผนต้องแก้ไฟล์ได้ ระบบจะถามก่อนแก้ทุกครั้ง และสิทธิ์นี้คงอยู่จนกว่าคุณจะเปลี่ยนสิทธิ์ในกล่องพิมพ์หรือหน้าตั้งค่า':
     'Read only mode is on. Running the plan requires file edits; the app will ask before every edit, and this mode stays active until you change permissions in the composer or Settings',
   'และอีก {0} รายการ': 'and {0} more',

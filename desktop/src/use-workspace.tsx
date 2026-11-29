@@ -201,6 +201,16 @@ export function useWorkspace() {
   const [documentsOpened, setDocumentsOpened] = useState(false);
   const [consumedDocumentTask, setConsumedDocumentTask] = useState('');
   const [mediaOpened, setMediaOpened] = useState(false);
+  const [attachingFiles, setAttachingFiles] = useState(false);
+  const [recordingActive, setRecordingActive] = useState(false);
+  useEffect(() => {
+    const onRec = (event: Event) => {
+      const detail = (event as CustomEvent<{ active?: boolean; recording?: boolean }>).detail;
+      setRecordingActive(Boolean(detail?.recording));
+    };
+    window.addEventListener('step:meeting-recording', onRec);
+    return () => window.removeEventListener('step:meeting-recording', onRec);
+  }, []);
   useEffect(() => {
     if (view === 'documents') setDocumentsOpened(true);
     if (view === 'media') setMediaOpened(true);
@@ -840,7 +850,10 @@ export function useWorkspace() {
     if (!task) return null;
     try {
       const file = await api!.call('attach', { id: task.id, audio: true, documentTool: tool });
-      if (file) return { sessionId: task.id, file };
+      if (file) {
+        await refresh();
+        return { sessionId: task.id, file };
+      }
     } catch (error) {
       await api!.call('remove', { id: task.id }).catch(() => {});
       throw error;
@@ -850,13 +863,24 @@ export function useWorkspace() {
   }
   async function createDocumentAudioSession(tool: DocumentToolId): Promise<string | undefined> {
     const task = await createDocumentTask(tool);
+    if (task) await refresh();
     return task?.id;
+  }
+  async function cleanupEmptySession(sessionId: string) {
+    if (!sessionId) return;
+    const targetSession = snapshot?.sessions.find(s => s.id === sessionId);
+    if (!targetSession || (!targetSession.messages.length && !targetSession.draft.trim())) {
+      await api!.call('remove', { id: sessionId }).catch(() => {});
+      if (currentId.current === sessionId) {
+        setSelected('');
+        currentId.current = '';
+      }
+      await refresh().catch(() => {});
+    }
   }
   async function detachDocument(sessionId: string, attachmentId: string) {
     await api!.call('detach', { id: sessionId, attachmentId }).catch(() => {});
-    const targetSession = snapshot?.sessions.find(s => s.id === sessionId);
-    if (targetSession && !targetSession.messages.length && !targetSession.draft.trim())
-      await api!.call('remove', { id: sessionId }).catch(() => {});
+    await cleanupEmptySession(sessionId);
   }
   // Drafting or revising a document shows that task with its draft open, on the AI chosen in the composer.
   async function openDraftTask(id: string) {
@@ -975,15 +999,20 @@ export function useWorkspace() {
     const version = navigationVersion.current;
     const id = selected || (await createTask(version))?.id;
     if (!id || version !== navigationVersion.current) return;
-    const response = await api!.call('attach', { id, vision, audio, multiple: true });
-    const added: Attachment[] = Array.isArray(response) ? response : response ? [response] : [];
-    if (version !== navigationVersion.current || currentId.current !== id) {
-      await Promise.all(added.map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
-      return;
+    setAttachingFiles(true);
+    try {
+      const response = await api!.call('attach', { id, vision, audio, multiple: true });
+      const added: Attachment[] = Array.isArray(response) ? response : response ? [response] : [];
+      if (version !== navigationVersion.current || currentId.current !== id) {
+        await Promise.all(added.map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
+        return;
+      }
+      addFiles(id, added);
+      const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
+      if (inspection) setInspecting(inspection);
+    } finally {
+      setAttachingFiles(false);
     }
-    addFiles(id, added);
-    const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
-    if (inspection) setInspecting(inspection);
   }
   async function ensureSessionForAudio() {
     const version = navigationVersion.current;
@@ -992,9 +1021,13 @@ export function useWorkspace() {
     return id;
   }
   function attachExternalFile(id: string, attachment: Attachment) {
+    // Never silently drop a completed meeting recording if the user switched tabs/sessions while recording:
+    // focus the originating session and attach the transcript cleanly.
     if (currentId.current !== id) {
-      void api!.call('detach', { id, attachmentId: attachment.id }).catch(() => {});
-      return;
+      setSettings(false);
+      setView('chat');
+      setSelected(id);
+      currentId.current = id;
     }
     addFiles(id, [attachment]);
     setInspecting(attachment);
@@ -1789,6 +1822,9 @@ export function useWorkspace() {
     recentSessions,
     paletteItems,
     detachDocument,
+    cleanupEmptySession,
+    attachingFiles,
+    recordingActive,
     mediaToChat: (prompt: string, image: boolean) => {
       setSettings(false);
       setView('chat');

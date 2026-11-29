@@ -20,7 +20,7 @@ governance:
 # ข้อมูลทั่วไปจากแหล่งสาธารณะทางการ ใช้เป็น SOURCE_FACT ได้เมื่ออ้าง sourceRef
 # ไม่ใช่การรับรองจากเจ้าของกระบวนการ และไม่ใช้แทนอำนาจอนุมัติ (ดู manifest/authority.yaml)
 publicProfile:
-  lastChecked: "2026-09-20"
+  lastChecked: "2026-11-28"
   verification: public-source-unverified-by-owner
   tagline: "Make Innovation Simple"
   establishment:
