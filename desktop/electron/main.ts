@@ -123,6 +123,13 @@ import { assertPrivateTrialPath } from './receipt-trial-path';
 import { installOcr, ocrComponentCurrent } from './components';
 import { validateKeybindings } from '../src/commands';
 import { Voice } from './voice';
+import {
+  LocalWhisperManager,
+  MAX_LOCAL_WAV_CHUNKS,
+  isLocalWhisperModelId,
+  splitPcm16kWavToChunks,
+  stitchWhisperChunks,
+} from './local-whisper';
 import { KnowledgePackManager } from './knowledge-pack';
 import {
   AUDIO_EXTENSIONS,
@@ -332,7 +339,23 @@ async function main() {
     meetingRecordPermissionUntil = 0,
     meetingRecordTicketUntil = 0,
     meetingRecordSessionId = '',
+    meetingLocalFileTicketUntil = 0,
+    meetingLocalFileSessionId = '',
     meetingTranscribeController: AbortController | undefined;
+  type MeetingLocalJob = {
+    jobId: string;
+    sessionId: string;
+    fileName: string;
+    source: 'recording' | 'file';
+    totalChunks: number;
+    receivedChunks: number;
+    durationSec?: number;
+    audioBytes: number;
+    texts: string[];
+    backendLabel: string;
+    controller: AbortController;
+  };
+  let meetingLocalJob: MeetingLocalJob | undefined;
   electronSession.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
     callback(
       permission === 'notifications' ||
@@ -825,6 +848,23 @@ async function main() {
   }
   await migrateApiKeys();
   const voice = new Voice(join(data, 'components', 'voice'), () => policyState.policy);
+  const localWhisper = new LocalWhisperManager(join(data, 'components', 'local-whisper'), () => policyState.policy);
+  function resolveAudioTargetForConnection(connection: Connection | undefined, sessionModel?: string) {
+    if (!connection) return null;
+    if (connection.provider === 'antigravity' && connection.mode === 'subscription') {
+      let executable = connection.executable;
+      if (!executable) {
+        try {
+          executable = resolveRuntime(connection, agyPath());
+        } catch {
+          executable = agyPath() || '';
+        }
+      }
+      if (!executable) return null;
+      return resolveAudioTranscriptionTarget({ ...connection, executable }, policyState.policy, { sessionModel });
+    }
+    return resolveAudioTranscriptionTarget(connection, policyState.policy, { sessionModel });
+  }
   const workbench = new Workbench(
     store,
     text => scanText(text).redactedText,
@@ -911,11 +951,16 @@ async function main() {
     }
     receiptOperations.cancel();
     voice.cancel();
+    localWhisper.cancelInstall();
     voicePermissionUntil = 0;
     voiceTicketUntil = 0;
     meetingRecordPermissionUntil = 0;
     meetingRecordTicketUntil = 0;
     meetingRecordSessionId = '';
+    meetingLocalFileTicketUntil = 0;
+    meetingLocalFileSessionId = '';
+    meetingLocalJob?.controller.abort();
+    meetingLocalJob = undefined;
     meetingTranscribeController?.abort();
     meetingTranscribeController = undefined;
     approvals.close();
@@ -3501,6 +3546,10 @@ async function main() {
               : styleInput(input.interactionStyle, interactionStyleId),
           languageStyle:
             input.languageStyle === undefined ? store.settings().languageStyle : styleInput(input.languageStyle, languageStyleId),
+          meetingAudioEngine:
+            input.meetingAudioEngine === undefined
+              ? store.settings().meetingAudioEngine
+              : styleInput(input.meetingAudioEngine, value => (value === 'auto' || value === 'local' || value === 'ai' ? value : 'auto')),
         };
         if (outputStyleChanged) {
           approvals.close();
@@ -3517,6 +3566,25 @@ async function main() {
       }
       case 'voiceStatus':
         return voice.status();
+      case 'localWhisperStatus':
+        return localWhisper.status();
+      case 'localWhisperInstall': {
+        const modelId = input?.modelId === undefined ? 'large-v3-turbo-q5_0' : input.modelId;
+        if (!isLocalWhisperModelId(modelId)) throw new Error('INVALID_INPUT');
+        const result = await localWhisper.install(modelId, progress => {
+          emit({ sessionId: '', type: 'local-whisper', whisperProgress: progress });
+        });
+        emit({ sessionId: '', type: 'changed' });
+        return result;
+      }
+      case 'localWhisperCancel':
+        localWhisper.cancelInstall();
+        return true;
+      case 'localWhisperUninstall': {
+        const result = await localWhisper.uninstall();
+        emit({ sessionId: '', type: 'changed' });
+        return result;
+      }
       case 'knowledgePackStatus':
         return knowledgePack.status();
       case 'knowledgePackRefresh':
@@ -3793,8 +3861,14 @@ async function main() {
       }
       case 'meetingAudioRecordCancel': {
         meetingRecordPermissionUntil = 0;
-        meetingRecordTicketUntil = 0;
-        meetingRecordSessionId = '';
+        if (!input?.keepTicket) {
+          meetingRecordTicketUntil = 0;
+          meetingRecordSessionId = '';
+        }
+        meetingLocalFileTicketUntil = 0;
+        meetingLocalFileSessionId = '';
+        meetingLocalJob?.controller.abort();
+        meetingLocalJob = undefined;
         meetingTranscribeController?.abort();
         meetingTranscribeController = undefined;
         return true;
@@ -3803,18 +3877,30 @@ async function main() {
         const sessionId = inputText(input.id, 60);
         const recSession = store.session(sessionId);
         const recConnection = store.get<Connection>('connection', recSession.connectionId);
-        // Live recording captures compressed WebM/Ogg/M4A; require a genuinely supported audio transcription API + key upfront.
-        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy, { sessionModel: recSession.model });
-        if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
-        const preflightKey = recConnection ? await key(recConnection) : undefined;
-        if (target.keyRequired && !preflightKey) throw new Error('API_KEY_REQUIRED');
+        const whisperState = await localWhisper.status().catch(() => ({ installed: false }));
+        const target = resolveAudioTargetForConnection(recConnection, recSession.model);
+        const pref =
+          input?.engine === 'local' || input?.engine === 'ai' || input?.engine === 'auto'
+            ? input.engine
+            : store.settings().meetingAudioEngine || 'auto';
+        const useLocal =
+          (pref === 'local' && whisperState.installed) ||
+          (pref === 'auto' && whisperState.installed) ||
+          (pref === 'ai' && !target && whisperState.installed);
+        if (!useLocal) {
+          if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
+          const preflightKey = recConnection ? await key(recConnection) : undefined;
+          if (target.keyRequired && !preflightKey) throw new Error('API_KEY_REQUIRED');
+        }
         const consent = await dialog.showMessageBox(window!, {
           type: 'question',
           buttons: [tm('ยกเลิก'), tm('เริ่มอัดเสียงประชุม')],
           defaultId: 0,
           cancelId: 0,
           message: tm('อนุญาตเปิดไมโครโฟนเพื่ออัดเสียงประชุม'),
-          detail: tm('บันทึกได้สูงสุด 60 นาที (ไม่เกิน 20 MB) เสียงเก็บในเครื่องชั่วคราว และจะถามยืนยันอีกครั้งก่อนส่งถอดข้อความ'),
+          detail: useLocal
+            ? tm('บันทึกได้สูงสุด 60 นาที เสียงจะถูกถอดข้อความในเครื่องด้วย Whisper โดยไม่อัปโหลดเสียงออกนอกเครื่อง')
+            : tm('บันทึกได้สูงสุด 60 นาที (ไม่เกิน 20 MB) เสียงเก็บในเครื่องชั่วคราว และจะถามยืนยันอีกครั้งก่อนส่งถอดข้อความ'),
         });
         if (consent.response !== 1) throw new Error('CANCELLED');
         if (process.platform === 'darwin') {
@@ -3824,7 +3910,174 @@ async function main() {
         meetingRecordPermissionUntil = Date.now() + 30_000;
         meetingRecordTicketUntil = Date.now() + 90 * 60_000;
         meetingRecordSessionId = sessionId;
-        return { granted: true };
+        return { granted: true, mode: useLocal ? 'local' : 'ai' };
+      }
+      case 'meetingAudioPickForLocal': {
+        const sessionId = inputText(input.id, 60);
+        store.session(sessionId);
+        const whisperState = await localWhisper.status();
+        if (!whisperState.installed) throw new Error('WHISPER_NOT_INSTALLED');
+        const picked = await dialog.showOpenDialog(window!, {
+          title: tm('เลือกไฟล์เสียงประชุมเพื่อถอดข้อความในเครื่อง'),
+          properties: ['openFile'],
+          filters: [{ name: tm('ไฟล์เสียงประชุม'), extensions: [...AUDIO_EXTENSIONS] }],
+        });
+        if (picked.canceled || !picked.filePaths.length) return null;
+        const filePath = picked.filePaths[0];
+        const ext = extname(filePath).slice(1).toLowerCase();
+        if (!isAudioExtension(ext)) throw new Error('AUDIO_FORMAT_INVALID');
+        const info = await stat(filePath);
+        if (info.size < 12) throw new Error('AUDIO_FORMAT_INVALID');
+        if (info.size > MAX_AUDIO_FILE_BYTES) throw new Error('AUDIO_TOO_LARGE');
+        const bytes = await readFile(filePath);
+        const validated = validateAudioBuffer(ext, bytes);
+        meetingLocalFileTicketUntil = Date.now() + 10 * 60_000;
+        meetingLocalFileSessionId = sessionId;
+        return {
+          fileName: basename(filePath),
+          ext: validated.ext,
+          mime: validated.mime,
+          bytes: new Uint8Array(bytes),
+        };
+      }
+      case 'meetingAudioLocalStart': {
+        if (meetingTranscribeController || meetingLocalJob) throw new Error('COMPONENT_BUSY');
+        const sessionId = inputText(input.id, 60);
+        store.session(sessionId);
+        const source = input.source === 'file' ? 'file' : 'recording';
+        if (source === 'recording') {
+          if (Date.now() >= meetingRecordTicketUntil || (meetingRecordSessionId && meetingRecordSessionId !== sessionId)) {
+            throw new Error('AUDIO_RECORD_APPROVAL_REQUIRED');
+          }
+        } else {
+          if (Date.now() >= meetingLocalFileTicketUntil || (meetingLocalFileSessionId && meetingLocalFileSessionId !== sessionId)) {
+            throw new Error('AUDIO_RECORD_APPROVAL_REQUIRED');
+          }
+        }
+        const whisperState = await localWhisper.status();
+        if (!whisperState.installed) throw new Error('WHISPER_NOT_INSTALLED');
+        const totalChunks = Number(input.totalChunks);
+        if (!Number.isInteger(totalChunks) || totalChunks < 1 || totalChunks > MAX_LOCAL_WAV_CHUNKS) {
+          throw new Error('AUDIO_FORMAT_INVALID');
+        }
+        const rawName = typeof input.fileName === 'string' && input.fileName.trim() ? inputText(input.fileName, 160) : '';
+        const fileName = rawName || meetingRecordingFilename('wav');
+        const durationSec =
+          typeof input.durationSec === 'number' && Number.isFinite(input.durationSec) && input.durationSec > 0
+            ? Math.min(3700, Math.floor(input.durationSec))
+            : undefined;
+        const jobId = randomUUID();
+        const controller = new AbortController();
+        meetingTranscribeController = controller;
+        meetingLocalJob = {
+          jobId,
+          sessionId,
+          fileName,
+          source,
+          totalChunks,
+          receivedChunks: 0,
+          durationSec,
+          audioBytes: 0,
+          texts: [],
+          backendLabel: 'Whisper ในเครื่อง',
+          controller,
+        };
+        return { jobId };
+      }
+      case 'meetingAudioLocalChunk': {
+        const job = meetingLocalJob;
+        if (!job || job.jobId !== input.jobId || !(input.wav instanceof Uint8Array)) throw new Error('INVALID_INPUT');
+        const index = Number(input.index);
+        if (!Number.isInteger(index) || index !== job.receivedChunks || index >= job.totalChunks) throw new Error('INVALID_INPUT');
+        emit({
+          sessionId: job.sessionId,
+          type: 'local-whisper',
+          whisperProgress: {
+            phase: 'transcribing',
+            chunk: index + 1,
+            totalChunks: job.totalChunks,
+            percent: Math.round((index / job.totalChunks) * 100),
+          },
+        });
+        try {
+          const chunkResult = await localWhisper.transcribeSingleWavChunk(input.wav, {
+            language: 'th',
+            signal: job.controller.signal,
+          });
+          job.texts.push(chunkResult.text);
+          job.receivedChunks += 1;
+          job.audioBytes += input.wav.byteLength;
+          job.backendLabel = chunkResult.backendLabel;
+          emit({
+            sessionId: job.sessionId,
+            type: 'local-whisper',
+            whisperProgress: {
+              phase: 'transcribing',
+              chunk: job.receivedChunks,
+              totalChunks: job.totalChunks,
+              percent: Math.round((job.receivedChunks / job.totalChunks) * 100),
+            },
+          });
+          return { done: job.receivedChunks, total: job.totalChunks };
+        } catch (err) {
+          if (meetingLocalJob === job) meetingLocalJob = undefined;
+          if (meetingTranscribeController === job.controller) meetingTranscribeController = undefined;
+          throw err;
+        }
+      }
+      case 'meetingAudioLocalFinish': {
+        const job = meetingLocalJob;
+        if (!job || job.jobId !== input.jobId || job.receivedChunks !== job.totalChunks) throw new Error('INVALID_INPUT');
+        try {
+          const transcript = stitchWhisperChunks(job.texts);
+          if (!transcript) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+          const reportedBytes =
+            typeof input.originalBytes === 'number' && Number.isFinite(input.originalBytes) && input.originalBytes > 0
+              ? Math.floor(input.originalBytes)
+              : job.audioBytes;
+          const formatted = formatMeetingTranscript({
+            fileName: job.fileName,
+            bytes: reportedBytes,
+            backendLabel: job.backendLabel,
+            transcript,
+            durationSec: job.durationSec,
+          });
+          const scanned = harness.privacy(formatted);
+          const report = { ...scanned, extractionStatus: 'text-extracted', audio: true };
+          const { sourceUsable, usable, reason } = attachmentCapabilities(report, false);
+          if (!usable && reason === 'ATTACH_SENSITIVE') throw new Error('ATTACH_SENSITIVE');
+          const view: Attachment = {
+            id: randomUUID(),
+            name: job.fileName,
+            status: usable
+              ? tm('ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง', job.backendLabel, transcript.length)
+              : tm('ส่งไฟล์นี้ให้ AI ไม่ได้'),
+            preview: usable ? report.redactedText : '',
+            usable,
+            sourceUsable,
+            audio: true,
+            ...(reason ? { reason } : {}),
+          };
+          store.session(job.sessionId);
+          attachments.set(view.id, {
+            view,
+            text: sourceUsable ? ocrAttachmentSource(report, 'attachment:' + view.id) : '',
+            sessionId: job.sessionId,
+            sourceUsable,
+          });
+          if (job.source === 'recording') {
+            meetingRecordTicketUntil = 0;
+            meetingRecordPermissionUntil = 0;
+            meetingRecordSessionId = '';
+          } else {
+            meetingLocalFileTicketUntil = 0;
+            meetingLocalFileSessionId = '';
+          }
+          return view;
+        } finally {
+          if (meetingLocalJob === job) meetingLocalJob = undefined;
+          if (meetingTranscribeController === job.controller) meetingTranscribeController = undefined;
+        }
       }
       case 'meetingAudioSaveRecording': {
         // Native Save dialog already requires explicit user confirmation — never trap unsaved recordings behind an expiring ticket.
@@ -3867,9 +4120,7 @@ async function main() {
           typeof input.durationSec === 'number' && Number.isFinite(input.durationSec) && input.durationSec > 0
             ? Math.min(3600, Math.floor(input.durationSec))
             : undefined;
-        const target = resolveAudioTranscriptionTarget(recConnection, policyState.policy, {
-          sessionModel: overrideConnId ? undefined : recSession.model,
-        });
+        const target = resolveAudioTargetForConnection(recConnection, overrideConnId ? undefined : recSession.model);
         if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
         const apiKey = recConnection ? await key(recConnection) : undefined;
         if (target.keyRequired && !apiKey) throw new Error('API_KEY_REQUIRED');
@@ -3899,6 +4150,14 @@ async function main() {
             },
           );
           if (!ok) throw new Error('AUDIO_CONSENT_DENIED');
+          let runtimeCwd: string | undefined;
+          let runtimeEnv: NodeJS.ProcessEnv | undefined;
+          if (target.kind === 'antigravity' && recConnection) {
+            const rt = await runtime(recConnection);
+            target.executable = recConnection.executable;
+            runtimeCwd = rt.context.cwd;
+            runtimeEnv = rt.context.env;
+          }
           const transcribed = await transcribeMeetingAudio({
             fileName,
             extension: ext,
@@ -3906,6 +4165,8 @@ async function main() {
             target,
             apiKey,
             signal: controller.signal,
+            runtimeCwd,
+            env: runtimeEnv,
           });
           const transcript = transcribed.transcript;
           const backendLabel = transcribed.backendLabel;
@@ -5512,23 +5773,36 @@ async function main() {
             validateAudioBuffer(extension, bytes);
             let transcript = '';
             let backendLabel = '';
-            // Prefer local offline Whisper when installed & compatible (16kHz mono WAV <= 60s); otherwise use consented AI audio API.
-            const voiceState = await voice.status().catch(() => ({ enabled: false, installed: false }));
-            if (voiceState.enabled && voiceState.installed && extension === 'wav' && bytes.length <= 1_920_044) {
-              try {
-                const local = await voice.transcribe(bytes);
-                transcript = local.text;
-                backendLabel = 'Whisper ในเครื่อง';
-              } catch (whisperError) {
-                // Only fall through to cloud transcription when WAV encoding differs from 16kHz mono PCM;
-                // NEVER silently bypass local privacy blocks (PRIVACY_REVIEW_REQUIRED) or integrity errors!
-                if (!(whisperError instanceof Error) || whisperError.message !== 'VOICE_AUDIO_INVALID') throw whisperError;
+            // Prefer local offline Whisper when installed & compatible (16 kHz mono WAV); otherwise use consented AI audio backend.
+            const enginePref = store.settings().meetingAudioEngine || 'auto';
+            const localState = await localWhisper.status().catch(() => ({ installed: false }));
+            if (localState.installed && extension === 'wav' && enginePref !== 'ai') {
+              const wavChunks = splitPcm16kWavToChunks(bytes);
+              if (wavChunks?.length) {
+                const localRes = await localWhisper.transcribeWavChunks(wavChunks, {
+                  language: 'th',
+                  onProgress: progress => emit({ sessionId, type: 'local-whisper', whisperProgress: progress }),
+                });
+                transcript = localRes.transcript;
+                backendLabel = localRes.backendLabel;
               }
             }
             if (!transcript) {
-              const target = resolveAudioTranscriptionTarget(sessionConnection, policyState.policy, {
-                sessionModel: attachingSession.model,
-              });
+              const voiceState = await voice.status().catch(() => ({ enabled: false, installed: false }));
+              if (voiceState.enabled && voiceState.installed && extension === 'wav' && bytes.length <= 1_920_044) {
+                try {
+                  const local = await voice.transcribe(bytes);
+                  transcript = local.text;
+                  backendLabel = 'Whisper ในเครื่อง';
+                } catch (whisperError) {
+                  // Only fall through to cloud transcription when WAV encoding differs from 16kHz mono PCM;
+                  // NEVER silently bypass local privacy blocks (PRIVACY_REVIEW_REQUIRED) or integrity errors!
+                  if (!(whisperError instanceof Error) || whisperError.message !== 'VOICE_AUDIO_INVALID') throw whisperError;
+                }
+              }
+            }
+            if (!transcript) {
+              const target = resolveAudioTargetForConnection(sessionConnection, attachingSession.model);
               if (!target) throw new Error('AUDIO_PROVIDER_UNSUPPORTED');
               const apiKey = sessionConnection ? await key(sessionConnection) : undefined;
               if (target.keyRequired && !apiKey) throw new Error('API_KEY_REQUIRED');
@@ -5555,12 +5829,22 @@ async function main() {
                 },
               );
               if (!ok) throw new Error('AUDIO_CONSENT_DENIED');
+              let runtimeCwd: string | undefined;
+              let runtimeEnv: NodeJS.ProcessEnv | undefined;
+              if (target.kind === 'antigravity' && sessionConnection) {
+                const rt = await runtime(sessionConnection);
+                target.executable = sessionConnection.executable;
+                runtimeCwd = rt.context.cwd;
+                runtimeEnv = rt.context.env;
+              }
               const transcribed = await transcribeMeetingAudio({
                 fileName: basename(path),
                 extension,
                 bytes,
                 target,
                 apiKey,
+                runtimeCwd,
+                env: runtimeEnv,
               });
               transcript = transcribed.transcript;
               backendLabel = transcribed.backendLabel;
@@ -5945,11 +6229,16 @@ async function main() {
     approvals.close();
     questions.close();
     voice.cancel();
+    localWhisper.cancelInstall();
     voicePermissionUntil = 0;
     voiceTicketUntil = 0;
     meetingRecordPermissionUntil = 0;
     meetingRecordTicketUntil = 0;
     meetingRecordSessionId = '';
+    meetingLocalFileTicketUntil = 0;
+    meetingLocalFileSessionId = '';
+    meetingLocalJob?.controller.abort();
+    meetingLocalJob = undefined;
     meetingTranscribeController?.abort();
     meetingTranscribeController = undefined;
     unwatchFile(policyState.path);

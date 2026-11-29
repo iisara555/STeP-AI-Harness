@@ -1,4 +1,6 @@
+import { tmpdir } from 'node:os';
 import type { Connection } from '../src/types';
+import { transcribeAudioWithAntigravity } from './antigravity';
 import { compatibleEndpoint } from './preset-endpoint';
 import type { Policy } from './policy';
 
@@ -39,7 +41,7 @@ const AUDIO_MIMES: Record<AudioExtension, string> = {
 
 const DEFAULT_GEMINI_AUDIO_MODEL = 'gemini-2.5-flash';
 
-const THAI_MEETING_TRANSCRIPTION_PROMPT = [
+export const THAI_MEETING_TRANSCRIPTION_PROMPT = [
   'คุณคือผู้ถอดความบันทึกการประชุมของอุทยานวิทยาศาสตร์และเทคโนโลยี มหาวิทยาลัยเชียงใหม่ (STeP)',
   'ถอดข้อความจากไฟล์เสียงนี้เป็นภาษาไทย (คงคำศัพท์ภาษาอังกฤษ ชื่อย่อทีม/โครงการ รหัสเอกสาร และตัวเลขที่ได้ยินจริงตามเดิม)',
   'กติกาเคร่งครัด:',
@@ -111,7 +113,8 @@ export function validateAudioBuffer(extension: string, bytes: Buffer): { ext: Au
 
 export type AudioTranscriptionTarget =
   | { kind: 'gemini'; baseUrl: string; model: string; hostLabel: string; keyRequired: boolean }
-  | { kind: 'openai'; baseUrl: string; hostLabel: string; keyRequired: boolean };
+  | { kind: 'openai'; baseUrl: string; hostLabel: string; keyRequired: boolean }
+  | { kind: 'antigravity'; executable: string; model: string; hostLabel: string; keyRequired: false };
 
 function assertLocalTestUrl(raw: string) {
   const url = new URL(raw);
@@ -134,6 +137,17 @@ export function resolveAudioTranscriptionTarget(
   options: { geminiBaseUrl?: string; openaiBaseUrl?: string; testCompatibleBaseUrl?: string; sessionModel?: string } = {},
 ): AudioTranscriptionTarget | null {
   if (!connection) return null;
+  if (connection.provider === 'antigravity' && connection.mode === 'subscription' && connection.executable) {
+    const rawModel = (options.sessionModel || connection.model || DEFAULT_GEMINI_AUDIO_MODEL).replace(/^models\//, '');
+    const model = /^gemini-[\w.-]{1,93}$/.test(rawModel) ? rawModel : DEFAULT_GEMINI_AUDIO_MODEL;
+    return {
+      kind: 'antigravity',
+      executable: connection.executable,
+      model,
+      hostLabel: `Antigravity (${model})`,
+      keyRequired: false,
+    };
+  }
   if (connection.provider === 'gemini' && connection.mode === 'api') {
     if (policy.network?.proxyUrl && !options.geminiBaseUrl) throw new Error('PROVIDER_PROXY_UNAVAILABLE');
     const baseUrl = options.geminiBaseUrl
@@ -201,10 +215,27 @@ export async function transcribeMeetingAudio(
     target: AudioTranscriptionTarget;
     apiKey?: string;
     signal?: AbortSignal;
+    runtimeCwd?: string;
+    env?: NodeJS.ProcessEnv;
+    antigravityTranscriber?: typeof transcribeAudioWithAntigravity;
   },
   fetcher: typeof fetch = fetch,
 ): Promise<{ transcript: string; backendLabel: string; charCount: number }> {
   const validated = validateAudioBuffer(input.extension, input.bytes);
+  if (input.target.kind === 'antigravity') {
+    const runAgy = input.antigravityTranscriber ?? transcribeAudioWithAntigravity;
+    return runAgy({
+      executable: input.target.executable,
+      model: input.target.model,
+      extension: validated.ext,
+      bytes: input.bytes,
+      prompt: THAI_MEETING_TRANSCRIPTION_PROMPT,
+      cwd: input.runtimeCwd || tmpdir(),
+      env: input.env || process.env,
+      signal: input.signal,
+      timeoutMs: TRANSCRIPTION_TIMEOUT_MS,
+    });
+  }
   if (input.target.keyRequired && !input.apiKey) throw new Error('API_KEY_REQUIRED');
   const timeout = AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS);
   const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;

@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Building2,
   Check,
+  Download,
   FileSearch,
   FolderOpen,
   KeyRound,
@@ -14,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Trash2,
   UserRound,
 } from './icons';
 import { AIConnections } from './ai-connections';
@@ -22,7 +24,7 @@ import { DeveloperDiagnostics } from './developer-diagnostics';
 import { StartupSettings } from './startup-settings';
 import { explainError, initial, shownDate } from './messages';
 import { Avatar, pickableAvatars } from './avatars';
-import type { Snapshot } from './types';
+import type { LocalWhisperModelId, LocalWhisperProgress, LocalWhisperStatus, Snapshot } from './types';
 import { language, localized, t, teamName } from './i18n';
 import { INTERACTION_STYLES, LANGUAGE_STYLES, interactionStyleId, languageStyleId } from './speaking-styles';
 
@@ -58,6 +60,7 @@ const featureNames: Record<string, string> = localized({
   receiptVision: 'ให้ AI อ่านภาพใบเสร็จ',
   autoUpdate: 'อัปเดตแอปอัตโนมัติ',
   knowledgePackRefresh: 'อัปเดตคลังความรู้ STeP ออนไลน์',
+  localWhisper: 'ตัวถอดเสียงประชุมในเครื่อง (Whisper ออฟไลน์)',
   claudeSubscription: 'ใช้แพ็กเกจ Claude Pro/Max',
   developmentMode: 'ให้พนักงานเปิดโหมดนักพัฒนา',
   learningReview: 'ทบทวนหาบทเรียนอัตโนมัติ',
@@ -89,6 +92,7 @@ const POLICY_GROUPS: [string, string[]][] = [
       'vision',
       'receiptVision',
       'voice',
+      'localWhisper',
       'cron',
     ],
   ],
@@ -127,6 +131,8 @@ export function SettingsPanel({
   initialPage,
   vaultOrigin,
   snapshot,
+  localWhisper: externalWhisper,
+  whisperProgress,
   call,
   refresh,
   close,
@@ -152,6 +158,8 @@ export function SettingsPanel({
   openWizard: () => void;
   openTour: () => void;
   snapshot: Snapshot;
+  localWhisper?: LocalWhisperStatus | null;
+  whisperProgress?: LocalWhisperProgress | null;
   call: (method: string, input?: any) => Promise<any>;
   refresh: () => Promise<Snapshot | undefined>;
   close: () => void;
@@ -185,7 +193,17 @@ export function SettingsPanel({
   } | null>(null);
   const [knowledgePackNote, setKnowledgePackNote] = useState('');
   const [knowledgePackError, setKnowledgePackError] = useState<unknown>();
+  const [whisperState, setWhisperState] = useState<LocalWhisperStatus | null>(externalWhisper ?? null);
+  const [whisperModel, setWhisperModel] = useState<LocalWhisperModelId>(externalWhisper?.modelId || 'large-v3-turbo-q5_0');
+  const [whisperNote, setWhisperNote] = useState('');
+  const [whisperError, setWhisperError] = useState<unknown>();
   const [busy, setBusy] = useState('');
+  useEffect(() => {
+    if (externalWhisper) {
+      setWhisperState(externalWhisper);
+      if (externalWhisper.installed) setWhisperModel(externalWhisper.modelId);
+    }
+  }, [externalWhisper]);
   const panelRef = useRef<HTMLDivElement>(null),
     footerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -234,6 +252,17 @@ export function SettingsPanel({
       })
       .catch(error => {
         if (active) setKnowledgePackError(error);
+      });
+    setWhisperError(undefined);
+    void call('localWhisperStatus')
+      .then((status: LocalWhisperStatus) => {
+        if (active) {
+          setWhisperState(status);
+          if (status.installed) setWhisperModel(status.modelId);
+        }
+      })
+      .catch(error => {
+        if (active) setWhisperError(error);
       });
     return () => {
       active = false;
@@ -316,7 +345,7 @@ export function SettingsPanel({
   ] as const;
   const keywords = {
     general:
-      'ชื่อ ทีม ผู้ช่วย รูป โปรไฟล์ สไตล์ โฟลเดอร์ ตรวจงาน Skill review เริ่มโปรแกรม เปิดเครื่อง startup Windows คลังความรู้ เอกสาร อัปเดต knowledge pack chat language profile team style folder',
+      'ชื่อ ทีม ผู้ช่วย รูป โปรไฟล์ สไตล์ โฟลเดอร์ ตรวจงาน Skill review เริ่มโปรแกรม เปิดเครื่อง startup Windows คลังความรู้ เอกสาร อัปเดต knowledge pack เสียง ถอดเสียง ประชุม ออฟไลน์ whisper audio chat language profile team style folder',
     ai: 'AI บัญชี โมเดล ทดสอบ account model test',
     credentials: 'Google ปฏิทิน Gmail รหัสผ่าน ที่อยู่ พัก บัญชี password address pause calendar',
     appearance: 'ภาษา ธีม ฟอนต์ แบบอักษร มีหัว ไม่มีหัว language theme font looped loopless display',
@@ -716,6 +745,160 @@ export function SettingsPanel({
           {Boolean(knowledgePackError) && (
             <p className="small error-text" role="alert">
               {explainError(knowledgePackError)}
+            </p>
+          )}
+        </section>
+      )}
+      {page === 'general' && snapshot.policy?.features.localWhisper !== false && (
+        <section>
+          <h2>{t('ตัวถอดเสียงประชุมในเครื่อง (Whisper ออฟไลน์)')}</h2>
+          <p className="small muted">
+            {t(
+              'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง',
+            )}
+          </p>
+          <div className="folder-row">
+            <span>
+              {whisperState === null && !whisperError
+                ? t('กำลังตรวจสถานะตัวถอดเสียงในเครื่อง…')
+                : whisperState?.installed
+                  ? t('ติดตั้งแล้ว · {0}', whisperState.modelLabel)
+                  : whisperState?.supported === false
+                    ? t('ยังไม่พบโปรแกรม whisper-cli ในเครื่องนี้')
+                    : t('ยังไม่ได้ติดตั้ง (ใช้พื้นที่ประมาณ 550 MB สำหรับรุ่นแนะนำภาษาไทย)')}
+            </span>
+          </div>
+          {whisperState?.supported === false && whisperState.platformNote && (
+            <p className="small muted" role="note">
+              {whisperState.platformNote}
+            </p>
+          )}
+          {whisperState?.supported !== false && (
+            <>
+              <label>
+                {t('รุ่นโมเดลภาษาไทย')}
+                <select
+                  aria-label={t('รุ่นโมเดลภาษาไทย')}
+                  value={whisperModel}
+                  disabled={Boolean(busy) || Boolean(whisperState?.installing)}
+                  onChange={e => setWhisperModel(e.target.value as LocalWhisperModelId)}
+                >
+                  <option value="large-v3-turbo-q5_0">{t('Large-v3 Turbo (แม่นยำภาษาไทยสูง · 547 MB · แนะนำ)')}</option>
+                  <option value="small-q5_1">{t('Small (เบาและเร็วกว่า · 181 MB)')}</option>
+                </select>
+              </label>
+              <div className="choice-row">
+                {whisperState?.installing || busy === 'localWhisperInstall' ? (
+                  <button className="quiet" onClick={() => void call('localWhisperCancel').catch(onError)}>
+                    {t('ยกเลิกการติดตั้ง')}
+                  </button>
+                ) : (
+                  <button
+                    className="quiet"
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      void run('localWhisperInstall', async () => {
+                        setWhisperError(undefined);
+                        setWhisperNote('');
+                        try {
+                          const next: LocalWhisperStatus = await call('localWhisperInstall', { modelId: whisperModel });
+                          setWhisperState(next);
+                          setWhisperNote(t('ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) เรียบร้อยแล้ว'));
+                        } catch (error) {
+                          if (error instanceof Error && error.message === 'CANCELLED') {
+                            setWhisperNote(t('ยกเลิกการติดตั้งตัวถอดเสียงในเครื่องแล้ว'));
+                            return;
+                          }
+                          setWhisperError(error);
+                          throw error;
+                        }
+                      })
+                    }
+                  >
+                    <Download size={15} />
+                    {whisperState?.installed && whisperState.modelId === whisperModel
+                      ? t('ติดตั้งใหม่ / ตรวจความสมบูรณ์')
+                      : whisperState?.installed
+                        ? t('เปลี่ยนเป็นโมเดลที่เลือก')
+                        : t('ติดตั้ง Whisper ในเครื่อง')}
+                  </button>
+                )}
+                {whisperState?.installed && !whisperState.installing && (
+                  <button
+                    className="quiet"
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      void run('localWhisperUninstall', async () => {
+                        setWhisperError(undefined);
+                        setWhisperNote('');
+                        try {
+                          const next: LocalWhisperStatus = await call('localWhisperUninstall');
+                          setWhisperState(next);
+                          setWhisperNote(t('ลบตัวถอดเสียงในเครื่องแล้ว (คืนพื้นที่เรียบร้อย)'));
+                        } catch (error) {
+                          setWhisperError(error);
+                          throw error;
+                        }
+                      })
+                    }
+                  >
+                    <Trash2 size={15} />
+                    {t('ลบเพื่อคืนพื้นที่')}
+                  </button>
+                )}
+              </div>
+              {(whisperState?.installing || busy === 'localWhisperInstall') && (
+                <div className="audio-whisper-actions" role="status">
+                  <span className="small muted">
+                    {whisperProgress?.phase === 'runtime'
+                      ? t('กำลังดาวน์โหลดโปรแกรม Whisper ({0}%)…', whisperProgress.percent)
+                      : whisperProgress?.phase === 'extracting'
+                        ? t('กำลังแตกไฟล์และตรวจรหัส SHA-256…')
+                        : whisperProgress?.phase === 'model'
+                          ? t('กำลังดาวน์โหลดโมเดลภาษาไทย ({0}%)…', whisperProgress.percent)
+                          : t('กำลังเตรียมติดตั้ง Whisper ในเครื่อง…')}
+                  </span>
+                  <div className="whisper-progress-track" aria-hidden="true">
+                    <div className="whisper-progress-fill" style={{ width: `${Math.max(4, whisperProgress?.percent || 0)}%` }} />
+                  </div>
+                </div>
+              )}
+              {whisperState?.installed && (
+                <label>
+                  {t('ช่องทางถอดเสียงประชุมเริ่มต้น')}
+                  <select
+                    aria-label={t('ช่องทางถอดเสียงประชุมเริ่มต้น')}
+                    value={snapshot.settings.meetingAudioEngine || 'auto'}
+                    disabled={Boolean(busy)}
+                    onChange={e => {
+                      const nextEngine = e.target.value as 'auto' | 'local' | 'ai';
+                      void run('meetingAudioEngine', () => {
+                        const s = snapshot.settings;
+                        return call('settings', {
+                          assistant: s.assistant,
+                          team: s.team,
+                          theme: s.theme,
+                          meetingAudioEngine: nextEngine,
+                        });
+                      });
+                    }}
+                  >
+                    <option value="auto">{t('อัตโนมัติ (ใช้ Whisper ในเครื่องก่อน · ออฟไลน์)')}</option>
+                    <option value="local">{t('ใช้ Whisper ในเครื่องเสมอ (ออฟไลน์)')}</option>
+                    <option value="ai">{t('ใช้ AI ที่เลือกเมื่อรองรับ (Antigravity / Gemini / OpenAI)')}</option>
+                  </select>
+                </label>
+              )}
+            </>
+          )}
+          {whisperNote && (
+            <p className="small muted" role="status">
+              {whisperNote}
+            </p>
+          )}
+          {Boolean(whisperError) && (
+            <p className="small error-text" role="alert">
+              {explainError(whisperError)}
             </p>
           )}
         </section>

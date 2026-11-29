@@ -174,11 +174,17 @@ export function ConversationView({ v }: { v: AppView }) {
     workMode,
     workflow,
     workflowRef,
+    localWhisper,
   } = v;
-  const audioSupported = canTranscribeMeetingAudio(connection);
+  const localWhisperInstalled = Boolean(localWhisper?.installed);
+  const audioEngine = snapshot.settings.meetingAudioEngine || 'auto';
+  const audioSupported = canTranscribeMeetingAudio(connection, localWhisperInstalled);
   const meetingRecorder = useMeetingRecorder({
     api,
     connectionId,
+    connection,
+    localWhisperInstalled,
+    audioEngine,
     ensureSession: ensureSessionForAudio,
     onAttached: attachExternalFile,
     onSaved: message => notify(message, 'info'),
@@ -1278,7 +1284,7 @@ export function ConversationView({ v }: { v: AppView }) {
                           audioSupported
                             ? t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')
                             : t(
-                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่องในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API',
                               )
                         }
                         disabled={
@@ -1300,7 +1306,7 @@ export function ConversationView({ v }: { v: AppView }) {
                           audioSupported
                             ? t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')
                             : t(
-                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่องในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API',
                               )
                         }
                         disabled={

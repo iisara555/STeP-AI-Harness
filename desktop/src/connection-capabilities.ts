@@ -16,15 +16,43 @@ const CHAT_ONLY_COMPATIBLE_PRESETS = new Set([
   'groq',
 ]);
 
-/** Whether this connection supports direct meeting audio transcription (Gemini API, OpenAI API, or custom OpenAI-compatible server). */
-export function canTranscribeMeetingAudio(c?: Connection): boolean {
+/** Whether this connection itself supports direct meeting audio transcription (Antigravity, Gemini API, OpenAI API, or custom OpenAI-compatible server). */
+export function canTranscribeAudioWithConnection(c?: Connection): boolean {
   if (!c || !c.ready || c.policyBlocked) return false;
+  if (c.provider === 'antigravity' && c.mode === 'subscription') return true;
   if (c.provider === 'gemini' && c.mode === 'api') return true;
   if (c.provider === 'openai' && c.mode === 'api') return true;
   if (c.provider === 'compatible' && (c.protocol || 'openai') === 'openai') {
     return !c.preset || !CHAT_ONLY_COMPATIBLE_PRESETS.has(c.preset);
   }
   return false;
+}
+
+/** Whether meeting audio transcription is ready using either local offline Whisper or the active AI connection. */
+export function canTranscribeMeetingAudio(c?: Connection, localWhisperInstalled = false): boolean {
+  if (!c || !c.ready || c.policyBlocked) return false;
+  if (localWhisperInstalled) return true;
+  return canTranscribeAudioWithConnection(c);
+}
+
+/** Resolve which transcription backend will run for the current connection, Whisper install state, and user preference. */
+export function resolveEffectiveAudioMode(
+  c: Connection | undefined,
+  localWhisperInstalled: boolean,
+  preference: 'auto' | 'local' | 'ai' = 'auto',
+): 'local' | 'ai' | 'none' {
+  const aiReady = canTranscribeAudioWithConnection(c);
+  if (preference === 'local') {
+    if (localWhisperInstalled) return 'local';
+    return aiReady ? 'ai' : 'none';
+  }
+  if (preference === 'ai') {
+    if (aiReady) return 'ai';
+    return localWhisperInstalled ? 'local' : 'none';
+  }
+  if (localWhisperInstalled) return 'local';
+  if (aiReady) return 'ai';
+  return 'none';
 }
 
 export type Capability = {
