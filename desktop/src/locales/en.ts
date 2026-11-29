@@ -29,6 +29,10 @@ import { uxToolsEn } from './ux-tools-en';
 import { uxReviewEn } from './ux-review-en';
 import { googleChangesEn } from './google-changes-en';
 export const en: Record<string, string> = {
+  'คำถามข้อมูล STeP แบบสั้นค้นเอกสารที่ลงทะเบียนและจำกัดรอบเปิดอ่านเพิ่ม':
+    'Short STeP questions search registered documents and limit additional reads.',
+  'ถอดเสียงประชุมภาษาไทยด้วย Local Whisper บนเครื่อง หรือ Antigravity ตามการเชื่อมต่อที่เลือก':
+    'Transcribe Thai meeting audio with Local Whisper on your device or Antigravity, depending on the selected connection.',
   'แนบไฟล์เสียงหรืออัดเสียงจากหน้ารายงานการประชุมเพื่อถอดข้อความภาษาไทย แล้วนำไปสรุปมติและงานที่ต้องติดตาม':
     'Attach or record meeting audio in the minutes tool, transcribe it in Thai, and use the transcript to draft decisions and follow-up actions.',
   'ดูกราฟจากตัวเลขในแชตและส่งออกได้ ตาราง Excel นับยอดรายโครงการและงบหลักพันล้านโดยไม่บวกแถวรวมซ้ำ':
