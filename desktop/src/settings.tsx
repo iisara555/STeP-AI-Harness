@@ -20,9 +20,8 @@ import { AIConnections } from './ai-connections';
 import { CredentialSettings } from './credential-settings';
 import { DeveloperDiagnostics } from './developer-diagnostics';
 import { StartupSettings } from './startup-settings';
-import { explainError } from './messages';
+import { explainError, initial, shownDate } from './messages';
 import { Avatar, pickableAvatars } from './avatars';
-import { initial } from './messages';
 import type { Snapshot } from './types';
 import { language, localized, t, teamName } from './i18n';
 import { INTERACTION_STYLES, LANGUAGE_STYLES, interactionStyleId, languageStyleId } from './speaking-styles';
@@ -180,8 +179,12 @@ export function SettingsPanel({
     source: 'bundled' | 'pack';
     packVersion?: string;
     publishedAt?: string;
+    lastCheckedAt?: string;
     documentCount?: number;
+    updated?: boolean;
   } | null>(null);
+  const [knowledgePackNote, setKnowledgePackNote] = useState('');
+  const [knowledgePackError, setKnowledgePackError] = useState<unknown>();
   const [busy, setBusy] = useState('');
   const panelRef = useRef<HTMLDivElement>(null),
     footerRef = useRef<HTMLDivElement>(null);
@@ -224,11 +227,14 @@ export function SettingsPanel({
       .catch(error => {
         if (active) onError(error);
       });
+    setKnowledgePackError(undefined);
     void call('knowledgePackStatus')
       .then(status => {
         if (active) setKnowledgePack(status);
       })
-      .catch(() => {});
+      .catch(error => {
+        if (active) setKnowledgePackError(error);
+      });
     return () => {
       active = false;
     };
@@ -310,7 +316,7 @@ export function SettingsPanel({
   ] as const;
   const keywords = {
     general:
-      'ชื่อ ทีม ผู้ช่วย รูป โปรไฟล์ สไตล์ โฟลเดอร์ ตรวจงาน Skill review เริ่มโปรแกรม เปิดเครื่อง startup Windows chat language profile team style folder',
+      'ชื่อ ทีม ผู้ช่วย รูป โปรไฟล์ สไตล์ โฟลเดอร์ ตรวจงาน Skill review เริ่มโปรแกรม เปิดเครื่อง startup Windows คลังความรู้ เอกสาร อัปเดต knowledge pack chat language profile team style folder',
     ai: 'AI บัญชี โมเดล ทดสอบ account model test',
     credentials: 'Google ปฏิทิน Gmail รหัสผ่าน ที่อยู่ พัก บัญชี password address pause calendar',
     appearance: 'ภาษา ธีม ฟอนต์ แบบอักษร มีหัว ไม่มีหัว language theme font looped loopless display',
@@ -641,14 +647,17 @@ export function SettingsPanel({
           </p>
           <div className="folder-row">
             <span>
-              {knowledgePack?.source === 'pack'
-                ? t(
-                    'ชุดอัปเดตล่าสุดรุ่น {0} ({1} ฉบับ · เผยแพร่ {2})',
-                    knowledgePack.packVersion || '',
-                    knowledgePack.documentCount || 0,
-                    knowledgePack.publishedAt || '',
-                  )
-                : t('ชุดติดมากับแอป')}
+              {knowledgePack === null && !knowledgePackError
+                ? t('กำลังตรวจสถานะคลังความรู้…')
+                : knowledgePack?.source === 'pack'
+                  ? t(
+                      'ชุดอัปเดตล่าสุดรุ่น {0} ({1} ฉบับ · เผยแพร่ {2})',
+                      knowledgePack.packVersion || '',
+                      knowledgePack.documentCount || 0,
+                      knowledgePack.publishedAt || '',
+                    )
+                  : t('ชุดติดมากับแอป')}
+              {knowledgePack?.lastCheckedAt ? ` · ${t('ตรวจล่าสุด {0}', shownDate(knowledgePack.lastCheckedAt, true))}` : ''}
             </span>
             <div className="choice-row">
               <button
@@ -656,12 +665,22 @@ export function SettingsPanel({
                 disabled={Boolean(busy)}
                 onClick={() =>
                   void run('knowledgePackRefresh', async () => {
-                    const next = await call('knowledgePackRefresh');
-                    setKnowledgePack(next);
+                    setKnowledgePackError(undefined);
+                    setKnowledgePackNote('');
+                    try {
+                      const next = await call('knowledgePackRefresh');
+                      setKnowledgePack(next);
+                      setKnowledgePackNote(
+                        next?.updated ? t('อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว') : t('คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว'),
+                      );
+                    } catch (error) {
+                      setKnowledgePackError(error);
+                      throw error;
+                    }
                   })
                 }
               >
-                <RefreshCw size={15} />
+                <RefreshCw size={15} className={busy === 'knowledgePackRefresh' ? 'spin' : ''} />
                 {busy === 'knowledgePackRefresh' ? t('กำลังอัปเดตคลังความรู้…') : t('ตรวจอัปเดตคลังความรู้')}
               </button>
               {knowledgePack?.source === 'pack' && (
@@ -670,17 +689,35 @@ export function SettingsPanel({
                   disabled={Boolean(busy)}
                   onClick={() =>
                     void run('knowledgePackReset', async () => {
-                      const next = await call('knowledgePackReset');
-                      setKnowledgePack(next);
+                      setKnowledgePackError(undefined);
+                      setKnowledgePackNote('');
+                      try {
+                        const next = await call('knowledgePackReset');
+                        setKnowledgePack(next);
+                        setKnowledgePackNote(t('กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว'));
+                      } catch (error) {
+                        setKnowledgePackError(error);
+                        throw error;
+                      }
                     })
                   }
                 >
                   <RotateCcw size={15} />
-                  {t('กลับไปใช้ชุดติดมากับแอป')}
+                  {busy === 'knowledgePackReset' ? t('กำลังย้อนกลับ…') : t('กลับไปใช้ชุดติดมากับแอป')}
                 </button>
               )}
             </div>
           </div>
+          {knowledgePackNote && (
+            <p className="small muted" role="status">
+              {knowledgePackNote}
+            </p>
+          )}
+          {Boolean(knowledgePackError) && (
+            <p className="small error-text" role="alert">
+              {explainError(knowledgePackError)}
+            </p>
+          )}
         </section>
       )}
       {page === 'appearance' && (

@@ -1071,10 +1071,24 @@ export class DesktopTools {
               examples: [],
               references: [],
             }));
+            const activeKnowledgeRoot = () => this.harness.knowledgeRoot?.() || this.harness.root;
+            const readContextPath = async (p: string) => {
+              if (p.startsWith('docs/knowledge/')) {
+                const kRoot = activeKnowledgeRoot();
+                if (kRoot !== this.harness.root) {
+                  try {
+                    return await this.context(p, undefined, kRoot);
+                  } catch {
+                    // Fall back to bundled copy if a non-overlay path is requested.
+                  }
+                }
+              }
+              return this.context(p);
+            };
             return instruction({
               id: target,
               route: c,
-              text: (await Promise.all(paths.map((p: string) => this.context(p)))).join('\n\n'),
+              text: (await Promise.all(paths.map((p: string) => readContextPath(p)))).join('\n\n'),
               availableResources: {
                 templates: resCatalog.templates.map(item => item.path),
                 examples: resCatalog.examples.map(item => item.path),
@@ -1098,21 +1112,26 @@ export class DesktopTools {
           }
           case 'reference': {
             const activeKnowledgeRoot = () => this.harness.knowledgeRoot?.() || this.harness.root;
+            const UNREADABLE_REF_STATUS = new Set(['unregistered', 'restricted', 'superseded', 'archived', 'withdrawn', 'not-provided']);
             if (a.action === 'catalog')
               return {
                 entries: (
-                  await new OrganizationKnowledge(activeKnowledgeRoot, this.harness.documentCatalog || (async () => [])).entries()
+                  await new OrganizationKnowledge(
+                    activeKnowledgeRoot,
+                    this.harness.documentCatalog || (async () => []),
+                    this.harness.root,
+                  ).entries()
                 ).map(entry => ({ id: entry.id, name: entry.title })),
               };
             let ref = (await this.harness.documentMetadata?.([target]))?.[0];
             // The AI sometimes names a document by its path or title instead of its ID; resolve those to the registered ID.
-            if (!ref?.path || ref.status === 'unregistered') {
+            if (!ref?.path || UNREADABLE_REF_STATUS.has(ref.status || '')) {
               const named = ((await this.harness.documentCatalog?.().catch(() => [])) || []).find(
                 (e: any) => e.path === target || e.title === target || target.endsWith('/' + e.path),
               );
               if (named) ref = (await this.harness.documentMetadata?.([named.id]))?.[0];
             }
-            if (!ref?.path || ref.status === 'unregistered') throw new Error('REFERENCE_UNAVAILABLE');
+            if (!ref?.path || UNREADABLE_REF_STATUS.has(ref.status || '')) throw new Error('REFERENCE_UNAVAILABLE');
             if (ref.title) scope.activity(tm('กำลังอ่านเอกสาร {0}', shortTitle(ref.title)));
             const knowledgeBase = ref.path.startsWith('docs/knowledge/') ? activeKnowledgeRoot() : this.harness.root;
             const text = await this.context(ref.path, undefined, knowledgeBase);

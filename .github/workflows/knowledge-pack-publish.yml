@@ -93,14 +93,19 @@ jobs:
               --title "STeP Knowledge Pack · live feed" \
               --notes "Checksum-verified STeP organization knowledge feed read automatically by STeP Desktop (manifest/documents.yaml + docs/knowledge/*.md)."
           fi
-          # Upload all document files first and the manifest last so live apps never see a partial pack.
-          DOC_ASSETS=$(find dist/knowledge-pack -maxdepth 1 -type f ! -name 'knowledge-pack-manifest.json' | sort)
-          gh release upload knowledge-latest $DOC_ASSETS --clobber
+          # Upload all versioned document assets first and the manifest last so live apps never see a mismatched checksum.
+          mapfile -t DOC_ASSETS < <(find dist/knowledge-pack -maxdepth 1 -type f ! -name 'knowledge-pack-manifest.json' | sort)
+          if [ "${#DOC_ASSETS[@]}" -eq 0 ]; then
+            echo "No knowledge pack assets generated"
+            exit 1
+          fi
+          gh release upload knowledge-latest "${DOC_ASSETS[@]}" --clobber
           gh release upload knowledge-latest dist/knowledge-pack/knowledge-pack-manifest.json --clobber
           gh release edit knowledge-latest \
             --target "$GITHUB_SHA" \
             --notes "Latest STeP Knowledge Pack **v${PACK_VERSION}** (commit \`${GITHUB_SHA::7}\`). Every file is SHA-256 verified by STeP Desktop before activation."
-          # Remove stale assets that are no longer part of the current pack.
-          for asset in $(gh release view knowledge-latest --json assets -q '.assets[].name'); do
+          # Remove stale assets from older packs after the new manifest is live.
+          while IFS= read -r asset; do
+            [ -n "$asset" ] || continue
             [ -e "dist/knowledge-pack/$asset" ] || gh release delete-asset knowledge-latest "$asset" --yes
-          done
+          done < <(gh release view knowledge-latest --json assets -q '.assets[].name')

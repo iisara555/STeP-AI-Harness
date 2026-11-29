@@ -62,7 +62,8 @@ function parseReadableKnowledgePaths(yamlText) {
 }
 
 const sha256 = buf => createHash('sha256').update(buf).digest('hex');
-const flatAssetName = relPath => relPath.replace(/\//g, '__');
+// Version-prefix flat release assets so uploading a new release never overwrites files referenced by the previous live manifest.
+const flatAssetName = (relPath, version) => `${version}__${relPath.replace(/\//g, '__')}`;
 
 const args = process.argv.slice(2);
 const arg = name => {
@@ -96,7 +97,7 @@ for (const rel of docPaths) {
     path: rel,
     sha256: sha256(bytes),
     bytes: bytes.length,
-    ...(flatAssets ? { url: `${baseUrl}/${flatAssetName(rel)}` } : {}),
+    ...(flatAssets ? { url: `${baseUrl}/${flatAssetName(rel, packVersion)}` } : {}),
   });
 }
 
@@ -109,7 +110,7 @@ const manifest = {
     path: yamlRel,
     sha256: sha256(yamlBytes),
     bytes: yamlBytes.length,
-    ...(flatAssets ? { url: `${baseUrl}/${flatAssetName(yamlRel)}` } : {}),
+    ...(flatAssets ? { url: `${baseUrl}/${flatAssetName(yamlRel, packVersion)}` } : {}),
   },
   files,
 };
@@ -117,9 +118,9 @@ const manifest = {
 if (outDir) {
   await mkdir(outDir, { recursive: true });
   if (flatAssets) {
-    await copyFile(join(ROOT, yamlRel), join(outDir, flatAssetName(yamlRel)));
+    await copyFile(join(ROOT, yamlRel), join(outDir, flatAssetName(yamlRel, packVersion)));
     for (const f of files) {
-      await copyFile(join(ROOT, f.path), join(outDir, flatAssetName(f.path)));
+      await copyFile(join(ROOT, f.path), join(outDir, flatAssetName(f.path, packVersion)));
     }
   } else {
     await mkdir(join(outDir, 'manifest'), { recursive: true });

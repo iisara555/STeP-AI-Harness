@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { lstat, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { estimateTextTokens } from '../../src/modules/context-budget/index.js';
 
@@ -158,39 +158,68 @@ export class OrganizationKnowledge {
   constructor(
     private root: string | (() => string),
     private catalog: () => Promise<CatalogEntry[]>,
+    private bundledRoot?: string,
   ) {}
-  private resolveRoot() {
+  private resolveActiveRoot() {
     return typeof this.root === 'function' ? this.root() : this.root;
   }
+  private resolveFallbackRoot() {
+    return this.bundledRoot || this.resolveActiveRoot();
+  }
+  /** Resolve a registered document path safely: docs/knowledge/* prefers the active overlay pack; bundled rules/guides stay on bundledRoot. */
+  private async resolveDocumentFile(entryPath: string, activeRoot: string, fallbackRoot: string): Promise<string | undefined> {
+    const candidates = entryPath.startsWith('docs/knowledge/')
+      ? activeRoot === fallbackRoot
+        ? [activeRoot]
+        : [activeRoot, fallbackRoot]
+      : [fallbackRoot];
+    for (const base of candidates) {
+      const full = resolve(base, entryPath);
+      const rel = relative(base, full);
+      if (rel.startsWith('..') || isAbsolute(rel)) continue;
+      const linkInfo = await lstat(full).catch(() => undefined);
+      if (!linkInfo || linkInfo.isSymbolicLink() || !linkInfo.isFile()) continue;
+      const [realBase, realFile] = await Promise.all([realpath(base).catch(() => ''), realpath(full).catch(() => '')]);
+      if (!realBase || !realFile) continue;
+      const realRel = relative(realBase, realFile);
+      if (realRel.startsWith('..') || isAbsolute(realRel)) continue;
+      return realFile;
+    }
+    return undefined;
+  }
   async entries() {
-    const activeRoot = this.resolveRoot();
+    const activeRoot = this.resolveActiveRoot();
+    const fallbackRoot = this.resolveFallbackRoot();
     return (await this.catalog().catch(() => [])).filter(entry => {
-      const rel = relative(activeRoot, resolve(activeRoot, entry.path));
-      return (
-        entry.path &&
-        !rel.startsWith('..') &&
-        !isAbsolute(rel) &&
-        !['restricted', 'superseded', 'archived', 'withdrawn', 'not-provided'].includes(entry.status || '')
-      );
+      if (!entry.path || ['restricted', 'superseded', 'archived', 'withdrawn', 'not-provided'].includes(entry.status || '')) return false;
+      const base = entry.path.startsWith('docs/knowledge/') ? activeRoot : fallbackRoot;
+      const rel = relative(base, resolve(base, entry.path));
+      return !rel.startsWith('..') && !isAbsolute(rel);
     });
   }
   private async load() {
-    const activeRoot = this.resolveRoot();
+    const activeRoot = this.resolveActiveRoot();
+    const fallbackRoot = this.resolveFallbackRoot();
     const entries = await this.entries();
-    const versions = await Promise.all(
+    const resolved = await Promise.all(
       entries.map(async entry => {
-        const info = await stat(resolve(activeRoot, entry.path), { bigint: true }).catch(() => undefined);
-        return [entry, info ? `${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}` : 'missing'];
+        const filePath = await this.resolveDocumentFile(entry.path, activeRoot, fallbackRoot);
+        const info = filePath ? await stat(filePath, { bigint: true }).catch(() => undefined) : undefined;
+        return {
+          entry,
+          filePath,
+          version: info ? `${filePath}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}` : 'missing',
+        };
       }),
     );
-    const revision = JSON.stringify([activeRoot, versions]);
+    const revision = JSON.stringify([activeRoot, fallbackRoot, resolved.map(r => [r.entry, r.version])]);
     if (!this.sections || this.revision !== revision) {
       this.revision = revision;
       this.sections = (async () => {
         const all: Section[] = [];
         const documents = new Map<string, string>();
-        for (const entry of entries) {
-          const body = await readFile(resolve(activeRoot, entry.path), 'utf8').catch(() => '');
+        for (const { entry, filePath } of resolved) {
+          const body = filePath ? await readFile(filePath, 'utf8').catch(() => '') : '';
           if (body.trim()) documents.set(entry.path, body.trim());
           const provenance = snapshotContext(body);
           for (const part of body.split(/\n(?=#{1,3} )/)) {

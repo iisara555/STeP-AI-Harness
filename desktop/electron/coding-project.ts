@@ -4,7 +4,22 @@ import { dirname, join, sep } from 'node:path';
 import { CODING_CHECKS, type CodingCheck, type CodingPackage, type CodingProject, type PackageManager } from '../src/coding-project';
 import type { Workbench } from './workbench';
 
-const CODING_MARKERS = new Set(['.git', 'package.json', 'tsconfig.json', 'pyproject.toml', 'Cargo.toml', 'go.mod', 'Makefile']);
+const CODING_MARKERS = new Set([
+  '.git',
+  'package.json',
+  'tsconfig.json',
+  'pyproject.toml',
+  'requirements.txt',
+  'Cargo.toml',
+  'go.mod',
+  'Makefile',
+  'pom.xml',
+  'build.gradle',
+  'build.gradle.kts',
+  'composer.json',
+  'pubspec.yaml',
+]);
+const CODING_SUFFIX_RE = /\.(?:csproj|sln|fsproj)$/i;
 
 /** Lightweight check for whether an employee's active workspace is a software repository rather than an office folder. */
 export async function hasCodingWorkspace(workspace?: string): Promise<boolean> {
@@ -12,14 +27,19 @@ export async function hasCodingWorkspace(workspace?: string): Promise<boolean> {
   try {
     const entries = await readdir(workspace, { withFileTypes: true });
     for (const entry of entries) {
-      if (CODING_MARKERS.has(entry.name)) return true;
+      if (CODING_MARKERS.has(entry.name) || CODING_SUFFIX_RE.test(entry.name)) return true;
     }
-    const subdirs = entries.filter(e => e.isDirectory() && (ROOT_PACKAGES.includes(e.name) || GROUPS.includes(e.name)));
+    const subdirs = entries
+      .filter(e => e.isDirectory() && (ROOT_PACKAGES.includes(e.name) || GROUPS.includes(e.name)))
+      .sort((a, b) => a.name.localeCompare(b.name));
     for (const dir of subdirs) {
       const dirPath = join(workspace, dir.name);
       if (GROUPS.includes(dir.name)) {
         const nested = await readdir(dirPath, { withFileTypes: true }).catch(() => []);
-        for (const child of nested.filter(e => e.isDirectory()).slice(0, 12)) {
+        for (const child of nested
+          .filter(e => e.isDirectory())
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .slice(0, 12)) {
           const hit = await stat(join(dirPath, child.name, 'package.json')).catch(() => null);
           if (hit?.isFile()) return true;
         }
