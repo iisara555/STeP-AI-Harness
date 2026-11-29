@@ -23,6 +23,11 @@ export function ToolScreens({ v }: { v: AppView }) {
     consumedDocumentTask,
     documentsOpened,
     draftDocument,
+    localWhisper,
+    whisperProgress,
+    installLocalWhisper,
+    cancelLocalWhisper,
+    setMeetingAudioEngine,
     mediaOpened,
     mediaToChat,
     notify,
@@ -92,6 +97,12 @@ export function ToolScreens({ v }: { v: AppView }) {
             attachAudio={attachDocumentAudio}
             createAudioSession={createDocumentAudioSession}
             detach={detachDocument}
+            localWhisper={localWhisper}
+            whisperProgress={whisperProgress}
+            audioEngine={snapshot.settings.meetingAudioEngine || 'auto'}
+            onAudioEngineChange={setMeetingAudioEngine}
+            onInstallWhisper={installLocalWhisper}
+            onCancelWhisper={cancelLocalWhisper}
             draft={draftDocument}
             existingDraft={
               session?.documentTool && (session.draft.trim() || session.proposals.length)
@@ -133,6 +144,8 @@ export function ToolScreens({ v }: { v: AppView }) {
             selectionDisabled={running}
             vaultOrigin={vaultOrigin}
             snapshot={snapshot}
+            localWhisper={localWhisper}
+            whisperProgress={whisperProgress}
             call={api.call}
             refresh={refresh}
             openWizard={showWizard}

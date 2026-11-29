@@ -51,7 +51,8 @@ export const STEP_HOST_PERMISSION = 'mcp(step_host/step_host)';
  * built-in read, URL read and the schema-file read under it in the same check. Tools outside those namespaces (such as
  * search_web) are stopped by the host on their first step in both modes.
  */
-export const antigravityToolPermission = (bridge: boolean, images = false) => (bridge || images ? 'request-review' : 'strict');
+export const antigravityToolPermission = (bridge: boolean, images = false, audio = false) =>
+  bridge || images || audio ? 'request-review' : 'strict';
 
 /** agy's on-demand schema file for the step_host tool in an isolated home; agy may read it before call_mcp_tool. */
 export const stepHostSchemaFile = (home: string) => join(home, '.gemini', 'antigravity-cli', 'mcp', 'step_host', 'step_host.json');
@@ -64,15 +65,27 @@ export const stepHostSchemaFile = (home: string) => join(home, '.gemini', 'antig
  * config and the agent's `mcpServers` list only step_host, and the host stops the run on the first tool step that is
  * not step_host (`TOOL_DENIED`). Without the bridge, every MCP tool stays denied.
  */
-export function antigravityPermissions(bridge: boolean, images?: { home: string }) {
-  if (!bridge && !images) return { allow: [] as string[], ask: [] as string[], deny: ANTIGRAVITY_DENY };
+export function antigravityPermissions(bridge: boolean, images?: { home: string }, audio?: { path: string }) {
+  if (!bridge && !images && !audio) return { allow: [] as string[], ask: [] as string[], deny: ANTIGRAVITY_DENY };
+  const audioRules = audio
+    ? (() => {
+        const fwd = audio.path.replace(/\\/g, '/');
+        return fwd === audio.path ? [`read_file(${audio.path})`] : [`read_file(${audio.path})`, `read_file(${fwd})`];
+      })()
+    : [];
   return {
-    allow: [...(bridge ? [STEP_HOST_PERMISSION] : []), ...(images ? [IMAGE_PERMISSION, ...brainReadRules(images.home)] : [])],
+    allow: [
+      ...(bridge ? [STEP_HOST_PERMISSION] : []),
+      ...(images ? [IMAGE_PERMISSION, ...brainReadRules(images.home)] : []),
+      ...audioRules,
+    ],
     ask: [] as string[],
     // With attached pictures agy must read back the media file it saved for the image tool's result (it refused that
-    // read under read_file(*), 2026-10-31), so reads are allowed only under its own brain folder. Any other read
-    // matches no rule (Ask, soft-denied headless) and the host stops every view_file outside that conversation's media.
-    deny: ANTIGRAVITY_DENY.filter(rule => rule !== 'mcp(*)' && (!images || rule !== 'read_file(*)')),
+    // read under read_file(*), 2026-10-31), so reads are allowed only under its own brain folder. For meeting audio
+    // transcription, reads are allowed only for the single staged audio file in the throwaway workspace; every other
+    // native namespace (write_file, read_url, execute_url, command, unsandboxed, mcp) stays denied and the host stops
+    // any view_file/read_file step naming a different path.
+    deny: ANTIGRAVITY_DENY.filter(rule => (!(bridge || images) || rule !== 'mcp(*)') && (!(images || audio) || rule !== 'read_file(*)')),
   };
 }
 
@@ -113,6 +126,7 @@ export async function antigravityHome(
     nativeBridge?: GovernedBridgeExecutor;
     signal?: AbortSignal;
     images?: VisionInput[];
+    stagedAudio?: { fileName: string; bytes: Buffer };
   },
   profile = { home: profileHome(), platform: process.platform },
 ) {
@@ -122,6 +136,7 @@ export async function antigravityHome(
   const settings = join(home, '.gemini', 'antigravity-cli', 'settings.json');
   const agent = join(home, '.gemini', 'config', 'agents', AGENT, 'agent.md');
   let bridge: AntigravityMcpBridge | undefined;
+  let stagedAudioPath: string | undefined;
   const close = async () => {
     if (dirname(resolve(home)) !== base || !home.startsWith(join(base, 'antigravity-'))) throw new Error('INVALID_RUNTIME_HOME');
     await bridge?.close().catch(() => {});
@@ -137,6 +152,13 @@ export async function antigravityHome(
     // so without it every message started `agy --bg-updater`, which flashed a console window on Windows.
     // AGY_CLI_DISABLE_AUTO_UPDATE below does not stop that spawn (checked with the Windows 1.2.17 binary).
     await writeFile(join(dirname(settings), 'last_check.timestamp'), '');
+    if (context.stagedAudio) {
+      if (!/^meeting\.(?:mp3|m4a|wav|ogg|webm|flac|aac)$/i.test(context.stagedAudio.fileName)) {
+        throw new Error('AUDIO_FORMAT_INVALID');
+      }
+      stagedAudioPath = join(cwd, context.stagedAudio.fileName);
+      await writeFile(stagedAudioPath, context.stagedAudio.bytes, { mode: 0o600 });
+    }
     const bridgeConfig = context.nativeBridge
       ? await (bridge = new AntigravityMcpBridge(context.nativeBridge, context.signal)).start(home)
       : undefined;
@@ -144,10 +166,14 @@ export async function antigravityHome(
     await writeFile(
       settings,
       JSON.stringify({
-        toolPermission: antigravityToolPermission(Boolean(bridgeConfig), Boolean(imageConfig)),
+        toolPermission: antigravityToolPermission(Boolean(bridgeConfig), Boolean(imageConfig), Boolean(stagedAudioPath)),
         artifactReviewPolicy: 'asks-for-review',
         allowNonWorkspaceAccess: false,
-        permissions: antigravityPermissions(Boolean(bridgeConfig), imageConfig ? { home } : undefined),
+        permissions: antigravityPermissions(
+          Boolean(bridgeConfig),
+          imageConfig ? { home } : undefined,
+          stagedAudioPath ? { path: stagedAudioPath } : undefined,
+        ),
       }),
       { mode: 0o600 },
     );
@@ -169,10 +195,11 @@ export async function antigravityHome(
       await writeFile(join(dirname(settings), 'mcp_config.json'), mcpPayload, { mode: 0o600 });
       await writeFile(join(home, '.gemini', 'config', 'mcp_config.json'), mcpPayload, { mode: 0o600 });
     }
-    // Declare only harmless finish (plus governed step_host when nativeBridge is active) and opt out of the built-in
-    // tools and prompt sections (excludeDefaultComponents, agy 1.2.1+).
+    // Declare only harmless finish (plus governed step_host when nativeBridge is active, or view_file for a single staged
+    // meeting audio file) and opt out of the built-in tools and prompt sections (excludeDefaultComponents, agy 1.2.1+).
     const tools = [
       'finish',
+      ...(stagedAudioPath ? ['view_file'] : []),
       ...(bridgeConfig ? ['mcp:step_host:step_host'] : []),
       ...(imageConfig ? [`mcp:${IMAGE_SERVER}:${IMAGE_TOOL}`] : []),
     ];
@@ -213,8 +240,10 @@ export async function antigravityHome(
     images: context.images?.length
       ? { schemaFile: imageSchemaFile(home), media: (conversation: string) => mediaStepsDir(home, conversation) }
       : undefined,
+    /** Set only for meeting audio transcription: the single staged audio file the model may read. */
+    audioFile: stagedAudioPath,
     /** The permission mode agy must report in init. */
-    permission: antigravityToolPermission(Boolean(bridge), Boolean(context.images?.length)),
+    permission: antigravityToolPermission(Boolean(bridge), Boolean(context.images?.length), Boolean(stagedAudioPath)),
     close,
   };
 }
@@ -509,6 +538,28 @@ export function imageStep(step: any, images: ImageSteps, conversation: string): 
 }
 
 /**
+ * The only tool step a meeting-audio transcription run lets pass: `view_file` (agy 1.2–1.3) or `read_file` (agy 1.5+)
+ * pointing at the exact single staged audio file inside the throwaway workspace. Every other tool, argument, or path
+ * immediately terminates the agy process tree (`TOOL_DENIED`).
+ */
+export function audioStep(step: any, audioFile: string): boolean {
+  const name = step.tool_name ?? step.tool_call?.name ?? step.tool_info?.name;
+  if (name !== 'view_file' && name !== 'read_file') return false;
+  const args: any = stepArguments(step);
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return false;
+  const entries = Object.entries(args);
+  if (entries.length !== 1) return false;
+  const [key, value] = entries[0];
+  if ((key !== 'AbsolutePath' && key !== 'Path') || typeof value !== 'string' || !value.trim()) return false;
+  return samePath(resolve(value), audioFile);
+}
+
+/** Strip any leading empty-object artifact agy may emit when `finish` accompanies a plain-text transcript. */
+export function cleanAntigravityAudioTranscript(raw: string): string {
+  return raw.replace(/^\s*\{\}\s*\r?\n/, '').trim();
+}
+
+/**
  * Follows one turn's step updates and result. Text is passed on as it arrives; the returned answer is the validated final
  * response. `turns` is how many turns the process answered before this one: a later turn may report either its own
  * number of turns or the conversation's.
@@ -523,9 +574,11 @@ function turnReader(
   bridgeSchema?: string,
   /** Set when pictures are attached: the steps that view them pass too. */
   images?: ImageSteps,
+  /** Set only for meeting audio transcription: the single staged audio file that view_file/read_file may open. */
+  audioFile?: string,
 ) {
   const allowGovernedBridge = Boolean(bridgeSchema);
-  const toolTurns = allowGovernedBridge || Boolean(images);
+  const toolTurns = allowGovernedBridge || Boolean(images) || Boolean(audioFile);
   let text = '';
   let result: any;
   return {
@@ -539,6 +592,7 @@ function turnReader(
         if (step.step_type === 'tool' || step.tool_name !== undefined || step.tool_call !== undefined) {
           if (bridgeSchema && governedBridgeStep(step, bridgeSchema)) return undefined;
           if (images && imageStep(step, images, conversation())) return undefined;
+          if (audioFile && audioStep(step, audioFile)) return undefined;
           throw new Error('TOOL_DENIED');
         }
         if (step.step_type === 'agent_response' && step.text_delta !== undefined) {
@@ -1235,6 +1289,112 @@ export async function antigravityModels(connection: Connection, context: Pick<Pr
     });
   } catch (error) {
     clean = !(error as any)?.shutdownIncomplete;
+    throw error;
+  } finally {
+    if (clean) await home.close();
+  }
+}
+
+/**
+ * Transcribe a validated meeting audio recording using the employee's signed-in Antigravity CLI (`agy`).
+ * Runs in an isolated throwaway home containing ONLY `workspace/meeting.<ext>`, with native writes/commands/URLs/MCP
+ * denied in settings and host-side `audioStep` verification stopping any tool call outside that single staged file.
+ */
+export async function transcribeAudioWithAntigravity(input: {
+  executable: string;
+  model: string;
+  extension: string;
+  bytes: Buffer;
+  prompt: string;
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  onUsage?: (count: TokenCount) => void;
+}): Promise<{ transcript: string; backendLabel: string; charCount: number }> {
+  if (!input.executable) throw new Error('ANTIGRAVITY_RUNTIME_REQUIRED');
+  if (!/^gemini-[\w.-]{1,93}$/.test(input.model)) throw new Error('MODEL_NOT_AVAILABLE');
+  if (input.signal?.aborted) throw new Error('CANCELLED');
+
+  const timeoutMs = input.timeoutMs ?? 240_000;
+  const fakeConnection: Connection = {
+    id: 'antigravity-audio',
+    provider: 'antigravity',
+    mode: 'subscription',
+    model: input.model,
+    executable: input.executable,
+    ready: true,
+    note: '',
+  };
+
+  const home = await antigravityHome({
+    cwd: input.cwd,
+    env: input.env,
+    system: [
+      input.prompt,
+      'กติกาความปลอดภัยของเครื่องมือ: เรียก view_file เฉพาะไฟล์เสียงที่แนบไว้ในข้อความของผู้ใช้เท่านั้น ห้ามเรียกเครื่องมืออื่นและห้ามเปิดไฟล์อื่น ส่งออกเฉพาะบทถอดความตามที่ได้ยินจริงเท่านั้น',
+    ].join('\n\n'),
+    stagedAudio: { fileName: `meeting.${input.extension}`, bytes: input.bytes },
+  });
+  let clean = true;
+  let conversation = '';
+  try {
+    await checkAntigravity(input.executable, home, input.signal);
+    const reader = turnReader(
+      () => conversation,
+      0,
+      () => {},
+      count => input.onUsage?.(count),
+      undefined,
+      undefined,
+      undefined,
+      home.audioFile,
+    );
+    const userPrompt = `เปิดไฟล์เสียงประชุมที่ "${home.audioFile}" ด้วย view_file แล้วถอดความตามกติกา ส่งออกเฉพาะบทถอดความเท่านั้น`;
+    let rawAnswer = '';
+    await runAntigravity(
+      input.executable,
+      [
+        '--agent',
+        AGENT,
+        '--disable-slash-commands',
+        '--input-format',
+        'stream-json',
+        '--output-format',
+        'stream-json',
+        '--print-timeout',
+        '5m',
+        '--model',
+        input.model,
+      ],
+      home,
+      {
+        signal: input.signal,
+        timeoutMs,
+        holdInput: true,
+        line: (line, send) => {
+          const event = parseEvent(line);
+          if (event.event === 'init') {
+            if (conversation) throw new Error('ANTIGRAVITY_POLICY_UNCONFIRMED');
+            conversation = checkInit(event, home.cwd, fakeConnection, home.permission);
+            send({ event: 'user', message: { content: userPrompt } });
+            return;
+          }
+          rawAnswer = reader.read(event) ?? rawAnswer;
+        },
+      },
+    );
+    if (!reader.result || reader.result.status !== 'SUCCESS' || !rawAnswer) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+    const transcript = cleanAntigravityAudioTranscript(rawAnswer).slice(0, 160_000);
+    if (!transcript) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+    return {
+      transcript,
+      backendLabel: `Antigravity (${input.model})`,
+      charCount: transcript.length,
+    };
+  } catch (error) {
+    clean = !(error as any)?.shutdownIncomplete;
+    if (input.signal?.aborted) throw new Error('CANCELLED');
     throw error;
   } finally {
     if (clean) await home.close();
