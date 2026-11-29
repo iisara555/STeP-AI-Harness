@@ -173,7 +173,90 @@ test('short organization lookups use current evidence and stop before searching 
       assert.equal(done.status, 'review', question);
       assert.match(done.messages.at(-1)!.text, /ยังยืนยัน/);
       assert.doesNotMatch(captured.prompt, /RUN-HISTORY-EXAMPLE/);
+      assert.doesNotMatch(captured.prompt, /Use web evidence only/);
+      assert.doesNotMatch(captured.prompt, /reply "ต่อ"/);
       assert.match(captured.prompt, new RegExp('\\[' + source + '\\]'));
+    } finally {
+      store.close();
+    }
+  }
+});
+
+test('personal schedule/mail queries mentioning STeP, live public events, and chats with prior files keep full tools', async () => {
+  const { isDirectKnowledgeQuestion } = await import('../electron/knowledge');
+  for (const excluded of [
+    'วันนี้มีประชุม STeP กี่โมง',
+    'พรุ่งนี้มีนัดกับอุทยานวิทยาศาสตร์ไหม',
+    'วันนี้มีงานค้างของ STeP อะไรบ้าง',
+    'เดือนนี้ STeP มีกิจกรรมอะไรบ้าง',
+    'ตอนนี้ STeP เปิดรับสมัครงานตำแหน่งอะไรบ้าง',
+  ]) {
+    assert.equal(isDirectKnowledgeQuestion(excluded), false, excluded);
+  }
+
+  // Personal calendar query mentioning STeP must reach google_workspace instead of being blocked by directLookup
+  {
+    const captured = { prompt: '', system: '', webSearch: [] as boolean[] };
+    const executed: string[] = [];
+    const { store, work, session } = service(
+      captured,
+      false,
+      true,
+      {
+        toolLoop: () => true,
+        tools: async () => ({
+          enabled: () => true,
+          check: async () => {},
+          readOnly: () => true,
+          outgoing: async value => value,
+          execute: async request => {
+            executed.push(request.tool);
+            return '{"events":[{"summary":"ประชุม STeP 14:00"}]}';
+          },
+        }),
+      },
+      [toolRequest('google_workspace', ''), 'วันนี้มีประชุม STeP เวลา 14:00 น.'],
+    );
+    try {
+      await work.run(session.id, 'วันนี้มีประชุม STeP กี่โมง', '', true, undefined, 'chat');
+      assert.deepEqual(executed, ['google_workspace']);
+    } finally {
+      store.close();
+    }
+  }
+
+  // Chat with a previously uploaded file keeps conversation history and file tools even on a short factual follow-up
+  {
+    const captured = { prompt: '', system: '', webSearch: [] as boolean[] };
+    const executed: string[] = [];
+    const { store, work, session } = service(
+      captured,
+      false,
+      true,
+      {
+        toolLoop: () => true,
+        tools: async () => ({
+          enabled: () => true,
+          check: async () => {},
+          readOnly: () => true,
+          outgoing: async value => value,
+          execute: async request => {
+            executed.push(request.tool);
+            return 'อัตราค่าวิทยากรในไฟล์แนบ 1,200 บาท/ชั่วโมง';
+          },
+        }),
+      },
+      [toolRequest('search_files', '.'), 'ตามไฟล์แนบระบุ 1,200 บาท/ชั่วโมง'],
+    );
+    try {
+      const previous = store.session(session.id);
+      previous.originalQuery = 'สรุปไฟล์โครงการนี้ให้หน่อย RUN-FILE-HISTORY';
+      previous.messages.push({ role: 'user', text: previous.originalQuery, at: new Date().toISOString() });
+      previous.files = [{ name: 'project.docx', text: 'อัตราค่าวิทยากร 1,200 บาท', at: new Date().toISOString() }];
+      store.save(previous);
+      await work.run(session.id, 'ค่าวิทยากรในเอกสารเท่าไหร่', '', true, undefined, 'chat');
+      assert.deepEqual(executed, ['search_files']);
+      assert.match(captured.prompt, /RUN-FILE-HISTORY/);
     } finally {
       store.close();
     }

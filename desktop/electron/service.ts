@@ -296,6 +296,8 @@ const DIRECT_LOOKUP_TOOLS =
   'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, such as {"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most four references and then answer.';
 const DIRECT_LOOKUP_RULE =
   'Answer the current question briefly from registered STeP evidence. Check that the source covers the named group, category, or condition before giving a number or rule. If it does not, say what remains unconfirmed and name the team that can confirm it if the evidence identifies that team. Ask one short question if a distinction is needed. Cite only documents that support the answer and never fill the gap from general knowledge.';
+const DIRECT_LOOKUP_WRAP_UP =
+  '\n\n<tool_limit>\nNo more reference reads are available for this question. Do not request tools. Answer briefly in the user’s language from the registered STeP evidence already provided, or clearly state what remains unconfirmed and which STeP team can confirm it.\n</tool_limit>';
 const CHART_GUIDANCE =
   'When presenting numeric comparisons, trends, or proportions from verified data or spreadsheet attachments in chat, you may include a declarative fenced ```chart JSON block using {"type":"bar"|"stackedBar"|"horizontalBar"|"line"|"area"|"donut"|"pie"|"scatter","title":"...","subtitle"?: "...","xLabel"?: "...","yLabel"?: "...","unit"?: "...","valueFormat"?: "number"|"currency"|"percent","labels":[...],"series":[{"name":"...","data":[...]}]} (or "points":[{"x":...,"y":...,"label":"..."}] for scatter) so the app renders an interactive offline chart with tooltips, type switching, and export beside your summary. Use only exact verified figures from the provided data or host-computed statistics; never invent numbers.';
 
@@ -1225,6 +1227,8 @@ export class WorkService {
         !session.approvedPlan &&
         !activeWorkPlan &&
         !fileNames.length &&
+        !incomingSource &&
+        !(session.files || []).length &&
         !attachments &&
         !options.images?.length &&
         !clarification &&
@@ -1984,7 +1988,9 @@ export class WorkService {
           ...(known.length
             ? [
                 section('organization_knowledge', knowledgeText(given)),
-                'Use the organization knowledge above first for anything about STeP and name the document and section. Use web evidence only for public facts it does not cover. If neither answers the question, say so instead of guessing.',
+                directLookup
+                  ? 'Use the organization knowledge above first for anything about STeP and name the document and section. If it does not confirm the answer, read only the relevant registered reference or state what remains unconfirmed instead of guessing.'
+                  : 'Use the organization knowledge above first for anything about STeP and name the document and section. Use web evidence only for public facts it does not cover. If neither answers the question, say so instead of guessing.',
               ]
             : []),
           ...(retrieved
@@ -2516,6 +2522,7 @@ export class WorkService {
           let referenceReads = 0;
           const loopHost: LoopHost = {
             ...host,
+            ...(directLookup ? { wrapUpNotice: DIRECT_LOOKUP_WRAP_UP } : {}),
             // The last step budget is for writing: past it, tools stop and the model answers from what it has read.
             deadline: () => this.writeNowRequests.has(id) || Date.now() >= stepLimit - this.stepTimeoutMs,
             finalTurn: reason =>
