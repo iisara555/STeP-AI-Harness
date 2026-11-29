@@ -15,7 +15,6 @@ import {
 } from '../electron/knowledge';
 import { defaultPolicy, parsePolicy } from '../electron/policy';
 import { unscanned } from '../electron/checks';
-import { createSkillCatalog } from '../../src/modules/skills/catalog.js';
 
 const routing: any = await import('../../src/modules/router/service.js');
 const policy: any = await import('../../src/modules/router/task-boundary.js');
@@ -149,8 +148,6 @@ test('short organization lookups use current evidence and stop before searching 
       true,
       {
         toolLoop: () => true,
-        hybridSkillSelection: () => true,
-        catalog: createSkillCatalog(root),
         tools: async () => ({
           enabled: () => true,
           check: async () => {},
@@ -171,7 +168,6 @@ test('short organization lookups use current evidence and stop before searching 
       store.save(previous);
       await work.run(session.id, question, '', true, undefined, 'chat');
       const done = store.session(session.id);
-      assert.ok(!done.runs?.at(-1)?.providerCalls?.some(call => call.kind === 'selection'), question);
       assert.deepEqual(executed, ['reference'], question);
       assert.ok(done.runs?.at(-1)?.steps[0].attempts! <= 4, question);
       assert.equal(done.status, 'review', question);

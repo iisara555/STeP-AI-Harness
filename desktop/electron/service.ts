@@ -1296,7 +1296,6 @@ export class WorkService {
             : highConfidenceSkill(routed, skillRegistry, session.originalQuery);
         if (chosen) trace.skillSelection = { method: chosen === previous ? 'previous' : 'router', skill: chosen };
         else if (
-          !directLookup &&
           shouldRunModelSkillSelection(
             routed,
             session.originalQuery,
