@@ -409,7 +409,7 @@ export function DocumentTools({
                     audioSupported
                       ? t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')
                       : t(
-                          'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
+                          'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้งตัวถอดเสียงภาษาไทยในเครื่อง (Typhoon ASR ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
                         )
                   }
                   onClick={() => void meetingRecorder.start()}
@@ -426,7 +426,7 @@ export function DocumentTools({
                       audioSupported
                         ? t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')
                         : t(
-                            'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
+                            'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้งตัวถอดเสียงภาษาไทยในเครื่อง (Typhoon ASR ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
                           )
                     }
                     onClick={() =>
@@ -461,7 +461,9 @@ export function DocumentTools({
             <div className="minutes-audio-engine-row" role="note">
               <span className="small muted">
                 {effectiveAudioMode === 'local'
-                  ? t('ช่องทางถอดเสียง: Whisper ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)')
+                  ? localWhisper?.engine === 'sherpa-onnx'
+                    ? t('ช่องทางถอดเสียง: Typhoon ASR ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)')
+                    : t('ช่องทางถอดเสียง: Whisper ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)')
                   : t('ช่องทางถอดเสียง: {0}', currentConnection ? connectionName(currentConnection) : '')}
               </span>
               {whisperInstalled && aiAudioSupported && onAudioEngineChange && (
@@ -473,7 +475,9 @@ export function DocumentTools({
                   onChange={e => void onAudioEngineChange(e.target.value as 'auto' | 'local' | 'ai')}
                 >
                   <option value="auto">{t('อัตโนมัติ (ออฟไลน์ก่อน)')}</option>
-                  <option value="local">{t('Whisper ในเครื่อง (ออฟไลน์)')}</option>
+                  <option value="local">
+                    {localWhisper?.engine === 'sherpa-onnx' ? t('Typhoon ASR ในเครื่อง (ออฟไลน์)') : t('Whisper ในเครื่อง (ออฟไลน์)')}
+                  </option>
                   <option value="ai">{t('ใช้ AI ที่เลือก')}</option>
                 </select>
               )}
@@ -483,7 +487,7 @@ export function DocumentTools({
             <div className="audio-capability-hint audio-whisper-card" role="note">
               <p>
                 {t(
-                  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) เพื่อใช้ได้กับทุก AI ทั้ง Claude, Antigravity และ Ollama หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
+                  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Typhoon ASR ในเครื่อง (ออฟไลน์ · ~162 MB · เร็วและแม่นยำภาษาไทย) เพื่อใช้ได้กับทุก AI ทั้ง Claude, Antigravity และ Ollama หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
                 )}
               </p>
               {localWhisper?.enabled !== false && localWhisper?.supported && onInstallWhisper && (
@@ -492,12 +496,12 @@ export function DocumentTools({
                     <>
                       <span className="small">
                         {whisperProgress?.phase === 'runtime'
-                          ? t('กำลังดาวน์โหลดโปรแกรม Whisper ({0}%)…', whisperProgress.percent)
+                          ? t('กำลังดาวน์โหลดโปรแกรมถอดเสียง ({0}%)…', whisperProgress.percent)
                           : whisperProgress?.phase === 'extracting'
                             ? t('กำลังแตกไฟล์และตรวจรหัส SHA-256…')
                             : whisperProgress?.phase === 'model'
                               ? t('กำลังดาวน์โหลดโมเดลภาษาไทย ({0}%)…', whisperProgress.percent)
-                              : t('กำลังเตรียมติดตั้ง Whisper ในเครื่อง…')}
+                              : t('กำลังเตรียมติดตั้งตัวถอดเสียงในเครื่อง…')}
                       </span>
                       <div className="whisper-progress-track" aria-hidden="true">
                         <div className="whisper-progress-fill" style={{ width: `${Math.max(4, whisperProgress?.percent || 0)}%` }} />
@@ -509,19 +513,29 @@ export function DocumentTools({
                       )}
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      className="quiet"
-                      disabled={disabled}
-                      onClick={() =>
-                        void run(async () => {
-                          await onInstallWhisper('large-v3-turbo-q5_0');
-                        })
-                      }
-                    >
-                      <Download size={15} />
-                      {t('ติดตั้ง Whisper ในเครื่อง (ออฟไลน์ · 547 MB)')}
-                    </button>
+                    (() => {
+                      const preferredModel: LocalWhisperModelId =
+                        localWhisper.availableModels?.find(m => m.recommended && m.supported)?.id ||
+                        localWhisper.availableModels?.find(m => m.supported)?.id ||
+                        'typhoon-asr-realtime';
+                      return (
+                        <button
+                          type="button"
+                          className="quiet"
+                          disabled={disabled}
+                          onClick={() =>
+                            void run(async () => {
+                              await onInstallWhisper(preferredModel);
+                            })
+                          }
+                        >
+                          <Download size={15} />
+                          {preferredModel === 'typhoon-asr-realtime'
+                            ? t('ติดตั้งตัวถอดเสียงภาษาไทยในเครื่อง (Typhoon ASR · ~162 MB)')
+                            : t('ติดตั้งตัวถอดเสียงในเครื่อง (Whisper · 547 MB)')}
+                        </button>
+                      );
+                    })()
                   )}
                 </div>
               )}

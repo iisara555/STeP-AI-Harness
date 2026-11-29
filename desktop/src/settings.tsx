@@ -60,7 +60,7 @@ const featureNames: Record<string, string> = localized({
   receiptVision: 'ให้ AI อ่านภาพใบเสร็จ',
   autoUpdate: 'อัปเดตแอปอัตโนมัติ',
   knowledgePackRefresh: 'อัปเดตคลังความรู้ STeP ออนไลน์',
-  localWhisper: 'ตัวถอดเสียงประชุมในเครื่อง (Whisper ออฟไลน์)',
+  localWhisper: 'ตัวถอดเสียงประชุมในเครื่อง (Typhoon ASR / Whisper ออฟไลน์)',
   claudeSubscription: 'ใช้แพ็กเกจ Claude Pro/Max',
   developmentMode: 'ให้พนักงานเปิดโหมดนักพัฒนา',
   learningReview: 'ทบทวนหาบทเรียนอัตโนมัติ',
@@ -194,14 +194,22 @@ export function SettingsPanel({
   const [knowledgePackNote, setKnowledgePackNote] = useState('');
   const [knowledgePackError, setKnowledgePackError] = useState<unknown>();
   const [whisperState, setWhisperState] = useState<LocalWhisperStatus | null>(externalWhisper ?? null);
-  const [whisperModel, setWhisperModel] = useState<LocalWhisperModelId>(externalWhisper?.modelId || 'large-v3-turbo-q5_0');
+  const [whisperModel, setWhisperModel] = useState<LocalWhisperModelId>(externalWhisper?.modelId || 'typhoon-asr-realtime');
   const [whisperNote, setWhisperNote] = useState('');
   const [whisperError, setWhisperError] = useState<unknown>();
   const [busy, setBusy] = useState('');
   useEffect(() => {
     if (externalWhisper) {
       setWhisperState(externalWhisper);
-      if (externalWhisper.installed) setWhisperModel(externalWhisper.modelId);
+      if (externalWhisper.installed) {
+        setWhisperModel(externalWhisper.modelId);
+      } else {
+        const preferred =
+          externalWhisper.availableModels?.find(m => m.recommended && m.supported)?.id ||
+          externalWhisper.availableModels?.find(m => m.supported)?.id;
+        if (preferred)
+          setWhisperModel(prev => (externalWhisper.availableModels?.some(m => m.id === prev && m.supported) ? prev : preferred));
+      }
     }
   }, [externalWhisper]);
   const panelRef = useRef<HTMLDivElement>(null),
@@ -258,7 +266,13 @@ export function SettingsPanel({
       .then((status: LocalWhisperStatus) => {
         if (active) {
           setWhisperState(status);
-          if (status.installed) setWhisperModel(status.modelId);
+          if (status.installed) {
+            setWhisperModel(status.modelId);
+          } else {
+            const preferred =
+              status.availableModels?.find(m => m.recommended && m.supported)?.id || status.availableModels?.find(m => m.supported)?.id;
+            if (preferred) setWhisperModel(prev => (status.availableModels?.some(m => m.id === prev && m.supported) ? prev : preferred));
+          }
         }
       })
       .catch(error => {
@@ -345,7 +359,7 @@ export function SettingsPanel({
   ] as const;
   const keywords = {
     general:
-      'ชื่อ ทีม ผู้ช่วย รูป โปรไฟล์ สไตล์ โฟลเดอร์ ตรวจงาน Skill review เริ่มโปรแกรม เปิดเครื่อง startup Windows คลังความรู้ เอกสาร อัปเดต knowledge pack เสียง ถอดเสียง ประชุม ออฟไลน์ whisper audio chat language profile team style folder',
+      'ชื่อ ทีม ผู้ช่วย รูป โปรไฟล์ สไตล์ โฟลเดอร์ ตรวจงาน Skill review เริ่มโปรแกรม เปิดเครื่อง startup Windows คลังความรู้ เอกสาร อัปเดต knowledge pack เสียง ถอดเสียง ประชุม ออฟไลน์ typhoon asr whisper audio chat language profile team style folder',
     ai: 'AI บัญชี โมเดล ทดสอบ account model test',
     credentials: 'Google ปฏิทิน Gmail รหัสผ่าน ที่อยู่ พัก บัญชี password address pause calendar',
     appearance: 'ภาษา ธีม ฟอนต์ แบบอักษร มีหัว ไม่มีหัว language theme font looped loopless display',
@@ -751,10 +765,10 @@ export function SettingsPanel({
       )}
       {page === 'general' && snapshot.policy?.features.localWhisper !== false && (
         <section>
-          <h2>{t('ตัวถอดเสียงประชุมในเครื่อง (Whisper ออฟไลน์)')}</h2>
+          <h2>{t('ตัวถอดเสียงประชุมในเครื่อง (ออฟไลน์)')}</h2>
           <p className="small muted">
             {t(
-              'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง',
+              'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama แนะนำ Typhoon ASR (SCB 10X · ~162 MB · เร็ว ~15× บน CPU) ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง',
             )}
           </p>
           <div className="folder-row">
@@ -764,8 +778,8 @@ export function SettingsPanel({
                 : whisperState?.installed
                   ? t('ติดตั้งแล้ว · {0}', whisperState.modelLabel)
                   : whisperState?.supported === false
-                    ? t('ยังไม่พบโปรแกรม whisper-cli ในเครื่องนี้')
-                    : t('ยังไม่ได้ติดตั้ง (ใช้พื้นที่ประมาณ 550 MB สำหรับรุ่นแนะนำภาษาไทย)')}
+                    ? t('เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้งอัตโนมัติ')
+                    : t('ยังไม่ได้ติดตั้ง (แนะนำ Typhoon ASR ภาษาไทย ใช้พื้นที่ประมาณ 162 MB)')}
             </span>
           </div>
           {whisperState?.supported === false && whisperState.platformNote && (
@@ -776,17 +790,32 @@ export function SettingsPanel({
           {whisperState?.supported !== false && (
             <>
               <label>
-                {t('รุ่นโมเดลภาษาไทย')}
+                {t('รุ่นโมเดลถอดเสียง')}
                 <select
-                  aria-label={t('รุ่นโมเดลภาษาไทย')}
+                  aria-label={t('รุ่นโมเดลถอดเสียง')}
                   value={whisperModel}
                   disabled={Boolean(busy) || Boolean(whisperState?.installing)}
                   onChange={e => setWhisperModel(e.target.value as LocalWhisperModelId)}
                 >
-                  <option value="large-v3-turbo-q5_0">{t('Large-v3 Turbo (แม่นยำภาษาไทยสูง · 547 MB · แนะนำ)')}</option>
-                  <option value="small-q5_1">{t('Small (เบาและเร็วกว่า · 181 MB)')}</option>
+                  <option
+                    value="typhoon-asr-realtime"
+                    disabled={whisperState?.availableModels?.some(m => m.id === 'typhoon-asr-realtime' && !m.supported)}
+                  >
+                    {t('Typhoon ASR Real-Time (ภาษาไทยแม่นและเร็ว ~15× · ~162 MB · แนะนำ)')}
+                  </option>
+                  <option
+                    value="large-v3-turbo-q5_0"
+                    disabled={whisperState?.availableModels?.some(m => m.id === 'large-v3-turbo-q5_0' && !m.supported)}
+                  >
+                    {t('Whisper Large-v3 Turbo (หลายภาษา/อังกฤษล้วน · 547 MB · ช้าบน CPU)')}
+                  </option>
                 </select>
               </label>
+              {whisperState?.platformNote && (
+                <p className="small muted" role="note">
+                  {whisperState.platformNote}
+                </p>
+              )}
               <div className="choice-row">
                 {whisperState?.installing || busy === 'localWhisperInstall' ? (
                   <button className="quiet" onClick={() => void call('localWhisperCancel').catch(onError)}>
@@ -795,7 +824,7 @@ export function SettingsPanel({
                 ) : (
                   <button
                     className="quiet"
-                    disabled={Boolean(busy)}
+                    disabled={Boolean(busy) || Boolean(whisperState?.availableModels?.some(m => m.id === whisperModel && !m.supported))}
                     onClick={() =>
                       void run('localWhisperInstall', async () => {
                         setWhisperError(undefined);
@@ -803,7 +832,7 @@ export function SettingsPanel({
                         try {
                           const next: LocalWhisperStatus = await call('localWhisperInstall', { modelId: whisperModel });
                           setWhisperState(next);
-                          setWhisperNote(t('ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) เรียบร้อยแล้ว'));
+                          setWhisperNote(t('ติดตั้งตัวถอดเสียงในเครื่องเรียบร้อยแล้ว'));
                         } catch (error) {
                           if (error instanceof Error && error.message === 'CANCELLED') {
                             setWhisperNote(t('ยกเลิกการติดตั้งตัวถอดเสียงในเครื่องแล้ว'));
@@ -820,7 +849,7 @@ export function SettingsPanel({
                       ? t('ติดตั้งใหม่ / ตรวจความสมบูรณ์')
                       : whisperState?.installed
                         ? t('เปลี่ยนเป็นโมเดลที่เลือก')
-                        : t('ติดตั้ง Whisper ในเครื่อง')}
+                        : t('ติดตั้งตัวถอดเสียงในเครื่อง')}
                   </button>
                 )}
                 {whisperState?.installed && !whisperState.installing && (
@@ -851,12 +880,12 @@ export function SettingsPanel({
                 <div className="audio-whisper-actions" role="status">
                   <span className="small muted">
                     {whisperProgress?.phase === 'runtime'
-                      ? t('กำลังดาวน์โหลดโปรแกรม Whisper ({0}%)…', whisperProgress.percent)
+                      ? t('กำลังดาวน์โหลดโปรแกรมถอดเสียง ({0}%)…', whisperProgress.percent)
                       : whisperProgress?.phase === 'extracting'
                         ? t('กำลังแตกไฟล์และตรวจรหัส SHA-256…')
                         : whisperProgress?.phase === 'model'
                           ? t('กำลังดาวน์โหลดโมเดลภาษาไทย ({0}%)…', whisperProgress.percent)
-                          : t('กำลังเตรียมติดตั้ง Whisper ในเครื่อง…')}
+                          : t('กำลังเตรียมติดตั้งตัวถอดเสียงในเครื่อง…')}
                   </span>
                   <div className="whisper-progress-track" aria-hidden="true">
                     <div className="whisper-progress-fill" style={{ width: `${Math.max(4, whisperProgress?.percent || 0)}%` }} />
@@ -883,8 +912,8 @@ export function SettingsPanel({
                       });
                     }}
                   >
-                    <option value="auto">{t('อัตโนมัติ (ใช้ Whisper ในเครื่องก่อน · ออฟไลน์)')}</option>
-                    <option value="local">{t('ใช้ Whisper ในเครื่องเสมอ (ออฟไลน์)')}</option>
+                    <option value="auto">{t('อัตโนมัติ (ใช้ตัวถอดเสียงในเครื่องก่อน · ออฟไลน์)')}</option>
+                    <option value="local">{t('ใช้ตัวถอดเสียงในเครื่องเสมอ (ออฟไลน์)')}</option>
                     <option value="ai">{t('ใช้ AI ที่เลือกเมื่อรองรับ (Antigravity / Gemini / OpenAI)')}</option>
                   </select>
                 </label>

@@ -448,14 +448,14 @@ export function useWorkspace() {
     }
   }, [api]);
   const installLocalWhisper = useCallback(
-    async (modelId: LocalWhisperModelId = 'large-v3-turbo-q5_0') => {
+    async (modelId: LocalWhisperModelId = 'typhoon-asr-realtime') => {
       if (!api) return undefined;
       setLocalWhisper(prev => (prev ? { ...prev, installing: true } : prev));
       try {
         const next: LocalWhisperStatus = await api.call('localWhisperInstall', { modelId });
         setLocalWhisper(next);
         setWhisperProgress(null);
-        notify(t('ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) เรียบร้อยแล้ว'), 'info');
+        notify(t('ติดตั้งตัวถอดเสียงในเครื่องเรียบร้อยแล้ว'), 'info');
         return next;
       } catch (e) {
         setWhisperProgress(null);

@@ -124,6 +124,7 @@ import { installOcr, ocrComponentCurrent } from './components';
 import { validateKeybindings } from '../src/commands';
 import { Voice } from './voice';
 import {
+  DEFAULT_LOCAL_ASR_MODEL,
   LocalWhisperManager,
   MAX_LOCAL_WAV_CHUNKS,
   isLocalWhisperModelId,
@@ -3569,7 +3570,7 @@ async function main() {
       case 'localWhisperStatus':
         return localWhisper.status();
       case 'localWhisperInstall': {
-        const modelId = input?.modelId === undefined ? 'large-v3-turbo-q5_0' : input.modelId;
+        const modelId = input?.modelId === undefined ? DEFAULT_LOCAL_ASR_MODEL : input.modelId;
         if (!isLocalWhisperModelId(modelId)) throw new Error('INVALID_INPUT');
         const result = await localWhisper.install(modelId, progress => {
           emit({ sessionId: '', type: 'local-whisper', whisperProgress: progress });
@@ -3899,7 +3900,7 @@ async function main() {
           cancelId: 0,
           message: tm('อนุญาตเปิดไมโครโฟนเพื่ออัดเสียงประชุม'),
           detail: useLocal
-            ? tm('บันทึกได้สูงสุด 60 นาที เสียงจะถูกถอดข้อความในเครื่องด้วย Whisper โดยไม่อัปโหลดเสียงออกนอกเครื่อง')
+            ? tm('บันทึกได้สูงสุด 60 นาที เสียงจะถูกถอดข้อความในเครื่องแบบออฟไลน์ โดยไม่อัปโหลดเสียงออกนอกเครื่อง')
             : tm('บันทึกได้สูงสุด 60 นาที (ไม่เกิน 20 MB) เสียงเก็บในเครื่องชั่วคราว และจะถามยืนยันอีกครั้งก่อนส่งถอดข้อความ'),
         });
         if (consent.response !== 1) throw new Error('CANCELLED');
@@ -3979,7 +3980,7 @@ async function main() {
           durationSec,
           audioBytes: 0,
           texts: [],
-          backendLabel: 'Whisper ในเครื่อง',
+          backendLabel: whisperState.engine === 'sherpa-onnx' ? 'Typhoon ASR ในเครื่อง' : 'Whisper ในเครื่อง',
           controller,
         };
         return { jobId };

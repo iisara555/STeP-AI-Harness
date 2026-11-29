@@ -3843,62 +3843,70 @@ export const en: Record<string, string> = {
     'Read only mode is on. Running the plan requires file edits; the app will ask before every edit, and this mode stays active until you change permissions in the composer or Settings',
   'และอีก {0} รายการ': 'and {0} more',
   'ลากเพื่อเลื่อน · Ctrl+Scroll เพื่อซูม · ดับเบิลคลิกเพื่อรีเซ็ต': 'Drag to pan · Ctrl+Scroll to zoom · Double-click to reset',
-  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง กรุณาติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API แล้วลองใหม่':
-    'The selected AI cannot transcribe audio directly. Install local Whisper (offline) or switch to Antigravity / Gemini API / OpenAI API and try again',
-  ผู้ดูแลปิดการติดตั้งตัวถอดเสียงในเครื่องสำหรับเครื่องนี้ไว้: 'Your administrator has disabled local Whisper installation on this device',
-  'เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้ง Whisper อัตโนมัติ (สามารถติดตั้ง whisper-cli ในระบบ หรือใช้ Antigravity / Gemini API แทนได้)':
-    'Automatic Whisper installation is not supported on this platform (you can install whisper-cli via your system package manager, or use Antigravity / Gemini API)',
-  'ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) กรุณาติดตั้งก่อนใช้งานโหมดออฟไลน์':
-    'Local Whisper is not installed yet. Install it first to use offline transcription',
-  'ดาวน์โหลดตัวถอดเสียง Whisper ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่':
-    'Could not download local Whisper. Check your internet connection and try again',
-  'ไฟล์ตัวถอดเสียง Whisper ไม่ผ่านการตรวจรหัส SHA-256 จึงยกเลิกการติดตั้งเพื่อความปลอดภัย':
-    'Local Whisper failed SHA-256 checksum verification; installation was cancelled for safety',
-  'ติดตั้งตัวถอดเสียง Whisper ในเครื่องไม่สำเร็จ กรุณาลองใหม่อีกครั้ง': 'Could not install local Whisper. Please try again',
-  'บันทึกได้สูงสุด 60 นาที เสียงจะถูกถอดข้อความในเครื่องด้วย Whisper โดยไม่อัปโหลดเสียงออกนอกเครื่อง':
-    'Records up to 60 minutes. Audio is transcribed locally with Whisper and never uploaded off this computer.',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง กรุณาติดตั้งตัวถอดเสียงในเครื่อง (Typhoon ASR ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API แล้วลองใหม่':
+    'The selected AI cannot transcribe audio directly. Install the local Thai transcriber (Typhoon ASR offline) or switch to Antigravity / Gemini API / OpenAI API and try again',
+  ผู้ดูแลปิดการติดตั้งตัวถอดเสียงในเครื่องสำหรับเครื่องนี้ไว้:
+    'Your administrator has disabled local transcription installation on this device',
+  'เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้งอัตโนมัติสำหรับโมเดลที่เลือก (ลองเลือก Typhoon ASR หรือใช้ Antigravity / Gemini API แทนได้)':
+    'Automatic installation is not supported for the selected model on this platform (try Typhoon ASR, or use Antigravity / Gemini API)',
+  'ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง กรุณาติดตั้ง Typhoon ASR หรือ Whisper ในหน้าตั้งค่าก่อนใช้งานโหมดออฟไลน์':
+    'Local transcriber is not installed yet. Install Typhoon ASR or Whisper in Settings first to use offline mode',
+  'ดาวน์โหลดตัวถอดเสียงในเครื่องไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่':
+    'Could not download the local transcriber. Check your internet connection and try again',
+  'ไฟล์ตัวถอดเสียงในเครื่องไม่ผ่านการตรวจรหัส SHA-256 จึงยกเลิกการติดตั้งเพื่อความปลอดภัย':
+    'Local transcriber files failed SHA-256 checksum verification; installation was cancelled for safety',
+  'ติดตั้งตัวถอดเสียงในเครื่องไม่สำเร็จ กรุณาลองใหม่อีกครั้ง': 'Could not install the local transcriber. Please try again',
+  'บันทึกได้สูงสุด 60 นาที เสียงจะถูกถอดข้อความในเครื่องแบบออฟไลน์ โดยไม่อัปโหลดเสียงออกนอกเครื่อง':
+    'Records up to 60 minutes. Audio is transcribed locally offline and never uploaded off this computer.',
   เลือกไฟล์เสียงประชุมเพื่อถอดข้อความในเครื่อง: 'Choose meeting audio file to transcribe locally',
-  'ติดตั้งตัวถอดเสียงในเครื่อง (Whisper) เรียบร้อยแล้ว': 'Local Whisper transcriber installed',
-  ยกเลิกการติดตั้งตัวถอดเสียงในเครื่องแล้ว: 'Cancelled local Whisper installation',
+  ติดตั้งตัวถอดเสียงในเครื่องเรียบร้อยแล้ว: 'Local transcriber installed',
+  ยกเลิกการติดตั้งตัวถอดเสียงในเครื่องแล้ว: 'Cancelled local transcriber installation',
   'กำลังถอดเสียงในเครื่อง ช่วงที่ {0}/{1} ({2}%)…': 'Transcribing locally, part {0}/{1} ({2}%)…',
-  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่องในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API':
-    'The selected AI cannot transcribe audio directly — install local Whisper in Settings or switch to Antigravity / Gemini API / OpenAI API',
-  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง':
-    'The selected AI cannot transcribe audio directly — install local Whisper (offline) or switch to Antigravity / Gemini API / OpenAI API below',
-  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Whisper ในเครื่อง (ออฟไลน์) เพื่อใช้ได้กับทุก AI ทั้ง Claude, Antigravity และ Ollama หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง':
-    'The selected AI cannot transcribe audio directly — install local Whisper (offline) to use with Claude, Antigravity, Ollama, and every AI, or switch to Antigravity / Gemini API / OpenAI API below',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้งตัวถอดเสียงในเครื่อง (Typhoon ASR) ในตั้งค่า หรือเลือก Antigravity / Gemini API / OpenAI API':
+    'The selected AI cannot transcribe audio directly — install the local transcriber (Typhoon ASR) in Settings or switch to Antigravity / Gemini API / OpenAI API',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้งตัวถอดเสียงภาษาไทยในเครื่อง (Typhoon ASR ออฟไลน์) หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง':
+    'The selected AI cannot transcribe audio directly — install the local Thai transcriber (Typhoon ASR offline) or switch to Antigravity / Gemini API / OpenAI API below',
+  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Typhoon ASR ในเครื่อง (ออฟไลน์ · ~162 MB · เร็วและแม่นยำภาษาไทย) เพื่อใช้ได้กับทุก AI ทั้ง Claude, Antigravity และ Ollama หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง':
+    'The selected AI cannot transcribe audio directly — install local Typhoon ASR (offline · ~162 MB · fast & accurate Thai) to use with Claude, Antigravity, Ollama, and every AI, or switch to Antigravity / Gemini API / OpenAI API below',
+  'ช่องทางถอดเสียง: Typhoon ASR ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)':
+    'Transcription engine: Local Typhoon ASR (offline · audio stays on this device)',
   'ช่องทางถอดเสียง: Whisper ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)':
     'Transcription engine: Local Whisper (offline · audio stays on this device)',
   'ช่องทางถอดเสียง: {0}': 'Transcription engine: {0}',
   เลือกช่องทางถอดเสียงประชุม: 'Choose meeting transcription engine',
   'อัตโนมัติ (ออฟไลน์ก่อน)': 'Automatic (offline first)',
+  'Typhoon ASR ในเครื่อง (ออฟไลน์)': 'Local Typhoon ASR (offline)',
   'Whisper ในเครื่อง (ออฟไลน์)': 'Local Whisper (offline)',
   'ใช้ AI ที่เลือก': 'Use selected AI',
-  'กำลังดาวน์โหลดโปรแกรม Whisper ({0}%)…': 'Downloading Whisper runtime ({0}%)…',
+  'กำลังดาวน์โหลดโปรแกรมถอดเสียง ({0}%)…': 'Downloading transcriber runtime ({0}%)…',
   'กำลังแตกไฟล์และตรวจรหัส SHA-256…': 'Extracting files and verifying SHA-256…',
   'กำลังดาวน์โหลดโมเดลภาษาไทย ({0}%)…': 'Downloading Thai speech model ({0}%)…',
-  'กำลังเตรียมติดตั้ง Whisper ในเครื่อง…': 'Preparing local Whisper installation…',
-  'ติดตั้ง Whisper ในเครื่อง (ออฟไลน์ · 547 MB)': 'Install local Whisper (offline · 547 MB)',
-  'ตัวถอดเสียงประชุมในเครื่อง (Whisper ออฟไลน์)': 'Local Meeting Transcriber (Offline Whisper)',
-  'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง':
-    'Transcribe meeting audio into Thai locally without uploading audio off this device. Works with Claude, Antigravity, Ollama, and every AI. Every file is verified by SHA-256 before installation.',
-  'กำลังตรวจสถานะตัวถอดเสียงในเครื่อง…': 'Checking local Whisper status…',
+  'กำลังเตรียมติดตั้งตัวถอดเสียงในเครื่อง…': 'Preparing local transcriber installation…',
+  'ติดตั้งตัวถอดเสียงภาษาไทยในเครื่อง (Typhoon ASR · ~162 MB)': 'Install local Thai transcriber (Typhoon ASR · ~162 MB)',
+  'ติดตั้งตัวถอดเสียงในเครื่อง (Whisper · 547 MB)': 'Install local transcriber (Whisper · 547 MB)',
+  'ตัวถอดเสียงประชุมในเครื่อง (ออฟไลน์)': 'Local Meeting Transcriber (Offline)',
+  'ตัวถอดเสียงประชุมในเครื่อง (Typhoon ASR / Whisper ออฟไลน์)': 'Local Meeting Transcriber (Typhoon ASR / Whisper Offline)',
+  'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama แนะนำ Typhoon ASR (SCB 10X · ~162 MB · เร็ว ~15× บน CPU) ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง':
+    'Transcribe meeting audio into Thai locally without uploading audio off this device. Works with Claude, Antigravity, Ollama, and every AI. Recommended: Typhoon ASR (SCB 10X · ~162 MB · ~15× real-time on CPU). Every file is verified by SHA-256 before installation.',
+  'กำลังตรวจสถานะตัวถอดเสียงในเครื่อง…': 'Checking local transcriber status…',
   'ติดตั้งแล้ว · {0}': 'Installed · {0}',
-  'ยังไม่พบโปรแกรม whisper-cli ในเครื่องนี้': 'whisper-cli not found on this device',
-  'ยังไม่ได้ติดตั้ง (ใช้พื้นที่ประมาณ 550 MB สำหรับรุ่นแนะนำภาษาไทย)':
-    'Not installed yet (uses ~550 MB disk space for the recommended Thai model)',
-  รุ่นโมเดลภาษาไทย: 'Thai speech model',
-  'Large-v3 Turbo (แม่นยำภาษาไทยสูง · 547 MB · แนะนำ)': 'Large-v3 Turbo (high Thai accuracy · 547 MB · recommended)',
-  'Small (เบาและเร็วกว่า · 181 MB)': 'Small (lighter & faster · 181 MB)',
+  เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้งอัตโนมัติ: 'Automatic installer is not supported on this platform',
+  'ยังไม่ได้ติดตั้ง (แนะนำ Typhoon ASR ภาษาไทย ใช้พื้นที่ประมาณ 162 MB)':
+    'Not installed yet (recommended: Typhoon ASR Thai, uses ~162 MB disk space)',
+  รุ่นโมเดลถอดเสียง: 'Speech recognition model',
+  'Typhoon ASR Real-Time (ภาษาไทยแม่นและเร็ว ~15× · ~162 MB · แนะนำ)':
+    'Typhoon ASR Real-Time (accurate & ~15× faster Thai · ~162 MB · recommended)',
+  'Whisper Large-v3 Turbo (หลายภาษา/อังกฤษล้วน · 547 MB · ช้าบน CPU)':
+    'Whisper Large-v3 Turbo (multilingual/English · 547 MB · slower on CPU)',
   ยกเลิกการติดตั้ง: 'Cancel installation',
   'ติดตั้งใหม่ / ตรวจความสมบูรณ์': 'Reinstall / verify integrity',
   เปลี่ยนเป็นโมเดลที่เลือก: 'Switch to selected model',
-  'ติดตั้ง Whisper ในเครื่อง': 'Install local Whisper',
-  'ลบตัวถอดเสียงในเครื่องแล้ว (คืนพื้นที่เรียบร้อย)': 'Local Whisper removed (disk space freed)',
+  ติดตั้งตัวถอดเสียงในเครื่อง: 'Install local transcriber',
+  'ลบตัวถอดเสียงในเครื่องแล้ว (คืนพื้นที่เรียบร้อย)': 'Local transcriber removed (disk space freed)',
   ลบเพื่อคืนพื้นที่: 'Uninstall to free space',
   ช่องทางถอดเสียงประชุมเริ่มต้น: 'Default meeting transcription engine',
-  'อัตโนมัติ (ใช้ Whisper ในเครื่องก่อน · ออฟไลน์)': 'Automatic (prefer local Whisper · offline)',
-  'ใช้ Whisper ในเครื่องเสมอ (ออฟไลน์)': 'Always use local Whisper (offline)',
+  'อัตโนมัติ (ใช้ตัวถอดเสียงในเครื่องก่อน · ออฟไลน์)': 'Automatic (prefer local transcriber · offline)',
+  'ใช้ตัวถอดเสียงในเครื่องเสมอ (ออฟไลน์)': 'Always use local transcriber (offline)',
   'ใช้ AI ที่เลือกเมื่อรองรับ (Antigravity / Gemini / OpenAI)': 'Use selected AI when supported (Antigravity / Gemini / OpenAI)',
   ไฟล์เสียงประชุม: 'Meeting audio files',
   'เอกสาร STeP ที่ตรวจได้ยังยืนยันคำตอบนี้ไม่ได้ กรุณาตรวจสอบกับทีมเจ้าของเรื่องครับ':
