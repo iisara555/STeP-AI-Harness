@@ -36,6 +36,7 @@ const toolLabels: Record<string, string> = localized({
   google_workspace: 'Google Workspace',
   'google-result': 'ส่งข้อมูลจาก Google ให้ AI',
   'google-read-request': 'ค้นและอ่าน Google ตามคำขอ',
+  audio_transcribe: 'ส่งไฟล์เสียงประชุมเพื่อถอดข้อความ',
 });
 const STEP = /^(?:[-*+•]\s*(?:\[[ xX]\]\s*)?|\d{1,2}[.)]\s+)(.+)$/;
 /** A plan's steps as a list: marked lines (1. / - / *) are steps; a plan of one plain line is one step. */

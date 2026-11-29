@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { FileAudio, FileText, LoaderCircle, Mic, Paperclip, Sparkles, X } from './icons';
 import { ConfirmDialog } from './ui';
 import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
+import { canTranscribeMeetingAudio } from './connection-capabilities';
 import type { Attachment, Connection, DesktopAPI } from './types';
 import {
   DOCUMENT_TOOLS,
@@ -112,8 +113,12 @@ export function DocumentTools({
     },
     [api],
   );
+  const [attachingAudio, setAttachingAudio] = useState(false);
+  const currentConnection = ready.find(c => c.id === connectionId);
+  const audioSupported = canTranscribeMeetingAudio(currentConnection);
   const meetingRecorder = useMeetingRecorder({
     api,
+    connectionId,
     ensureSession: ensureMinutesAudioSession,
     onAttached: onMinutesAudioAttached,
     onSaved: onMinutesAudioSaved,
@@ -121,6 +126,7 @@ export function DocumentTools({
   });
   const recordingBusy = meetingRecorder.state !== 'idle';
   const disabled = busy || working || recordingBusy;
+  const canChangeAi = !busy && !working && (!recordingBusy || meetingRecorder.state === 'recovery');
   const invitation = selected === 'letter' && form.variant === 'invitation';
   const links: InvitationPresentation = {
     rsvpUrl: form.values.rsvpUrl || '',
@@ -185,8 +191,8 @@ export function DocumentTools({
     </label>
   );
   useEffect(() => {
-    if (existingDraft?.tool) setSelected(existingDraft.tool);
-  }, [existingDraft?.id, existingDraft?.tool]);
+    if (existingDraft?.tool && !recordingBusy) setSelected(existingDraft.tool);
+  }, [existingDraft?.id, existingDraft?.tool, recordingBusy]);
   useEffect(() => setRevisionRequest(''), [existingDraft?.id, selected]);
   // Consent is handled by the normal send dialog. Only a started send consumes the attachment.
   useEffect(() => {
@@ -380,8 +386,14 @@ export function DocumentTools({
                 <button
                   type="button"
                   className="quiet"
-                  disabled={disabled || !connected || Boolean(form.source)}
-                  title={t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')}
+                  disabled={disabled || !connected || !audioSupported || Boolean(form.source)}
+                  title={
+                    audioSupported
+                      ? t('อัดเสียงประชุมสดจากไมโครโฟน แล้วถอดเทปสรุปมติ (สูงสุด 60 นาที)')
+                      : t(
+                          'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                        )
+                  }
                   onClick={() => void meetingRecorder.start()}
                 >
                   <Mic size={16} />
@@ -391,23 +403,42 @@ export function DocumentTools({
                   <button
                     type="button"
                     className="quiet"
-                    disabled={disabled || !connected || Boolean(form.source)}
-                    title={t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')}
+                    disabled={disabled || !connected || !audioSupported || Boolean(form.source)}
+                    title={
+                      audioSupported
+                        ? t('แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)')
+                        : t(
+                            'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+                          )
+                    }
                     onClick={() =>
                       void run(async () => {
-                        const source = await attachAudio('minutes');
-                        if (source) update({ source, sourceRole: 'source' });
+                        setAttachingAudio(true);
+                        try {
+                          const source = await attachAudio('minutes');
+                          if (source) update({ source, sourceRole: 'source' });
+                        } finally {
+                          setAttachingAudio(false);
+                        }
                       })
                     }
                   >
-                    <FileAudio size={16} />
-                    {t('แนบไฟล์เสียงประชุม')}
+                    {attachingAudio ? <LoaderCircle size={16} className="spin" /> : <FileAudio size={16} />}
+                    {attachingAudio ? t('กำลังถอดข้อความจากไฟล์เสียง…') : t('แนบไฟล์เสียงประชุม')}
                   </button>
                 )}
               </>
             )}
           </div>
-          {selected === 'minutes' && <MeetingRecorderBar recorder={meetingRecorder} />}
+          {selected === 'minutes' && connected && !audioSupported && !form.source && !recordingBusy && (
+            <p className="audio-capability-hint" role="note">
+              {t(
+                'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — เลือก Gemini API หรือ OpenAI API ด้านล่างเพื่ออัดเสียงหรือแนบไฟล์เสียงประชุม',
+              )}
+            </p>
+          )}
+          {/* Always keep recorder controls visible when active/recovering so switching draft types never deadlocks a live mic. */}
+          {(selected === 'minutes' || recordingBusy || Boolean(meetingRecorder.error)) && <MeetingRecorderBar recorder={meetingRecorder} />}
           {form.source && (
             <div className="document-source-preview">
               <strong>{form.source.file.name}</strong>
@@ -426,22 +457,24 @@ export function DocumentTools({
                 <X size={16} />
               </button>
               <p className={form.source.file.usable ? 'small muted' : 'small error'}>{form.source.file.status}</p>
-              <label>
-                {t('ใช้ไฟล์แนบเป็น')}
-                <select
-                  aria-label={t('ใช้ไฟล์แนบเป็น')}
-                  disabled={disabled}
-                  value={form.sourceRole || 'source'}
-                  onChange={e => update({ sourceRole: e.target.value as DocumentAttachmentRole })}
-                >
-                  <option value="source">{t('ต้นเรื่องของงานนี้')}</option>
-                  <option value="template" disabled={!templateAllowed}>
-                    {templateAllowed
-                      ? t('แบบฟอร์ม / ตัวอย่าง (ใช้เฉพาะโครงสร้าง)')
-                      : t('แบบฟอร์ม / ตัวอย่าง (รองรับเฉพาะไฟล์ Word .docx ที่ตรวจโครงสร้างแล้ว)')}
-                  </option>
-                </select>
-              </label>
+              {!form.source.file.audio && (
+                <label>
+                  {t('ใช้ไฟล์แนบเป็น')}
+                  <select
+                    aria-label={t('ใช้ไฟล์แนบเป็น')}
+                    disabled={disabled}
+                    value={form.sourceRole || 'source'}
+                    onChange={e => update({ sourceRole: e.target.value as DocumentAttachmentRole })}
+                  >
+                    <option value="source">{t('ต้นเรื่องของงานนี้')}</option>
+                    <option value="template" disabled={!templateAllowed}>
+                      {templateAllowed
+                        ? t('แบบฟอร์ม / ตัวอย่าง (ใช้เฉพาะโครงสร้าง)')
+                        : t('แบบฟอร์ม / ตัวอย่าง (รองรับเฉพาะไฟล์ Word .docx ที่ตรวจโครงสร้างแล้ว)')}
+                    </option>
+                  </select>
+                </label>
+              )}
               {form.sourceRole === 'template' && (
                 <p className="small muted">
                   {t(
@@ -491,7 +524,7 @@ export function DocumentTools({
               <select
                 aria-label={t('AI ที่ใช้ร่าง')}
                 value={connected ? connectionId : ''}
-                disabled={disabled}
+                disabled={!canChangeAi}
                 onChange={e => chooseConnection(e.target.value)}
               >
                 <option value="" disabled>

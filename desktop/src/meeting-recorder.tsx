@@ -47,19 +47,29 @@ export type MeetingRecorderController = {
   start: () => Promise<void>;
   togglePause: () => void;
   stopAndTranscribe: () => void;
+  cancelTranscribe: () => void;
   retryTranscribe: () => Promise<void>;
   saveLocal: () => Promise<void>;
   discard: () => void;
 };
 
+function mapMicError(e: unknown): string {
+  const name = e instanceof Error ? e.name : '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') return explainError('AUDIO_MIC_DENIED');
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return explainError('AUDIO_MIC_UNAVAILABLE');
+  if (name === 'NotReadableError' || name === 'TrackStartError') return explainError('AUDIO_MIC_BUSY');
+  return explainError(e);
+}
+
 export function useMeetingRecorder(options: {
   api: DesktopAPI | undefined;
+  connectionId?: string;
   ensureSession: () => Promise<string | undefined>;
-  onAttached: (sessionId: string, attachment: Attachment) => void;
+  onAttached: (sessionId: string, attachment: Attachment) => void | Promise<void>;
   onSaved?: (message: string) => void;
   onDiscarded?: (sessionId: string) => void;
 }): MeetingRecorderController {
-  const { api, ensureSession, onAttached, onSaved, onDiscarded } = options;
+  const { api, connectionId, ensureSession, onAttached, onSaved, onDiscarded } = options;
   const [state, setState] = useState<MeetingRecorderState>('idle');
   const [seconds, setSeconds] = useState(0);
   const [bytes, setBytes] = useState(0);
@@ -77,14 +87,47 @@ export function useMeetingRecorder(options: {
   const pendingBytesRef = useRef<Uint8Array | undefined>(undefined);
   const cancellingRef = useRef(false);
   const secondsRef = useRef(0);
+  const elapsedBeforeResumeMsRef = useRef(0);
+  const segmentStartedAtRef = useRef(0);
+  const stateRef = useRef<MeetingRecorderState>('idle');
+  const connectionIdRef = useRef(connectionId);
   const aliveRef = useRef(true);
+
+  connectionIdRef.current = connectionId;
+  stateRef.current = state;
+
+  // Broadcast recording status so sidebar badges can alert staff if recording continues in the background,
+  // and guard beforeunload against losing active or unsaved recordings.
+  useEffect(() => {
+    const active = state !== 'idle';
+    window.dispatchEvent(
+      new CustomEvent('step:meeting-recording', {
+        detail: { active, recording: state === 'recording' || state === 'paused' },
+      }),
+    );
+    if (!active) return;
+    const onUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const onCheckUnsaved = (event: Event) => event.preventDefault();
+    window.addEventListener('beforeunload', onUnload);
+    window.addEventListener('step:check-unsaved', onCheckUnsaved);
+    return () => {
+      window.removeEventListener('beforeunload', onUnload);
+      window.removeEventListener('step:check-unsaved', onCheckUnsaved);
+    };
+  }, [state]);
 
   const stopMediaHardware = useCallback(() => {
     if (meterTimerRef.current) clearInterval(meterTimerRef.current);
     if (clockTimerRef.current) clearInterval(clockTimerRef.current);
     meterTimerRef.current = undefined;
     clockTimerRef.current = undefined;
-    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current?.getTracks().forEach(track => {
+      track.onended = null;
+      track.stop();
+    });
     streamRef.current = undefined;
     if (audioCtxRef.current) {
       void audioCtxRef.current.close().catch(() => {});
@@ -106,6 +149,7 @@ export function useMeetingRecorder(options: {
         }
       }
       stopMediaHardware();
+      window.dispatchEvent(new CustomEvent('step:meeting-recording', { detail: { active: false, recording: false } }));
       void api?.call('meetingAudioRecordCancel').catch(() => {});
     };
   }, [api, stopMediaHardware]);
@@ -118,17 +162,21 @@ export function useMeetingRecorder(options: {
       try {
         const attachment: Attachment = await api.call('meetingAudioAttachRecording', {
           id: sessionId,
+          connectionId: connectionIdRef.current || undefined,
           bytes: payload,
           mime,
           durationSec,
         });
         if (!aliveRef.current) return;
+        // Keep pendingBytesRef intact until onAttached completes cleanly so nothing is lost on navigation/attach errors.
+        await Promise.resolve(onAttached(sessionId, attachment));
+        if (!aliveRef.current) return;
         pendingBytesRef.current = undefined;
         setBytes(0);
         setSeconds(0);
         secondsRef.current = 0;
+        elapsedBeforeResumeMsRef.current = 0;
         setState('idle');
-        onAttached(sessionId, attachment);
       } catch (e) {
         if (!aliveRef.current) return;
         setError(explainError(e));
@@ -148,6 +196,8 @@ export function useMeetingRecorder(options: {
     setBytes(0);
     setSeconds(0);
     secondsRef.current = 0;
+    elapsedBeforeResumeMsRef.current = 0;
+    segmentStartedAtRef.current = 0;
     try {
       const sessionId = await ensureSession();
       if (!sessionId || !aliveRef.current) {
@@ -206,6 +256,7 @@ export function useMeetingRecorder(options: {
       recorderRef.current = capture;
 
       let totalBytes = 0;
+      let hardwareError = '';
       capture.ondataavailable = e => {
         if (!e.data.size) return;
         totalBytes += e.data.size;
@@ -216,7 +267,36 @@ export function useMeetingRecorder(options: {
         }
       };
 
+      capture.onerror = () => {
+        hardwareError = t('ไมโครโฟนขัดข้องระหว่างอัดเสียง บันทึกส่วนที่อัดไว้แล้ว สามารถลองถอดเสียงหรือเซฟลงเครื่องได้');
+        if (capture.state !== 'inactive') {
+          try {
+            capture.stop();
+          } catch {
+            // Ignore stop error
+          }
+        }
+      };
+
+      // Detect USB/Bluetooth microphone disconnect mid-meeting instead of silently recording dead air.
+      for (const track of media.getAudioTracks()) {
+        track.onended = () => {
+          if (cancellingRef.current || capture.state === 'inactive') return;
+          hardwareError = t('ไมโครโฟนถูกตัดการเชื่อมต่อระหว่างอัดเสียง บันทึกส่วนที่อัดไว้แล้ว สามารถลองถอดเสียงหรือเซฟลงเครื่องได้');
+          try {
+            capture.stop();
+          } catch {
+            // Ignore
+          }
+        };
+      }
+
       capture.onstop = () => {
+        if (segmentStartedAtRef.current > 0) {
+          elapsedBeforeResumeMsRef.current += Math.max(0, Date.now() - segmentStartedAtRef.current);
+          segmentStartedAtRef.current = 0;
+          secondsRef.current = Math.floor(elapsedBeforeResumeMsRef.current / 1000);
+        }
         stopMediaHardware();
         if (!aliveRef.current || cancellingRef.current) {
           partsRef.current = [];
@@ -229,8 +309,23 @@ export function useMeetingRecorder(options: {
           .then(buf => {
             if (!aliveRef.current) return;
             const raw = new Uint8Array(buf);
+            if (raw.byteLength < 12) {
+              const abandoned = sessionIdRef.current;
+              sessionIdRef.current = '';
+              setBytes(0);
+              setSeconds(0);
+              setError(hardwareError || explainError('AUDIO_FORMAT_INVALID'));
+              setState('idle');
+              if (abandoned) onDiscarded?.(abandoned);
+              return;
+            }
             pendingBytesRef.current = raw;
             setBytes(raw.byteLength);
+            if (hardwareError) {
+              setError(hardwareError);
+              setState('recovery');
+              return;
+            }
             return submitRecordedAudio(sessionIdRef.current, raw, mimeRef.current, secondsRef.current);
           })
           .catch(e => {
@@ -240,13 +335,15 @@ export function useMeetingRecorder(options: {
           });
       };
 
+      segmentStartedAtRef.current = Date.now();
       clockTimerRef.current = setInterval(() => {
-        if (recorderRef.current?.state === 'recording') {
-          secondsRef.current += 1;
-          if (aliveRef.current) setSeconds(secondsRef.current);
-          if (secondsRef.current >= MAX_RECORDING_SECONDS) capture.stop();
+        if (recorderRef.current?.state === 'recording' && segmentStartedAtRef.current > 0) {
+          const totalSec = Math.floor((elapsedBeforeResumeMsRef.current + (Date.now() - segmentStartedAtRef.current)) / 1000);
+          secondsRef.current = totalSec;
+          if (aliveRef.current) setSeconds(totalSec);
+          if (totalSec >= MAX_RECORDING_SECONDS) capture.stop();
         }
-      }, 1000);
+      }, 500);
 
       capture.start(1000);
       setState('recording');
@@ -261,7 +358,7 @@ export function useMeetingRecorder(options: {
       if (code === 'CANCELLED') {
         setState('idle');
       } else {
-        setError(explainError(e));
+        setError(mapMicError(e));
         setState('idle');
       }
     }
@@ -270,21 +367,41 @@ export function useMeetingRecorder(options: {
   const togglePause = useCallback(() => {
     const rec = recorderRef.current;
     if (!rec) return;
-    if (rec.state === 'recording') {
-      rec.pause();
-      setState('paused');
-    } else if (rec.state === 'paused') {
-      rec.resume();
-      setState('recording');
+    try {
+      if (rec.state === 'recording') {
+        rec.pause();
+        if (segmentStartedAtRef.current > 0) {
+          elapsedBeforeResumeMsRef.current += Math.max(0, Date.now() - segmentStartedAtRef.current);
+          segmentStartedAtRef.current = 0;
+        }
+        setState('paused');
+      } else if (rec.state === 'paused') {
+        rec.resume();
+        segmentStartedAtRef.current = Date.now();
+        setState('recording');
+      }
+    } catch (e) {
+      setError(explainError(e));
     }
   }, []);
 
   const stopAndTranscribe = useCallback(() => {
     const rec = recorderRef.current;
     if (rec && rec.state !== 'inactive') {
-      rec.stop();
+      try {
+        rec.stop();
+      } catch (e) {
+        setError(explainError(e));
+      }
     }
   }, []);
+
+  const cancelTranscribe = useCallback(() => {
+    if (stateRef.current !== 'transcribing') return;
+    void api?.call('meetingAudioRecordCancel').catch(() => {});
+    setError(t('ยกเลิกการถอดเสียงแล้ว สามารถลองใหม่หรือบันทึกไฟล์เสียงลงเครื่องได้'));
+    setState('recovery');
+  }, [api]);
 
   const retryTranscribe = useCallback(async () => {
     const payload = pendingBytesRef.current;
@@ -321,6 +438,8 @@ export function useMeetingRecorder(options: {
     setBytes(0);
     setSeconds(0);
     secondsRef.current = 0;
+    elapsedBeforeResumeMsRef.current = 0;
+    segmentStartedAtRef.current = 0;
     setError('');
     setState('idle');
     void api?.call('meetingAudioRecordCancel').catch(() => {});
@@ -336,6 +455,7 @@ export function useMeetingRecorder(options: {
     start,
     togglePause,
     stopAndTranscribe,
+    cancelTranscribe,
     retryTranscribe,
     saveLocal,
     discard,
@@ -343,6 +463,14 @@ export function useMeetingRecorder(options: {
 }
 
 export function MeetingRecorderBar({ recorder }: { recorder: MeetingRecorderController }) {
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  useEffect(() => {
+    if (recorder.state === 'idle' || recorder.state === 'starting' || recorder.state === 'transcribing') {
+      setConfirmDiscard(false);
+    }
+  }, [recorder.state]);
+
   if (recorder.state === 'idle' && !recorder.error) return null;
   if (recorder.state === 'idle' && recorder.error) {
     return (
@@ -355,8 +483,23 @@ export function MeetingRecorderBar({ recorder }: { recorder: MeetingRecorderCont
       </div>
     );
   }
+  const stateAnnouncement =
+    recorder.state === 'starting'
+      ? t('กำลังเตรียมไมโครโฟน…')
+      : recorder.state === 'recording'
+        ? t('กำลังอัดเสียงประชุม')
+        : recorder.state === 'paused'
+          ? t('พักชั่วคราว')
+          : recorder.state === 'transcribing'
+            ? t('กำลังถอดข้อความจากเสียงประชุม…')
+            : recorder.error || t('ถอดข้อความจากไฟล์เสียงประชุมไม่สำเร็จ กรุณาตรวจว่าไฟล์มีเสียงพูดชัดเจนและบัญชี AI พร้อมใช้งาน');
+
   return (
-    <div className={`meeting-recorder-bar ${recorder.state}`} role="status" aria-live="polite">
+    <div className={`meeting-recorder-bar ${recorder.state}`}>
+      {/* Announce discrete recorder state transitions only — never re-read the 1-second timer aloud to screen readers. */}
+      <span className="sr-only" role="status" aria-live="polite">
+        {stateAnnouncement}
+      </span>
       {recorder.state === 'starting' && (
         <>
           <LoaderCircle size={15} className="spin" />
@@ -382,15 +525,33 @@ export function MeetingRecorderBar({ recorder }: { recorder: MeetingRecorderCont
               <Square size={13} />
               {t('หยุดและถอดเสียง')}
             </button>
-            <button
-              type="button"
-              className="icon"
-              aria-label={t('ยกเลิกการอัดเสียง')}
-              title={t('ยกเลิกการอัดเสียง')}
-              onClick={recorder.discard}
-            >
-              <X size={14} />
-            </button>
+            {confirmDiscard ? (
+              <span className="recorder-confirm-discard">
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    setConfirmDiscard(false);
+                    recorder.discard();
+                  }}
+                >
+                  {t('ยืนยันทิ้งเสียง')}
+                </button>
+                <button type="button" className="quiet" onClick={() => setConfirmDiscard(false)}>
+                  {t('เก็บไว้')}
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="icon"
+                aria-label={t('ยกเลิกการอัดเสียง')}
+                title={t('ยกเลิกการอัดเสียง')}
+                onClick={() => setConfirmDiscard(true)}
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </>
       )}
@@ -400,6 +561,11 @@ export function MeetingRecorderBar({ recorder }: { recorder: MeetingRecorderCont
           <span className="recorder-status-text">
             {t('กำลังถอดข้อความจากเสียงประชุม ({0})…', formatRecordingDuration(recorder.seconds))}
           </span>
+          <div className="recorder-actions">
+            <button type="button" className="quiet" onClick={recorder.cancelTranscribe}>
+              {t('ยกเลิก')}
+            </button>
+          </div>
         </>
       )}
       {recorder.state === 'recovery' && (
@@ -417,15 +583,33 @@ export function MeetingRecorderBar({ recorder }: { recorder: MeetingRecorderCont
               <Download size={14} />
               {t('บันทึกไฟล์เสียงลงเครื่อง')}
             </button>
-            <button
-              type="button"
-              className="icon"
-              aria-label={t('ทิ้งไฟล์เสียงที่อัด')}
-              title={t('ทิ้งไฟล์เสียงที่อัด')}
-              onClick={recorder.discard}
-            >
-              <X size={14} />
-            </button>
+            {confirmDiscard ? (
+              <span className="recorder-confirm-discard">
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    setConfirmDiscard(false);
+                    recorder.discard();
+                  }}
+                >
+                  {t('ยืนยันทิ้งเสียง')}
+                </button>
+                <button type="button" className="quiet" onClick={() => setConfirmDiscard(false)}>
+                  {t('เก็บไว้')}
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="icon"
+                aria-label={t('ทิ้งไฟล์เสียงที่อัด')}
+                title={t('ทิ้งไฟล์เสียงที่อัด')}
+                onClick={() => setConfirmDiscard(true)}
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </>
       )}
