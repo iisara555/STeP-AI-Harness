@@ -139,6 +139,7 @@ test('[P1-1] Gemini API audio transcription sends inlineData and returned transc
       defaultPolicy(),
       {
         geminiBaseUrl: `http://127.0.0.1:${port}`,
+        sessionModel: 'gemini-2.5-pro',
       },
     );
     assert.ok(target);
@@ -150,6 +151,7 @@ test('[P1-1] Gemini API audio transcription sends inlineData and returned transc
       target,
       apiKey: 'test-gemini-key',
     });
+    assert.equal(Object.hasOwn(receivedBody.generationConfig, 'thinkingConfig'), false);
     assert.equal(receivedApiKey, 'test-gemini-key');
     assert.equal(receivedBody.contents[0].parts[1].inlineData.mimeType, 'audio/mp4');
     assert.equal(receivedBody.contents[0].parts[1].inlineData.data, audio.toString('base64'));
