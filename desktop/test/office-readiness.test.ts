@@ -191,6 +191,45 @@ test('[OFFICE-P1] Excel (.xlsx) hardening: no 13-digit ID leak, no merged/SUM do
   assert.doesNotMatch(JSON.stringify(sheet.previewRows), /\[object Object\]/);
 });
 
+test('project totals stay in Excel statistics and large currency amounts stay distinct from identifiers', async () => {
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('budget');
+  ws.addRow(['โครงการ', 'งบประมาณ', 'ค่าใช้จ่าย', 'Amount', 'Other', 'Budget ID', 'Unknown']);
+  ws.addRow(['A', 1_100_000_000, 50, { formula: 'SUM($B2:C2)', result: 1_100_000_050 }, 1_100_000_000, 1100501234567, 1100501234567]);
+  ws.addRow(['B', 2_200_000_000, 70, { formula: 'SUM(B3:C3)', result: 2_200_000_070 }, 2_200_000_000, 3509900123456, 3509900123456]);
+  ws.getColumn('E').numFmt = '฿#,##0';
+  ws.getColumn('F').numFmt = '฿#,##0';
+  ws.addRow([null, null, null, { formula: 'SUM($D$2:$D$3)', result: 3_300_000_120 }]);
+
+  const extracted = await sheetWorker(
+    Buffer.from(await wb.xlsx.writeBuffer()),
+    { operation: 'sheet_extract' },
+    new AbortController().signal,
+  );
+  const sheet = extracted.sheets[0];
+  assert.equal(sheet.skippedSummaryRows, 1);
+  assert.deepEqual(
+    sheet.numericStats.map((s: any) => [s.column, s.count, s.sum]),
+    [
+      ['งบประมาณ', 2, 3_300_000_000],
+      ['ค่าใช้จ่าย', 2, 120],
+      ['Amount', 2, 3_300_000_120],
+      ['Other', 2, 3_300_000_000],
+    ],
+  );
+  assert.match(formatWorkbookForAttachment(extracted.sheets).text, /3,300,000,120/);
+  const csvStats = computeColumnStats([
+    ['Budget', 'Budget ID'],
+    ['1100000000', '1100501234567'],
+    ['2,200,000,000', '3509900123456'],
+  ]);
+  assert.deepEqual(
+    csvStats.map(stat => [stat.column, stat.sum]),
+    [['Budget', 3_300_000_000]],
+  );
+});
+
 test('[OFFICE-P0] hasCodingWorkspace hides Coding nav for ordinary office folders and shows it for software repos', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'step-office-ws-'));
   try {

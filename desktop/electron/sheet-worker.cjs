@@ -1,6 +1,7 @@
 const { parentPort, workerData } = require('node:worker_threads');
 const ExcelJS = require('exceljs');
 const { boundedZip, editWorkbook, createWorkbook, createPresentation, coord } = require('./office-package.cjs');
+const { AMOUNT_COL_RE, IDENTIFIER_COL_RE, SUMMARY_ROW_RE, parseSummableNumber } = require('./spreadsheet-numbers.cjs');
 globalThis.fetch = async () => {
   throw new Error('network-disabled');
 };
@@ -12,6 +13,18 @@ const cell = value => {
     return false;
   }
 };
+const SUMMARY_FORMULA_RE = /^(?:_xlfn\.)?(?:SUM|SUMIF|SUMIFS|SUBTOTAL|AGGREGATE|AVERAGE|AVERAGEIF|AVERAGEIFS)\s*\(/i;
+function isSummaryFormula(cell) {
+  const formula = cell.formula.trim();
+  if (!SUMMARY_FORMULA_RE.test(formula) || formula.includes('!')) return false;
+  // A row total across adjacent columns is a detail value. A subtotal references other rows in its own column.
+  const column = cell.address.replace(/\d+$/, '');
+  const localRefs = formula.replace(/"(?:""|[^"])*"/g, '').matchAll(/(?<![\w.])\$?([A-Z]{1,3})\$?(\d+)\b/gi);
+  for (const [, refColumn, refRow] of localRefs) {
+    if (refColumn.toUpperCase() === column && Number(refRow) !== cell.row) return true;
+  }
+  return false;
+}
 (async () => {
   try {
     if (workerData.operation === 'sheet_extract') {
@@ -24,38 +37,10 @@ const cell = value => {
       const MAX_STAT_COLS = 30;
       const MAX_PREVIEW_COLS = 24;
       const MAX_SCAN_TEXT_CHARS = 350_000;
-      const IDENTIFIER_COL_RE =
-        /เลขบัตร|บัตรประชาชน|citizen|national\s*id|เลขบัญชี|account\s*(?:no|num|number)|เบอร์โทร|โทรศัพท์|phone|mobile|รหัสพนักงาน|employee\s*id|รหัสประจำตัว|tax\s*id|เลขผู้เสียภาษี|เลขประจำตัว/i;
-      const SUMMARY_ROW_RE = /^(?:รวม|รวมทั้งหมด|รวมทั้งสิ้น|ยอดรวม|ผลรวม|สุทธิ|total|grand\s*total|subtotal|sum)(?:\s|:|$)/i;
-      const SUMMARY_FORMULA_RE = /^(?:_xlfn\.)?(?:SUM|SUMIF|SUMIFS|SUBTOTAL|AGGREGATE|AVERAGE|AVERAGEIF|AVERAGEIFS)\s*\(/i;
-      const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
-      const toArabicDigits = s => s.replace(/[๐-๙]/g, d => String(THAI_DIGITS.indexOf(d)));
-      const isIdentifierInteger = n => Number.isInteger(n) && Math.abs(n) >= 1_000_000_000 && Math.abs(n) <= 9_999_999_999_999_999;
       const formatUtcDate = d => {
         if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '';
         const iso = d.toISOString();
         return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 16).replace('T', ' ');
-      };
-      const parseNum = raw => {
-        if (typeof raw === 'number') return Number.isFinite(raw) && !isIdentifierInteger(raw) ? raw : null;
-        if (typeof raw !== 'string') return null;
-        const s = toArabicDigits(raw.trim());
-        if (!s || s.length > 32 || /^0\d{2,}$/.test(s) || /^\d{10,16}$/.test(s)) return null;
-        let working = s;
-        let negative = false;
-        if (working.startsWith('(') && working.endsWith(')')) {
-          negative = true;
-          working = working.slice(1, -1).trim();
-        }
-        const norm = working
-          .replace(/^(?:THB|USD|EUR|GBP|[฿$€£])\s*/i, '')
-          .replace(/\s*(?:บาท|THB|USD|EUR|GBP|[฿$€£%])$/i, '')
-          .replace(/,/g, '')
-          .trim();
-        if (!/^-?\d+(?:\.\d+)?$/.test(norm)) return null;
-        if (/^0\d{2,}$/.test(norm) || /^\d{10,16}$/.test(norm)) return null;
-        const n = Number(norm) * (negative && !norm.startsWith('-') ? -1 : 1);
-        return Number.isFinite(n) && !isIdentifierInteger(n) ? n : null;
       };
       const cellDisplay = c => {
         if (!c) return '';
@@ -76,13 +61,14 @@ const cell = value => {
         if (c.value && typeof c.value === 'object' && 'error' in c.value) return String(c.value.error);
         return c.text || '';
       };
-      const cellNumeric = c => {
+      const cellNumeric = (c, amountColumn = false) => {
         if (!c) return null;
         if (c.isMerged && c.master && c.master.address !== c.address) return null;
         const val = c.formula ? (c.result && typeof c.result === 'object' && 'result' in c.result ? c.result.result : c.result) : c.value;
         if (val instanceof Date) return null;
-        if (typeof val === 'number') return Number.isFinite(val) && !isIdentifierInteger(val) ? val : null;
-        return parseNum(cellDisplay(c));
+        // A currency format can identify an amount even under a generic column heading.
+        const currencyFormat = /฿|€|£|THB|USD|EUR|GBP|\$(?!-)/i.test(c.numFmt || '');
+        return parseSummableNumber(typeof val === 'number' ? val : cellDisplay(c), amountColumn || currencyFormat);
       };
       const sheets = [];
       const scanChunks = [];
@@ -123,6 +109,7 @@ const cell = value => {
         const headerData = hasTitleBanner ? row2 : row1;
         const headers = Array.from({ length: statCols }, (_, idx) => headerData?.cells[idx]?.text.trim() || `คอลัมน์ ${idx + 1}`);
         const skipColStats = headers.map(h => IDENTIFIER_COL_RE.test(h));
+        const amountColumns = headers.map(h => AMOUNT_COL_RE.test(h));
         if (titleBanner) pushScan(titleBanner + '\n');
         pushScan(headers.join('\t') + '\n');
 
@@ -141,7 +128,7 @@ const cell = value => {
           for (const item of rowData.cells) {
             if (item.cellObj?.formula) {
               formulaCount++;
-              if (SUMMARY_FORMULA_RE.test(String(item.cellObj.formula).trim())) hasSummaryFormula = true;
+              if (isSummaryFormula(item.cellObj)) hasSummaryFormula = true;
             }
             if (!firstText && item.text.trim()) firstText = item.text.trim();
           }
@@ -155,7 +142,7 @@ const cell = value => {
               if (!text.trim()) continue;
               const acc = colAcc[c];
               acc.nonEmpty++;
-              const num = cellNumeric(cellObj);
+              const num = cellNumeric(cellObj, amountColumns[c]);
               if (num !== null) {
                 acc.count++;
                 acc.sum += num;

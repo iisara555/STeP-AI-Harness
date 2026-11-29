@@ -70,7 +70,7 @@ export function isClarifyingQuestionReply(answer: string): boolean {
   }
   // Replies that already deliver substantive rulings, summaries, or concrete figures must still be reviewed.
   if (
-    /(?:\d[\d,.]*\s*(?:บาท|วันทำการ|วันต่อปี|วัน|ชั่วโมง|%|เปอร์เซ็นต์)|ตามระเบียบ|ตามประกาศ|มีสิทธิ(?:ลา|เบิก)|เบิกได้(?:ไม่เกิน|สูงสุด|\s*\d)|อัตรา\s*\d|สรุปได้ว่า|ข้อเสนอแนะ|มติที่ประชุม|ร่างฉบับนี้)/.test(
+    /(?:\d[\d,.]*\s*(?:บาท|วันทำการ|วันต่อปี|วัน|ชั่วโมง|%|เปอร์เซ็นต์)|ตามระเบียบ|ตามประกาศ|มีสิทธิ(?:ลา|เบิก)|เบิกได้(?:ไม่เกิน|สูงสุด|\s*\d)|อัตรา\s*\d|สรุปได้ว่า|ข้อเสนอแนะ|มติที่ประชุม|ร่างฉบับนี้|(?:THB|USD|GBP|EUR|[฿$£€])\s*\d|\d[\d,.]*\s*(?:baht|days?|hours?|percent)\b|\b(?:under the policy|are entitled to)\b)/i.test(
       trimmed,
     )
   ) {
@@ -83,7 +83,10 @@ export function isClarifyingQuestionReply(answer: string): boolean {
     /ขอข้อมูล|ช่วยระบุ|ช่วยบอก|ต้องการให้|สอบถามเพิ่มเติม|ขอทราบ|ก่อนเริ่มร่าง|ก่อนจัดทำ|รายละเอียดเพิ่มเติม|ช่วยยืนยันข้อมูล|แบบไหน|เลือกแบบไหน|รูปแบบไหน|ไม่ทราบว่า/.test(
       trimmed,
     );
-  return endsLikeQuestion && asksForDetails;
+  // Match a standalone English request for input. A factual answer followed by a question still needs review.
+  const englishIntake =
+    /^(?:(?:can|could|would) you (?:please )?(?:confirm|clarify|specify|provide|share|tell me|let me know)|(?:what|which) (?:date|time|format|details|information|option|audience)|(?:who|when|where) (?:is|are|will|should))\b[^.!?？;:\n]*[?？]$/i;
+  return (endsLikeQuestion && asksForDetails) || englishIntake.test(trimmed);
 }
 
 export const SKILL_REVIEW_SYSTEM =

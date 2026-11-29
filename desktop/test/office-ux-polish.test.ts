@@ -8,6 +8,13 @@ test('[P0-3] isClarifyingQuestionReply skips redundant review on short intake qu
   assert.equal(isClarifyingQuestionReply('ขอข้อมูลเพิ่มเติมก่อนเริ่มร่างครับ: กิจกรรมจัดวันที่เท่าไร และมีผู้เข้าร่วมกี่คนครับ?'), true);
   assert.equal(isClarifyingQuestionReply('ต้องการให้สรุปแบบสั้นหรือแบบรายงานการประชุมเต็มฉบับดีครับ'), true);
 
+  assert.equal(isClarifyingQuestionReply('Could you confirm the meeting date?'), true);
+  assert.equal(isClarifyingQuestionReply('Which format would you prefer?'), true);
+  assert.equal(isClarifyingQuestionReply('Employees may claim THB 3,600. Could you confirm the meeting date?'), false);
+  assert.equal(isClarifyingQuestionReply('Could you share the date? The budget is approved. Which format would you prefer?'), false);
+
+  assert.equal(isClarifyingQuestionReply('Could you confirm employees are entitled to 15 days of paid leave?'), false);
+
   // Real deliverables, partial drafts, bold pseudo-headings, fenced blocks, and factual STeP answers must NEVER be skipped
   assert.equal(isClarifyingQuestionReply('บรีฟร่างแรก ยังไม่มีขนาดชิ้นงาน'), false);
   assert.equal(isClarifyingQuestionReply('## บรีฟงานออกแบบ\n- กลุ่มเป้าหมาย: ผู้ประกอบการ\nต้องการปรับเพิ่มเติมไหมครับ?'), false);

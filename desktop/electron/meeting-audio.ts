@@ -267,7 +267,9 @@ export async function transcribeMeetingAudio(
             generationConfig: {
               temperature: 0.1,
               maxOutputTokens: 16_384,
-              ...(input.target.model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+              ...(/^gemini-2\.5-flash(?:-lite)?(?:-preview-[\d-]+|-\d+)?$/.test(input.target.model)
+                ? { thinkingConfig: { thinkingBudget: 0 } }
+                : {}),
             },
           }),
         });

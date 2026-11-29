@@ -1,3 +1,6 @@
+import { AMOUNT_COL_RE, IDENTIFIER_COL_RE, SUMMARY_ROW_RE, parseSummableNumber } from './spreadsheet-numbers.cjs';
+export { parseSummableNumber };
+
 // Host-side spreadsheet extraction formatter & numeric statistics builder for .xlsx, .csv, and .tsv attachments.
 // Computes exact totals/averages/min/max in trusted host code so the AI does not miscalculate office budgets or tables.
 
@@ -33,39 +36,6 @@ const cleanCell = (value: string) =>
     .replace(/\|/g, '\\|')
     .trim()
     .slice(0, 160);
-const IDENTIFIER_COL_RE =
-  /เลขบัตร|บัตรประชาชน|citizen|national\s*id|เลขบัญชี|account\s*(?:no|num|number)|เบอร์โทร|โทรศัพท์|phone|mobile|รหัสพนักงาน|employee\s*id|รหัสประจำตัว|tax\s*id|เลขผู้เสียภาษี|เลขประจำตัว/i;
-const SUMMARY_ROW_RE = /^(?:รวม|รวมทั้งหมด|รวมทั้งสิ้น|ยอดรวม|ผลรวม|สุทธิ|total|grand\s*total|subtotal|sum)(?:\s|:|$)/i;
-const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
-const toArabicDigits = (s: string) => s.replace(/[๐-๙]/g, d => String(THAI_DIGITS.indexOf(d)));
-const isIdentifierInteger = (n: number) => Number.isInteger(n) && Math.abs(n) >= 1_000_000_000 && Math.abs(n) <= 9_999_999_999_999_999;
-
-/** Parses a spreadsheet scalar as a summable numeric quantity, ignoring identifier-like codes, phones, tax IDs, and 10–16 digit IDs. */
-export function parseSummableNumber(raw: unknown): number | null {
-  if (typeof raw === 'number') return Number.isFinite(raw) && !isIdentifierInteger(raw) ? raw : null;
-  if (typeof raw !== 'string') return null;
-  const trimmed = toArabicDigits(raw.trim());
-  if (!trimmed || trimmed.length > 32) return null;
-  // Skip phone numbers, tax IDs, national IDs, bank accounts, postal codes, and padded identifiers.
-  if (/^0\d{2,}$/.test(trimmed)) return null;
-  if (/^\d{10,16}$/.test(trimmed)) return null;
-  let working = trimmed;
-  let negative = false;
-  if (working.startsWith('(') && working.endsWith(')')) {
-    negative = true;
-    working = working.slice(1, -1).trim();
-  }
-  const normalized = working
-    .replace(/^(?:THB|USD|EUR|GBP|[฿$€£])\s*/i, '')
-    .replace(/\s*(?:บาท|THB|USD|EUR|GBP|[฿$€£%])$/i, '')
-    .replace(/,/g, '')
-    .trim();
-  if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) return null;
-  if (/^0\d{2,}$/.test(normalized) || /^\d{10,16}$/.test(normalized)) return null;
-  const num = Number(normalized) * (negative && !normalized.startsWith('-') ? -1 : 1);
-  return Number.isFinite(num) && !isIdentifierInteger(num) ? num : null;
-}
-
 /** Computes exact host-verified numeric statistics per column from a 2D table whose first row holds column headings. */
 export function computeColumnStats(rows: unknown[][], maxRows = 5000): ColumnNumericStat[] {
   if (rows.length < 2) return [];
@@ -76,6 +46,7 @@ export function computeColumnStats(rows: unknown[][], maxRows = 5000): ColumnNum
 
   for (let c = 0; c < colCount; c++) {
     if (IDENTIFIER_COL_RE.test(header[c])) continue;
+    const amountColumn = AMOUNT_COL_RE.test(header[c]);
     let count = 0;
     let nonEmpty = 0;
     let sum = 0;
@@ -87,7 +58,7 @@ export function computeColumnStats(rows: unknown[][], maxRows = 5000): ColumnNum
       const cell = rows[r]?.[c];
       if (cell === null || cell === undefined || String(cell).trim() === '') continue;
       nonEmpty++;
-      const num = parseSummableNumber(cell);
+      const num = parseSummableNumber(cell, amountColumn);
       if (num === null) continue;
       count++;
       sum += num;

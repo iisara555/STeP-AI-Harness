@@ -34,6 +34,7 @@ await build({
   },
   external: ['electron', '@anthropic-ai/claude-agent-sdk', '@github/copilot-sdk'],
 });
+await copyFile('electron/spreadsheet-numbers.cjs', 'dist/spreadsheet-numbers.cjs');
 await copyFile('electron/sheet-worker.cjs', 'dist/sheet-worker.cjs');
 await copyFile('electron/repl-worker.cjs', 'dist/repl-worker.cjs');
 await build({
