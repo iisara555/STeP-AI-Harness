@@ -53,16 +53,22 @@ export function shouldRunModelSkillSelection(routed: any, query: string, source:
   if (hasStrongKnowledge && !deliverableCue) return false;
   const topScore = Number(routed?.ranked?.[0]?.score ?? routed?.candidateSkills?.[0]?.score ?? 0);
   const trimmed = query.trim();
-  const quickLookup =
-    /(?:แผนที่|เส้นทาง|พิกัด|อยู่ที่ไหน|เบอร์โทร|ติดต่อที่ไหน|เปิดกี่โมง|วันหยุดราชการ|วันหยุดนักขัตฤกษ์|อากาศวันนี้|พยากรณ์อากาศ|อัตราแลกเปลี่ยน|ค่าเงินบาท|ราคาทองคำ)/.test(
+  const directLookup =
+    /(?:พิกัด|อยู่ที่ไหน|เบอร์โทร|ติดต่อที่ไหน|เปิดกี่โมง|วันหยุดราชการ|วันหยุดนักขัตฤกษ์|อากาศวันนี้|พยากรณ์อากาศ|อัตราแลกเปลี่ยน|ค่าเงินบาท|ราคาทองคำ)/.test(
       trimmed,
     );
+  // "แผนที่" / "เส้นทาง" can also appear in real Skill requests (e.g. "แผนที่จัดบูธ", "เส้นทางความก้าวหน้าในสายอาชีพ"),
+  // so fast-path them only when no Skill scored strongly.
+  const ambiguousLookup = /(?:แผนที่|เส้นทาง)/.test(trimmed);
   const trivialAck =
     /^(?:ขอบคุณ|ขอบใจ|รับทราบ|เข้าใจแล้ว|โอเค|ได้เลย|ok|okay|thanks?|thank\s+you|ได้|ครับ|ค่ะ|สวัสดี|หวัดดี|ดี)(?:[!.,?\s]|ครับ|ค่ะ|คะ|ๆ|มาก|นะ|จ้า|จ๊ะ|krub|ka)*$/i.test(
       trimmed,
     );
-  // Short acknowledgements or pure public/directory lookups without a strong Skill hit skip the extra selector call.
-  if (!deliverableCue && topScore < 0.35 && (quickLookup || trivialAck)) {
+  if (!deliverableCue && directLookup && topScore < 0.5) {
+    return false;
+  }
+  // Short acknowledgements or map/route lookups without a strong Skill hit skip the extra selector call.
+  if (!deliverableCue && topScore < 0.35 && (ambiguousLookup || trivialAck)) {
     return false;
   }
   if (!deliverableCue && (!routed?.candidateSkills?.length || topScore < 0.22)) return false;
