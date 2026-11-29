@@ -8,6 +8,8 @@ _Last updated: 2026-11-29_
 
 ## In flight
 
+- **Short Desktop organization lookups (2026-11-29).** A reported STeP question spent 172 seconds in Skill selection, workspace search and repeated reference turns. Standalone factual chat uses current registered evidence, with at most two reading turns and four reference requests. The host returns an evidence-gap reply if the model keeps requesting tools past the limit. Requests tied to earlier work, files, web research or workflows use the usual path. Regression coverage spans HR, facilities and AFP with a synthetic provider. Live latency on staff accounts remains open.
+
 - **Desktop 0.6.48 release preparation (2026-11-29).** Includes the office workflows and follow-up fixes in #445–#453. Store package version 1.6.48.0. GitHub publication and Partner Center submission are pending.
 
 - **Desktop audit follow-up (2026-11-29).** Excel line-item totals now contribute to statistics, and currency columns retain billion-baht amounts in Excel and delimited attachments. Gemini 2.5 Pro meeting transcription uses the model’s default thinking configuration. Standalone English intake questions can skip Skill Review. The 15 focused Desktop tests passed, including a real XLSX round trip and local HTTP checks for Pro and Flash.

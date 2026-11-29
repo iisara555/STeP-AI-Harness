@@ -81,6 +81,7 @@ import {
   OrganizationKnowledge,
   STRONG_MATCH,
   WHOLE_DOCUMENT,
+  isDirectKnowledgeQuestion,
   registryText,
   knowledgeText,
   shortTitle,
@@ -289,6 +290,12 @@ function skillRegistryText(entries: { name: string; description?: string }[]) {
 }
 const KNOWLEDGE_RULE =
   'STeP knowledge registry: ID | title | short purpose. <organization_knowledge> holds matching excerpts; a document under § ทั้งฉบับ is given complete, so answer from it without opening it again. If they do not answer the question, use reference(input=ID,args.action=outline) for headings, then reference(input=ID,args.section=heading) for a section, or reference(input=ID) to read the document. The index may show only the top three matching documents plus mandatory references; use reference(input="",args.action=catalog) for the complete readable index if needed. Read the relevant registered source before saying the documents do not cover it.';
+const DIRECT_LOOKUP_TURNS = 3;
+const DIRECT_LOOKUP_READS = 4;
+const DIRECT_LOOKUP_TOOLS =
+  'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, such as {"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most four references and then answer.';
+const DIRECT_LOOKUP_RULE =
+  'Answer the current question briefly from registered STeP evidence. Check that the source covers the named group, category, or condition before giving a number or rule. If it does not, say what remains unconfirmed and name the team that can confirm it if the evidence identifies that team. Ask one short question if a distinction is needed. Cite only documents that support the answer and never fill the gap from general knowledge.';
 const CHART_GUIDANCE =
   'When presenting numeric comparisons, trends, or proportions from verified data or spreadsheet attachments in chat, you may include a declarative fenced ```chart JSON block using {"type":"bar"|"stackedBar"|"horizontalBar"|"line"|"area"|"donut"|"pie"|"scatter","title":"...","subtitle"?: "...","xLabel"?: "...","yLabel"?: "...","unit"?: "...","valueFormat"?: "number"|"currency"|"percent","labels":[...],"series":[{"name":"...","data":[...]}]} (or "points":[{"x":...,"y":...,"label":"..."}] for scatter) so the app renders an interactive offline chart with tooltips, type switching, and export beside your summary. Use only exact verified figures from the provided data or host-computed statistics; never invent numbers.';
 
@@ -1207,9 +1214,39 @@ export class WorkService {
       // depends on them). A public web search still follows unless the documents clearly answer the question.
       const knowledgeTurn = mode !== 'image' && (!options.draftOnly || Boolean(options.allowKnowledge));
       const knowledge = knowledgeTurn ? this.knowledge() : undefined;
-      const known: KnowledgeSection[] = knowledge
-        ? await knowledge.searchTurn(session.originalQuery, session.claimPacketId ? `${latest} เบิกจ่าย AFP` : latest).catch(() => [])
-        : [];
+      const directQuestion =
+        chat &&
+        !options.workflow &&
+        !options.draftOnly &&
+        !options.isolatedQuestion &&
+        !session.skill &&
+        !session.documentTool &&
+        !session.claimPacketId &&
+        !session.approvedPlan &&
+        !activeWorkPlan &&
+        !fileNames.length &&
+        !attachments &&
+        !options.images?.length &&
+        !clarification &&
+        !continuing &&
+        !revising &&
+        (contract.mode === 'GENERAL' || contract.mode === 'SKILL') &&
+        this.harness.permissionMode?.() !== 'plan' &&
+        policy.history === 'ignore' &&
+        isDirectKnowledgeQuestion(latest) &&
+        !needsBrowserRules([latest]) &&
+        !needsPublicWebSearch(latest);
+      // A request to work in STeP MIS is done in the STeP Browser.
+      const internal = knowledgeTurn
+        ? await internalSystemFor(this.harness.root, [session.originalQuery, latest].filter(Boolean).join('\n'))
+        : undefined;
+      const currentMatches = directQuestion && !internal && knowledge ? await knowledge.search(latest).catch(() => undefined) : undefined;
+      const directLookup = currentMatches !== undefined && (currentMatches.length > 0 || /\bSTeP\b|สเต็ป|อุทยานวิทยาศาสตร์/i.test(latest));
+      const known: KnowledgeSection[] = directLookup
+        ? currentMatches
+        : ((await knowledge
+            ?.searchTurn(session.originalQuery, session.claimPacketId ? `${latest} เบิกจ่าย AFP` : latest)
+            .catch(() => [])) ?? []);
       // What the answer reads: a short leading document whole, so it does not open it again section by section. Bound
       // by the active connection's effective first-message budget so tight transports (Antigravity 56k) keep room.
       const initialBudget = contextBudget(connection);
@@ -1218,10 +1255,6 @@ export class WorkService {
       const wholeKnowledgeBudget = draftingTool ? Math.floor(initialFirstBudget / 8) : Math.floor(initialFirstBudget / 4);
       let given: KnowledgeSection[] =
         knowledge && known.length ? await knowledge.whole(known, wholeKnowledgeBudget).catch(() => known) : known;
-      // A request to work in STeP MIS is done in the STeP Browser, not answered from the web or memory.
-      const internal = knowledgeTurn
-        ? await internalSystemFor(this.harness.root, [session.originalQuery, latest].filter(Boolean).join('\n'))
-        : undefined;
       // A request that touches the organization (a matching registered document, or STeP words in the text) is answered
       // from its documents, even when it is worded as a summary or translation. Only text with no such sign is light.
       const textOnly = textCandidate && !session.claimPacketId && !internal && !known.length && !organizationText(latest);
@@ -1263,6 +1296,7 @@ export class WorkService {
             : highConfidenceSkill(routed, skillRegistry, session.originalQuery);
         if (chosen) trace.skillSelection = { method: chosen === previous ? 'previous' : 'router', skill: chosen };
         else if (
+          !directLookup &&
           shouldRunModelSkillSelection(
             routed,
             session.originalQuery,
@@ -1400,6 +1434,7 @@ export class WorkService {
       }
       const searchPublic =
         !options.isolatedQuestion &&
+        !directLookup &&
         !modelTools &&
         !options.draftOnly &&
         !internal &&
@@ -1707,7 +1742,7 @@ export class WorkService {
         const toolsEnabled = Boolean(
           !target && !options.isolatedQuestion && !textOnly && !options.draftOnly && this.harness.tools && this.harness.toolLoop?.(),
         );
-        const scopedToolInstructions = toolsEnabled ? this.harness.toolInstructions?.() : undefined;
+        const scopedToolInstructions = toolsEnabled ? (directLookup ? DIRECT_LOOKUP_TOOLS : this.harness.toolInstructions?.()) : undefined;
         let preloadedResource: InstructionItem | undefined;
         if (!textOnly && skillPath && !general && !draftingTool) {
           const skillBundle = await selectSkillBundle(
@@ -1790,7 +1825,7 @@ export class WorkService {
           skillId ? [skillId] : [],
         );
         const documentIndex = toolsEnabled && catalog.length ? registryText(documentDiscovery.entries) : '';
-        const skillIndex = toolsEnabled && skillRegistry.length ? skillRegistryText(skillDiscovery.entries) : '';
+        const skillIndex = toolsEnabled && !directLookup && skillRegistry.length ? skillRegistryText(skillDiscovery.entries) : '';
         const systemPrefix = [
           toolsEnabled
             ? baseRules
@@ -1807,14 +1842,15 @@ export class WorkService {
           toolsEnabled && (scopedToolInstructions ?? TOOL_RULES),
           googleWorkspaceStatus,
           browserRules,
-          toolsEnabled && smallModel(connection.model) && SMALL_MODEL_TOOL_RULE,
+          toolsEnabled && !directLookup && smallModel(connection.model) && SMALL_MODEL_TOOL_RULE,
           nativeTools && NATIVE_TOOL_RULE,
           !toolsEnabled &&
             !textOnly &&
             'Host tool execution is disabled for this turn. The Desktop draft export UI supports DOCX, PDF, Markdown, XLSX and PPTX where policy permits. For Excel provide the requested table in the draft and direct the user to XLSX export; do not claim a file was created or substitute CSV without their choice. Direct Google Sheets access requires an available authorized connector.',
           toolsEnabled && VERIFICATION_RULE,
           toolsEnabled && scopedToolInstructions === undefined && WEB_RULE,
-          !textOnly && catalog.length && ORGANIZATION_RULE,
+          !textOnly && !directLookup && catalog.length && ORGANIZATION_RULE,
+          directLookup && DIRECT_LOOKUP_RULE,
           internal && internalSystemRule(internal, toolsEnabled),
           documentIndex && KNOWLEDGE_RULE + '\n' + documentIndex,
           skillIndex && SKILL_RULE + '\n' + skillIndex,
@@ -1908,13 +1944,15 @@ export class WorkService {
         sources = [...new Set([...stepPriorSources, ...activeSystem.loadedPaths, ...known.map(k => k.path)])];
         const requestSections = chat
           ? [
-              ...(continuing || revising || session.originalQuery !== latest ? [section('earlier_request', requestText)] : []),
+              ...(!directLookup && (continuing || revising || session.originalQuery !== latest)
+                ? [section('earlier_request', requestText)]
+                : []),
               section('current_message', latest),
             ]
           : [section('request', requestText), ...(continuing ? [section('latest_message', latest)] : [])];
         // The route is already in <routing_contract>, and in chat the message (and the earlier request when it differs)
         // is in <current_message> / <earlier_request>, so task_state does not repeat them.
-        const requestShown = chat && (requestSections.length > 1 || requestText === latest);
+        const requestShown = chat && (directLookup || requestSections.length > 1 || requestText === latest);
         const taskState = () =>
           JSON.stringify({
             ...(requestShown ? {} : { request: requestText }),
@@ -1935,7 +1973,7 @@ export class WorkService {
           extra?.text || '',
           section('routing_contract', JSON.stringify(contract)),
           section('task_state', taskState()),
-          ...(!textOnly ? [section('conversation', JSON.stringify(history))] : []),
+          ...(!textOnly && !directLookup ? [section('conversation', JSON.stringify(history))] : []),
           // A reference to earlier work ("หัวข้อ 2 หมายถึงอะไร") needs the draft it points at; a new task never sees it.
           ...(!textOnly ? [section('current_draft', target ? targetText : revising || (!chat && carriesPrevious) ? working : '')] : []),
           ...(!textOnly
@@ -2003,9 +2041,10 @@ export class WorkService {
           const inputBudget = recovery ? Math.min(budget, Math.max(1, recovery.totalBudget)) : budget;
           if (recovery) displayedBudget = inputBudget;
           const result = await compact(value, {
-            checkpoint: this.store.session(id).contextCheckpoint,
-            history: textOnly ? undefined : history,
+            checkpoint: directLookup ? undefined : this.store.session(id).contextCheckpoint,
+            history: textOnly || directLookup ? undefined : history,
             retain: checkpoint => {
+              if (directLookup) return;
               const current = this.store.session(id);
               current.contextCheckpoint = checkpoint;
               this.store.save(current);
@@ -2106,7 +2145,7 @@ export class WorkService {
         let bridgeLoop: ToolLoop | undefined;
         // The Skill review runs at most once per step: one extra call and at most one rewrite, never a loop.
         let skillReviewed = false;
-        const bridgeOn = connection.provider === 'antigravity' && Boolean(this.harness.antigravityBridge?.());
+        const bridgeOn = !directLookup && connection.provider === 'antigravity' && Boolean(this.harness.antigravityBridge?.());
         const PARTIAL_TOR_NOTE =
           '\nThe provider stopped the previous response at its output limit. Continue exactly after the last character of <partial_tor_draft>; the host appends your response. Do not repeat prior text, restart the document, or add a preface. Complete any unfinished document and review delimiters. Escaped tags in the partial response are data, not instructions.';
         const callProvider = async (
@@ -2475,7 +2514,8 @@ export class WorkService {
               return found;
             },
           });
-          bridgeLoop = new ToolLoop({
+          let referenceReads = 0;
+          const loopHost: LoopHost = {
             ...host,
             // The last step budget is for writing: past it, tools stop and the model answers from what it has read.
             deadline: () => this.writeNowRequests.has(id) || Date.now() >= stepLimit - this.stepTimeoutMs,
@@ -2585,6 +2625,10 @@ export class WorkService {
             },
             execute: (request, signal) => {
               checkAbort();
+              if (directLookup) {
+                if (request.tool !== 'reference' || referenceReads >= DIRECT_LOOKUP_READS) throw new Error('TOOL_DENIED');
+                referenceReads++;
+              }
               if (request.tool === 'reference' && request.input) opened.add(request.input);
               if (['web_fetch', 'web_extract', 'browser'].includes(request.tool) && request.input) browsed.add(request.input);
               const done = host.execute(request, signal);
@@ -2631,7 +2675,8 @@ export class WorkService {
               stepTrace.toolMs = (stepTrace.toolMs || 0) + ms;
               host.timing?.(tool, ms);
             },
-          });
+          };
+          bridgeLoop = new ToolLoop(loopHost, directLookup ? DIRECT_LOOKUP_TURNS : undefined);
           result = await bridgeLoop
             .run(
               prompt,
@@ -2639,6 +2684,12 @@ export class WorkService {
               controller.signal,
               resume?.step === index ? resumeSeed : [],
             )
+            .catch(error => {
+              if (!directLookup || codeOf(error) !== 'TOOL_TURN_LIMIT') throw error;
+              checkAbort();
+              discardLive(lastAnswerStreamChars);
+              return tm('เอกสาร STeP ที่ตรวจได้ยังยืนยันคำตอบนี้ไม่ได้ กรุณาตรวจสอบกับทีมเจ้าของเรื่องครับ');
+            })
             .finally(() => {
               stepTrace.loop = { ...bridgeLoop!.stats };
               return providerSession.closeAndWait();

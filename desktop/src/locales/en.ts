@@ -3843,4 +3843,6 @@ export const en: Record<string, string> = {
     'Read only mode is on. Running the plan requires file edits; the app will ask before every edit, and this mode stays active until you change permissions in the composer or Settings',
   'และอีก {0} รายการ': 'and {0} more',
   'ลากเพื่อเลื่อน · Ctrl+Scroll เพื่อซูม · ดับเบิลคลิกเพื่อรีเซ็ต': 'Drag to pan · Ctrl+Scroll to zoom · Double-click to reset',
+  'เอกสาร STeP ที่ตรวจได้ยังยืนยันคำตอบนี้ไม่ได้ กรุณาตรวจสอบกับทีมเจ้าของเรื่องครับ':
+    'The available STeP documents could not confirm the answer. Please check with the team responsible for this topic.',
 };

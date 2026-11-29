@@ -15,6 +15,7 @@ import {
 } from '../electron/knowledge';
 import { defaultPolicy, parsePolicy } from '../electron/policy';
 import { unscanned } from '../electron/checks';
+import { createSkillCatalog } from '../../src/modules/skills/catalog.js';
 
 const routing: any = await import('../../src/modules/router/service.js');
 const policy: any = await import('../../src/modules/router/task-boundary.js');
@@ -124,6 +125,100 @@ test('an HR policy Skill gets the welfare section it needs instead of answering 
   assert.match(captured.prompt, /\[hr-personnel-welfare-2569\]/);
   assert.match(captured.prompt, /ลาพักผ่อนประจำปี/);
   store.close();
+});
+
+const toolRequest = (tool: string, input: string) =>
+  ['```step-tool', JSON.stringify({ tool, input, ...(tool === 'search_files' ? { args: { pattern: 'FABLAB' } } : {}) }), '```'].join('\n');
+
+test('short organization lookups use current evidence and stop before searching the workspace or looping over references', async () => {
+  for (const [question, source] of [
+    ['ผมลาได้กี่วัน พนักงาน OJR', 'hr-personnel-welfare-2569'],
+    ['FABLAB มีเครื่องอะไรบ้าง', 'step-facility-equipment-inventory-2020'],
+    ['ต้องส่งหลักฐานเบิกจ่ายภายในกี่วัน', 'afp-operational-circulars'],
+  ]) {
+    const captured = { prompt: '', system: '', webSearch: [] as boolean[] };
+    const executed: string[] = [];
+    const replies = [
+      toolRequest('search_files', '.'),
+      toolRequest('reference', source),
+      ...Array.from({ length: 8 }, (_, index) => toolRequest('reference', 'unrelated-' + index)),
+    ];
+    const { store, work, session } = service(
+      captured,
+      false,
+      true,
+      {
+        toolLoop: () => true,
+        hybridSkillSelection: () => true,
+        catalog: createSkillCatalog(root),
+        tools: async () => ({
+          enabled: () => true,
+          check: async () => {},
+          readOnly: () => true,
+          outgoing: async value => value,
+          execute: async request => {
+            executed.push(request.tool);
+            return 'หลักฐานตัวอย่างจากเอกสารที่ลงทะเบียน';
+          },
+        }),
+      },
+      replies,
+    );
+    try {
+      const previous = store.session(session.id);
+      previous.originalQuery = 'คุยเรื่องกิจกรรมกีฬา RUN-HISTORY-EXAMPLE';
+      previous.messages.push({ role: 'user', text: previous.originalQuery, at: new Date().toISOString() });
+      store.save(previous);
+      await work.run(session.id, question, '', true, undefined, 'chat');
+      const done = store.session(session.id);
+      assert.ok(!done.runs?.at(-1)?.providerCalls?.some(call => call.kind === 'selection'), question);
+      assert.deepEqual(executed, ['reference'], question);
+      assert.ok(done.runs?.at(-1)?.steps[0].attempts! <= 4, question);
+      assert.equal(done.status, 'review', question);
+      assert.match(done.messages.at(-1)!.text, /ยังยืนยัน/);
+      assert.doesNotMatch(captured.prompt, /RUN-HISTORY-EXAMPLE/);
+      assert.match(captured.prompt, new RegExp('\\[' + source + '\\]'));
+    } finally {
+      store.close();
+    }
+  }
+});
+
+test('work explicitly tied to workspace files or to an earlier answer keeps normal chat context and tools', async () => {
+  for (const question of ['ช่วยค้นในโฟลเดอร์ว่า FABLAB มีเครื่องอะไรบ้าง', 'แล้วจากคำตอบก่อนหน้า FABLAB มีเครื่องอะไรบ้าง']) {
+    const captured = { prompt: '', system: '', webSearch: [] as boolean[] };
+    const executed: string[] = [];
+    const { store, work, session } = service(
+      captured,
+      false,
+      true,
+      {
+        toolLoop: () => true,
+        tools: async () => ({
+          enabled: () => true,
+          check: async () => {},
+          readOnly: () => true,
+          outgoing: async value => value,
+          execute: async request => {
+            executed.push(request.tool);
+            return 'ผลค้นในไฟล์ตัวอย่าง';
+          },
+        }),
+      },
+      [toolRequest('search_files', '.'), 'คำตอบตัวอย่าง'],
+    );
+    try {
+      const previous = store.session(session.id);
+      previous.originalQuery = 'ข้อมูลอุปกรณ์เดิม RUN-HISTORY-EXAMPLE';
+      previous.messages.push({ role: 'user', text: previous.originalQuery, at: new Date().toISOString() });
+      store.save(previous);
+      await work.run(session.id, question, '', true, undefined, 'chat');
+      assert.deepEqual(executed, ['search_files']);
+      assert.match(captured.prompt, /RUN-HISTORY-EXAMPLE/);
+    } finally {
+      store.close();
+    }
+  }
 });
 
 test('an unrelated request carries no organization documents', async () => {
