@@ -490,6 +490,26 @@
         "https://www.googleapis.com/auth/spreadsheets"
       ]
     },
+    "sheets.values.batchClear": {
+      "googleMethod": "sheets.spreadsheets.values.batchClear",
+      "method": "POST",
+      "endpoint": "https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchClear",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/spreadsheets"
+      ]
+    },
+    "sheets.sheets.copyTo": {
+      "googleMethod": "sheets.spreadsheets.sheets.copyTo",
+      "method": "POST",
+      "endpoint": "https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/sheets/{sheetId}:copyTo",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/spreadsheets"
+      ]
+    },
     "gmail.threads.list": {
       "googleMethod": "gmail.users.threads.list",
       "method": "GET",

@@ -1,4 +1,5 @@
 import { consentPreview } from './consent-preview';
+import { formatSheetsResultPreview } from './google-sheets-helper';
 import { tm } from './i18n';
 
 /** Consent precedes access and explicitly covers sending the requested reads to this AI. */
@@ -23,12 +24,27 @@ export function googleReadRequestConsent(request: string, destination: string, a
   };
 }
 
+const SHEET_OPERATION_LABELS: Record<string, string> = {
+  'sheets.get': 'อ่านโครงสร้างไฟล์ Google Sheet',
+  'sheets.values.get': 'อ่านข้อมูลจาก Google Sheet',
+  'sheets.values.batchGet': 'อ่านข้อมูลหลายช่วงจาก Google Sheet',
+  'sheets.create': 'สร้างไฟล์ Google Sheet ใหม่',
+  'sheets.values.update': 'เขียนข้อมูลลง Google Sheet',
+  'sheets.values.batchUpdate': 'อัปเดตข้อมูลหลายช่วงใน Google Sheet',
+  'sheets.values.append': 'เพิ่มแถวใน Google Sheet',
+  'sheets.values.clear': 'ล้างข้อมูลใน Google Sheet',
+  'sheets.values.batchClear': 'ล้างข้อมูลหลายช่วงใน Google Sheet',
+  'sheets.batchUpdate': 'จัดรูปแบบ/แก้ไขโครงสร้าง Google Sheet',
+  'sheets.sheets.copyTo': 'คัดลอกแท็บ Google Sheet',
+};
+
 /** Presentation uses only the privacy-reviewed payload; the host sends that same payload after consent. */
 export function googleResultConsent(operation: string, reviewed: string, provider: string, account: string) {
   const value = JSON.parse(reviewed);
   const data = value?.data ?? value;
   const calendar =
     operation === 'calendar.events' && Array.isArray(data?.items) && data.items.every((item: unknown) => item && typeof item === 'object');
+  const sheetsPreview = formatSheetsResultPreview(operation, value);
   const preview = calendar
     ? [
         tm('รายการในปฏิทิน {0} รายการ', data.items.length),
@@ -47,13 +63,19 @@ export function googleResultConsent(operation: string, reviewed: string, provide
               .join('\n'),
           ),
       ].join('\n\n')
-    : consentPreview(JSON.stringify(data));
+    : sheetsPreview || consentPreview(JSON.stringify(data));
+  const operationLabel =
+    operation === 'calendar.events'
+      ? tm('อ่านรายการในปฏิทิน')
+      : SHEET_OPERATION_LABELS[operation]
+        ? tm(SHEET_OPERATION_LABELS[operation])
+        : operation;
   return {
     body: tm('ข้อมูลและรายละเอียดประกอบจาก Google จะส่งให้ AI ที่ระบุเมื่อคุณอนุญาต ตรวจตัวอย่างก่อนส่งได้ด้านล่าง'),
     facts: [
       { label: tm('AI ปลายทาง'), value: provider },
       { label: tm('บัญชี Google'), value: account },
-      { label: tm('งานที่ขอ'), value: operation === 'calendar.events' ? tm('อ่านรายการในปฏิทิน') : operation },
+      { label: tm('งานที่ขอ'), value: operationLabel },
     ],
     preview: preview.slice(0, 8000) + '\n\n' + tm('ตัวอย่างอาจแสดงข้อมูลบางส่วน รายละเอียดประกอบอยู่ในรายละเอียดสำหรับผู้ดูแล'),
     technical: reviewed.slice(0, 16000),

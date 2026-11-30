@@ -8,17 +8,17 @@
 - Gmail send / Chat send: ส่งออกจริง จึงต้องยืนยันผู้รับหรือ space และข้อความ ไม่มีการส่งเงียบ ๆ หลังผู้ใช้ขอเพียงร่าง
 - Calendar: summary, calendarId, start/end พร้อม timezone, attendees และแจ้งว่ามีคำเชิญออกเมื่อมี attendees ห้ามแอบเพิ่มผู้เข้าร่วมจากเมล
 - Docs/Slides: อ่านล่าสุดก่อน ใช้ `revisionId` ที่ Google คืนเป็น `requiredRevisionId` ไม่เดา หาก revision เปลี่ยนให้ re-read/review ใหม่ ไม่ retry ด้วยการตัด revision check ทิ้ง Docs หลาย tab ยังไม่มี selector ให้หยุดแทนการ append ผิด tab
-- Sheets: อ่าน metadata และช่วงเดิมก่อน ใช้ sheet name และ range สี่เหลี่ยมชัด เช่น `'ข้อมูล'!A2:B3` กับ values 2×2 ค่าเริ่มต้น RAW รหัส `00123` ต้องเป็น string เงินเป็น number สูตรต้องให้ผู้ใช้ตรวจและระบุ USER_ENTERED เอง ใช้ values.batchGet แบบ FORMULA เพื่อตรวจสูตรก่อนเขียนทับ ไม่มี transaction/revision guard จึงไม่รับรองว่าป้องกันผู้แก้พร้อมกันได้
+- Sheets: อ่าน `sheets.get` (ดู `sheetSummary.tabs` และจับคู่ `#gid=`) และช่วงเดิมก่อน ใช้ชื่อแท็บและช่วงสี่เหลี่ยมชัด เช่น `'ข้อมูล'!A2:B3` หรือเซลล์เดี่ยว `'ข้อมูล'!B5` (เขียนได้สูงสุด 500 แถว / 5,000 เซลล์ต่อครั้ง) ค่าเริ่มต้น `RAW` เพื่อรักษารหัสเช่น `00123` เป็น string เงินเป็น number; สูตรและวันที่ต้องให้ผู้ใช้ตรวจและระบุ `valueInputOption: "USER_ENTERED"` ใช้ `sheets.values.get`/`batchGet` แบบ `FORMULA` หรือ `sheets.get` แบบ `ranges` + `includeGridData: true` เพื่อตรวจสูตรเดิมก่อนเขียนทับ การสร้างไฟล์ใหม่ระบุ `sheets[]`, `locale: "th_TH"`, `timeZone: "Asia/Bangkok"` ได้ในครั้งเดียว ไม่มี transaction/revision guard จึงไม่รับรองว่าป้องกันผู้แก้พร้อมกันได้
 - Forms: อ่านล่าสุดและใช้ revisionId กับ batchUpdate แสดงคำถาม/ตัวเลือกที่เปลี่ยน การเผยแพร่หรือเปิดรับคำตอบเป็นอีก write ที่ต้องตรวจเอง อ่านผลตอบกลับเฉพาะช่วงที่ขอ
 - Apps Script: อ่าน getContent ก่อน ส่งเฉพาะไฟล์ที่แก้/เพิ่มและ contentHash ล่าสุด ไฟล์ที่ไม่ส่งจะถูกเก็บไว้ การลบต้องระบุ deleteFiles ชัดเจน Host จัดคิวต่อบัญชี/โครงการแล้วอ่านตรวจ hash อีกครั้งเมื่อถึงคิว หากงานก่อนหน้าแก้แล้วต้องอ่านและ review ใหม่; ถ้างานก่อนหน้าผลไม่ชัดเจน งานที่รอจะหยุดด้วย GOOGLE_OUTCOME_UNKNOWN Google ไม่มี atomic precondition จึงยังมีความเสี่ยงจากผู้แก้ภายนอกแอป หากพบ credential ถูกปิดบังในไฟล์ที่จะเปลี่ยน ให้แก้ไฟล์นั้นใน Google โดยตรง การสร้างเวอร์ชัน เผยแพร่ Deployment และรันฟังก์ชันเป็นคนละ write ที่ต้องตรวจ ID/ชื่อฟังก์ชัน/parameters และผลกระทบ
-- สร้าง Docs/Sheets/Slides: สร้างว่างก่อนแล้วใช้ ID จากผลจริงเพื่อเติม การสร้างกับเติมเป็นคนละ write และแต่ละขั้นต้องยืนยัน ไม่มี rollback อัตโนมัติ ถ้าเติมล้มเหลวรายงานไฟล์ที่สร้างค้างไว้พร้อมลิงก์ ไม่สร้างใหม่ซ้ำ
+- สร้าง Docs/Sheets/Slides: สร้างว่างก่อนแล้วใช้ ID จากผลจริงเพื่อเติม (สำหรับ Sheets ระบุชื่อแท็บเริ่มต้น `sheets[]` ตอนสร้างได้) การสร้างกับเติมเป็นคนละ write และแต่ละขั้นต้องยืนยัน ไม่มี rollback อัตโนมัติ ถ้าเติมล้มเหลวรายงานไฟล์ที่สร้างค้างไว้พร้อมลิงก์ ไม่สร้างใหม่ซ้ำ
 
 ## completed กับ verified-after-read
 
 | Operation | ตรวจได้อย่างไร |
 | --- | --- |
 | Docs/Slides create/append | อ่านกลับด้วย get เป้าหมายเดิม ตรวจข้อความ/ตำแหน่งที่เกี่ยวข้องจากผลที่มี |
-| Sheets create/update | อ่าน metadata และ range ที่เขียนกลับ ตรวจ RAW inputs/ศูนย์นำหน้า; ค่าที่แสดงไม่พิสูจน์สูตรหรือชนิด underlying cell ทั้งหมด |
+| Sheets create/update/batchUpdate/copyTo | อ่าน `sheets.get` และช่วงที่เขียนกลับด้วย `sheets.values.get` (`FORMATTED_VALUE`) ตรวจ `sheetAnalysis.formulaErrorCount === 0`, ยอดรวมใน `numericStats` และศูนย์นำหน้าของรหัส |
 | Calendar createEvent | อ่าน events ในช่วงเดิมและหา ID ที่ผล create คืน ตรวจเวลา timezone calendar และผู้เข้าร่วม |
 | Tasks create/complete | อ่าน tasks.list เป้าหมายเดิมเมื่อ API default ส่งรายการนั้น; complete อาจหายจากรายการ default จึงไม่ถือว่าหายเท่ากับ verified |
 | Chat send | อ่าน messages ใน space เดิมถ้ามี read scope และตรวจชื่อ/ID ของข้อความ |

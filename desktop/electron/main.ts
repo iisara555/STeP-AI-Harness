@@ -1134,10 +1134,23 @@ async function main() {
         if (identity !== phase4Identity() || policy !== policyState.policy) throw new Error('POLICY_CHANGED');
         if (signal.aborted) throw new Error('CANCELLED');
       },
-      approve: (title: string, body: string) =>
+      approve: (
+        title: string,
+        body: string,
+        detail?: { body?: string; facts?: { label: string; value: string }[]; preview?: string; technical?: string },
+      ) =>
         approvals.request(
-          approvals.rule(store.settings().workspace || data, 'google_workspace', body),
-          { title: credentialTitle(title), body, privacyClass: 'restricted', allowRemember: false, sessionId },
+          approvals.rule(store.settings().workspace || data, 'google_workspace', detail?.technical || body),
+          {
+            title: credentialTitle(title),
+            body: detail?.body || body,
+            ...(detail?.facts ? { facts: detail.facts } : {}),
+            ...(detail?.preview ? { preview: detail.preview } : {}),
+            ...(detail?.technical ? { technical: detail.technical } : {}),
+            privacyClass: 'restricted',
+            allowRemember: false,
+            sessionId,
+          },
           signal,
         ),
     };

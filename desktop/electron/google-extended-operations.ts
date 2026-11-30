@@ -1,4 +1,13 @@
-import { googleBatch, googleExact, googleId, googleText, googleValue, googleGridValues, googleRectangleValues } from './google-validation';
+import {
+  googleBatch,
+  googleExact,
+  googleId,
+  googleText,
+  googleValue,
+  googleGridValues,
+  googleRectangleValues,
+  MAX_SHEET_GRID_CELLS,
+} from './google-validation';
 import { googleMailMessage } from './google-mail';
 import { randomUUID } from 'node:crypto';
 
@@ -13,6 +22,7 @@ type Call = {
   response?: 'text' | 'json';
   acknowledge?: boolean;
   timeoutMs?: number;
+  maxResponseBytes?: number;
   preflight?: { url: string; contentHash: string; deleteFiles: string[] };
 };
 const field = (parse: Field['parse'], note?: string): Field => ({ parse, note });
@@ -131,28 +141,58 @@ const slidesRequests = [
 const sheetsRequests = [
   'addSheet',
   'deleteSheet',
+  'duplicateSheet',
   'updateSheetProperties',
   'updateCells',
   'repeatCell',
   'appendCells',
+  'updateBorders',
+  'addBanding',
+  'updateBanding',
+  'deleteBanding',
   'insertDimension',
   'deleteDimension',
+  'appendDimension',
+  'moveDimension',
+  'insertRange',
+  'deleteRange',
   'updateDimensionProperties',
   'autoResizeDimensions',
   'copyPaste',
   'cutPaste',
+  'autoFill',
   'mergeCells',
   'unmergeCells',
   'setBasicFilter',
   'clearBasicFilter',
+  'addFilterView',
+  'updateFilterView',
+  'deleteFilterView',
+  'duplicateFilterView',
   'sortRange',
+  'trimWhitespace',
+  'textToColumns',
+  'deleteDuplicates',
   'addConditionalFormatRule',
   'updateConditionalFormatRule',
   'deleteConditionalFormatRule',
   'setDataValidation',
+  'addProtectedRange',
+  'updateProtectedRange',
+  'deleteProtectedRange',
+  'addDimensionGroup',
+  'updateDimensionGroup',
+  'deleteDimensionGroup',
   'addChart',
   'updateChartSpec',
+  'updateEmbeddedObjectPosition',
+  'updateEmbeddedObjectBorder',
   'deleteEmbeddedObject',
+  'addTable',
+  'updateTable',
+  'deleteTable',
+  'addSlicer',
+  'updateSlicerSpec',
   'addNamedRange',
   'updateNamedRange',
   'deleteNamedRange',
@@ -169,7 +209,7 @@ const rangedValues = (v: any) => {
     googleExact(item, ['range', 'values']);
     return { range: googleText(item.range, 200), values: googleRectangleValues(item.range, item.values) };
   });
-  if (result.reduce((sum, item) => sum + item.values.reduce((n: number, row: any[]) => n + row.length, 0), 0) > 500)
+  if (result.reduce((sum, item) => sum + item.values.reduce((n: number, row: any[]) => n + row.length, 0), 0) > MAX_SHEET_GRID_CELLS)
     throw new Error('INVALID_GOOGLE_INPUT');
   return result;
 };
@@ -313,12 +353,19 @@ export const EXTENDED_GOOGLE_OPERATIONS = {
       spreadsheetId: identifier,
       ranges: field(list(str(200), 20)),
       valueRenderOption: optional(oneOf(['FORMATTED_VALUE', 'UNFORMATTED_VALUE', 'FORMULA'])),
+      dateTimeRenderOption: optional(oneOf(['SERIAL_NUMBER', 'FORMATTED_STRING'])),
+      majorDimension: optional(oneOf(['ROWS', 'COLUMNS'])),
     },
     {},
     p => {
       const q = new URLSearchParams({ valueRenderOption: p.valueRenderOption || 'FORMATTED_VALUE' });
+      if (p.dateTimeRenderOption) q.set('dateTimeRenderOption', p.dateTimeRenderOption);
+      if (p.majorDimension) q.set('majorDimension', p.majorDimension);
       for (const range of p.ranges) q.append('ranges', range);
-      return { url: `https://sheets.googleapis.com/v4/spreadsheets/${p.spreadsheetId}/values:batchGet?${q}` };
+      return {
+        url: `https://sheets.googleapis.com/v4/spreadsheets/${p.spreadsheetId}/values:batchGet?${q}`,
+        maxResponseBytes: 2_500_000,
+      };
     },
   ),
   'sheets.values.batchUpdate': define(
@@ -350,6 +397,27 @@ export const EXTENDED_GOOGLE_OPERATIONS = {
     body: {},
     acknowledge: true,
   })),
+  'sheets.values.batchClear': define(
+    ['drive.file', 'spreadsheets', 'drive'],
+    { spreadsheetId: identifier },
+    { ranges: field(list(str(200), 20)) },
+    (p, b) => ({
+      url: `https://sheets.googleapis.com/v4/spreadsheets/${p.spreadsheetId}/values:batchClear`,
+      method: 'POST',
+      body: { ranges: b.ranges },
+      acknowledge: true,
+    }),
+  ),
+  'sheets.sheets.copyTo': define(
+    ['drive.file', 'spreadsheets', 'drive'],
+    { spreadsheetId: identifier, sheetId: field(integer(0, 2_147_483_647)) },
+    { destinationSpreadsheetId: identifier },
+    (p, b) => ({
+      url: `https://sheets.googleapis.com/v4/spreadsheets/${p.spreadsheetId}/sheets/${p.sheetId}:copyTo`,
+      method: 'POST',
+      body: { destinationSpreadsheetId: b.destinationSpreadsheetId },
+    }),
+  ),
   'gmail.threads.list': define(gmailRead, { query: optional(str(500)), pageToken }, {}, p => ({
     url: query(`${GMAIL}/threads`, { q: p.query, pageToken: p.pageToken, maxResults: 20 }),
   })),

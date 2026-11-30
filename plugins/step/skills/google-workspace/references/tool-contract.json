@@ -591,6 +591,36 @@
       }
     },
     {
+      "service": "sheets",
+      "effect": "write",
+      "request": {
+        "operation": "sheets.values.batchClear",
+        "params": {
+          "spreadsheetId": "demo_sheet"
+        },
+        "body": {
+          "ranges": [
+            "'ข้อมูล'!A2:B10",
+            "'ข้อมูล'!D2:D10"
+          ]
+        }
+      }
+    },
+    {
+      "service": "sheets",
+      "effect": "write",
+      "request": {
+        "operation": "sheets.sheets.copyTo",
+        "params": {
+          "spreadsheetId": "demo_sheet",
+          "sheetId": 0
+        },
+        "body": {
+          "destinationSpreadsheetId": "demo_target_sheet"
+        }
+      }
+    },
+    {
       "service": "gmail-read",
       "effect": "read",
       "request": {
