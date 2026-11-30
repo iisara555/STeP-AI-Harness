@@ -6,6 +6,8 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- Desktop ลดการนับยอดย่อยซ้ำใน Excel และ Google Sheets อ่านชีตแบบคอลัมน์และช่วงไม่มีหัวตารางได้ถูกต้องขึ้น พร้อมแสดงช่วงที่จะเขียนครบก่อนอนุมัติ
+
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
 - อัปเดตบน Windows ครั้งแรกหลังย้ายตัวอัปเดตไปโฟลเดอร์ `Tools` ไม่ขึ้นข้อความ "The batch file cannot be found." ตอนปิดหน้าต่างอีก ไฟล์ `Update-STeP-AI` เดิมที่หน้าแรกจะพาไปตัวอัปเดตใหม่ และถูกลบให้เองในการอัปเดตครั้งถัดไป

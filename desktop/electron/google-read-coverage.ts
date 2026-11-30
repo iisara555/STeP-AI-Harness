@@ -4,7 +4,11 @@ import type { GoogleRequest } from './google-operations';
 export function googleReadCoverage(
   request: GoogleRequest,
   data: any,
-  extra?: { sheetAnalyses?: { boundaryReached?: boolean }[]; valuesCompacted?: boolean },
+  extra?: {
+    sheetAnalyses?: { boundaryReached?: boolean; cellAnalysisUnavailable?: boolean; statsTruncatedCols?: boolean }[];
+    valuesCompacted?: boolean;
+    gridDataCompacted?: boolean;
+  },
 ) {
   const reasons = new Set<string>();
   if (typeof data?.nextPageToken === 'string' && data.nextPageToken) reasons.add('NEXT_PAGE_AVAILABLE');
@@ -68,9 +72,12 @@ export function googleReadCoverage(
     }
     if (pending.length) reasons.add('TAB_INSPECTION_LIMIT');
   }
+  if (extra?.gridDataCompacted) reasons.add('SHEET_DATA_COMPACTED');
   if (request.operation === 'sheets.values.get' || request.operation === 'sheets.values.batchGet') {
     const analyses = Array.isArray(extra?.sheetAnalyses) ? extra.sheetAnalyses : [];
-    if (analyses.some((a: any) => a?.boundaryReached)) reasons.add('RANGE_BOUNDARY_REACHED');
+    if (analyses.some(a => a?.boundaryReached)) reasons.add('RANGE_BOUNDARY_REACHED');
+    if (analyses.some(a => a?.cellAnalysisUnavailable)) reasons.add('SHEET_CELL_ANALYSIS_UNAVAILABLE');
+    if (analyses.some(a => a?.statsTruncatedCols)) reasons.add('SHEET_STATS_COLUMNS_TRUNCATED');
     if (extra?.valuesCompacted === true) reasons.add('VALUES_COMPACTED');
   }
   const count = ['items', 'files', 'messages', 'threads', 'responses', 'values', 'valueRanges'].find(key => Array.isArray(data?.[key]));

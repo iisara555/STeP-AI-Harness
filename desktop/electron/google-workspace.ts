@@ -10,15 +10,20 @@ import { bundledGoogleClientSecret } from './google-bundled-client';
 import { googleInvocation, type GoogleRequest } from './google-operations';
 import { googleMailContent } from './google-mail';
 import { googleReadCoverage } from './google-read-coverage';
+import { tm } from './i18n';
 import { googleScriptContentHash } from './google-validation';
 import {
   analyzeSheetValues,
   buildSheetsWriteApproval,
   compactSheetValues,
+  sheetAnalysisUrl,
+  sheetGridRows,
+  SHEETS_PREVIEW_CHARS,
   summarizeSpreadsheetMetadata,
   type SheetRangeAnalysis,
   type SheetsWriteApprovalDetail,
   type SpreadsheetSummary,
+  type ValueRange,
 } from './google-sheets-helper';
 
 export type GoogleConfig = { clientId: string; domains: string[]; services: GoogleService[] };
@@ -470,10 +475,16 @@ export class GoogleWorkspace {
           invocation.digest,
         )
       : undefined;
+    const sheetValuesRead = request.operation === 'sheets.values.get' || request.operation === 'sheets.values.batchGet';
     if (
       !(await context.approve(
         invocation.write ? 'Change Google data?' : 'Read Google data?',
-        a.label + '\n' + invocation.preview + '\n' + invocation.digest,
+        a.label +
+          '\n' +
+          invocation.preview +
+          '\n' +
+          invocation.digest +
+          (sheetValuesRead ? '\n' + tm('อ่านค่าและสูตรในช่วงเดียวกันเพื่อคำนวณสถิติ') : ''),
         approvalDetail,
       ))
     )
@@ -627,46 +638,67 @@ export class GoogleWorkspace {
         if (family === 'slides') resourceUrl = `https://docs.google.com/presentation/d/${reference}/edit`;
       }
     }
-    const clean = JSON.stringify(result)
-      .split(tokens.access)
-      .join('[credential removed]')
-      .split(tokens.refresh)
-      .join('[credential removed]');
-    const data = JSON.parse(clean);
+    const sanitize = (value: unknown) =>
+      JSON.stringify(value).split(tokens.access).join('[credential removed]').split(tokens.refresh).join('[credential removed]');
+    const clean = sanitize(result);
+    let data = JSON.parse(clean);
     let sheetSummary: SpreadsheetSummary | undefined;
     let sheetAnalysis: SheetRangeAnalysis | SheetRangeAnalysis[] | undefined;
     let sheetAnalysesList: SheetRangeAnalysis[] | undefined;
     let valuesCompacted = false;
+    let gridDataCompacted = false;
     if (request.operation === 'sheets.get') {
       sheetSummary = summarizeSpreadsheetMetadata(data);
-    } else if (request.operation === 'sheets.values.get') {
-      const analysis = analyzeSheetValues(data?.range, data?.values, request.params?.range);
-      sheetAnalysis = analysis;
-      sheetAnalysesList = [analysis];
-      if (Array.isArray(data?.values)) {
-        const compacted = compactSheetValues(data.values);
-        if (compacted.compacted) {
-          data.values = compacted.values;
-          valuesCompacted = true;
-        }
+      if (clean.length > SHEETS_PREVIEW_CHARS) {
+        // Metadata and grid reads can exceed the same handoff limit as values reads.
+        // Keep the tab map and return explicit partial coverage rather than losing the entire result.
+        data = { spreadsheetId: data?.spreadsheetId };
+        gridDataCompacted = true;
       }
-    } else if (request.operation === 'sheets.values.batchGet' && Array.isArray(data?.valueRanges)) {
-      const analyses: SheetRangeAnalysis[] = [];
-      const perRangeBudget = Math.max(120_000, Math.floor(480_000 / Math.max(1, data.valueRanges.length)));
-      for (let i = 0; i < data.valueRanges.length; i++) {
-        const vr = data.valueRanges[i];
-        const analysis = analyzeSheetValues(vr?.range, vr?.values, request.params?.ranges?.[i]);
-        analyses.push(analysis);
-        if (Array.isArray(vr?.values)) {
-          const compacted = compactSheetValues(vr.values, perRangeBudget);
+    } else if (sheetValuesRead) {
+      const single = request.operation === 'sheets.values.get';
+      const ranges: ValueRange[] = single ? [data] : Array.isArray(data?.valueRanges) ? data.valueRanges : [];
+      const gridUrl = sheetAnalysisUrl(invocation.url, ranges);
+      let grid: Parameters<typeof sheetGridRows>[0];
+      if (gridUrl) {
+        await check();
+        try {
+          const response = await googleJson(
+            gridUrl,
+            { headers: { authorization: 'Bearer ' + tokens.access }, signal: context.signal },
+            this.transport,
+            { maxBytes: invocation.maxResponseBytes },
+          );
+          grid = JSON.parse(sanitize(response));
+        } catch {
+          // Return the approved values with explicit missing analysis coverage if typed data is too large or unavailable.
+        }
+        await check();
+      }
+      const previewBudget = Math.floor(SHEETS_PREVIEW_CHARS / Math.max(1, ranges.length));
+      const maxColumns = Math.min(512, Math.floor(1000 / Math.max(1, ranges.length)));
+      const analyses = ranges.map((range, i) => {
+        const requestedRange = single ? request.params?.range : request.params?.ranges?.[i];
+        const majorDimension = range?.majorDimension ?? request.params?.majorDimension ?? 'ROWS';
+        const source = { range: range?.range, values: range?.values, majorDimension };
+        const analysis = analyzeSheetValues(source.range, source.values, requestedRange, {
+          majorDimension,
+          requireGrid: true,
+          gridRows: sheetGridRows(grid, source),
+          maxColumns,
+        });
+        if (Array.isArray(source.values)) {
+          const compacted = compactSheetValues(source.values, previewBudget);
           if (compacted.compacted) {
-            vr.values = compacted.values;
+            range.values = compacted.values;
+            range.valuesSample = { majorDimension, ...compacted.sample };
             valuesCompacted = true;
           }
         }
-      }
-      sheetAnalysis = analyses;
+        return analysis;
+      });
       sheetAnalysesList = analyses;
+      sheetAnalysis = single ? analyses[0] : analyses;
     }
     return {
       status: 'completed',
@@ -678,7 +710,7 @@ export class GoogleWorkspace {
       ...(invocation.acknowledge ? { target: structuredClone(request.params || {}) } : {}),
       ...(resourceUrl ? { resourceUrl } : {}),
       ...(!invocation.write
-        ? { readCoverage: googleReadCoverage(request, data, { sheetAnalyses: sheetAnalysesList, valuesCompacted }) }
+        ? { readCoverage: googleReadCoverage(request, data, { sheetAnalyses: sheetAnalysesList, valuesCompacted, gridDataCompacted }) }
         : {}),
       ...(sheetSummary ? { sheetSummary } : {}),
       ...(sheetAnalysis ? { sheetAnalysis } : {}),

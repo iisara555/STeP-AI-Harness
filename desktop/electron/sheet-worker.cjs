@@ -1,7 +1,13 @@
 const { parentPort, workerData } = require('node:worker_threads');
 const ExcelJS = require('exceljs');
 const { boundedZip, editWorkbook, createWorkbook, createPresentation, coord } = require('./office-package.cjs');
-const { AMOUNT_COL_RE, IDENTIFIER_COL_RE, SUMMARY_ROW_RE, parseSummableNumber } = require('./spreadsheet-numbers.cjs');
+const {
+  AMOUNT_COL_RE,
+  IDENTIFIER_COL_RE,
+  SUMMARY_ROW_RE,
+  isVerticalSummaryFormula,
+  parseSummableNumber,
+} = require('./spreadsheet-numbers.cjs');
 globalThis.fetch = async () => {
   throw new Error('network-disabled');
 };
@@ -13,18 +19,6 @@ const cell = value => {
     return false;
   }
 };
-const SUMMARY_FORMULA_RE = /^(?:_xlfn\.)?(?:SUM|SUMIF|SUMIFS|SUBTOTAL|AGGREGATE|AVERAGE|AVERAGEIF|AVERAGEIFS)\s*\(/i;
-function isSummaryFormula(cell) {
-  const formula = cell.formula.trim();
-  if (!SUMMARY_FORMULA_RE.test(formula) || formula.includes('!')) return false;
-  // A row total across adjacent columns is a detail value. A subtotal references other rows in its own column.
-  const column = cell.address.replace(/\d+$/, '');
-  const localRefs = formula.replace(/"(?:""|[^"])*"/g, '').matchAll(/(?<![\w.])\$?([A-Z]{1,3})\$?(\d+)\b/gi);
-  for (const [, refColumn, refRow] of localRefs) {
-    if (refColumn.toUpperCase() === column && Number(refRow) !== cell.row) return true;
-  }
-  return false;
-}
 (async () => {
   try {
     if (workerData.operation === 'sheet_extract') {
@@ -128,7 +122,9 @@ function isSummaryFormula(cell) {
           for (const item of rowData.cells) {
             if (item.cellObj?.formula) {
               formulaCount++;
-              if (isSummaryFormula(item.cellObj)) hasSummaryFormula = true;
+              const formulaCell = item.cellObj;
+              if (isVerticalSummaryFormula(formulaCell.formula, ws.name, formulaCell.address.replace(/\d+$/, ''), formulaCell.row))
+                hasSummaryFormula = true;
             }
             if (!firstText && item.text.trim()) firstText = item.text.trim();
           }

@@ -219,7 +219,7 @@ export function toolRemediationHint(_tool: string, failureCode: string, _request
     case 'GOOGLE_SCOPE_MISSING':
       return 'The connected Google account has not authorized this service yet. Explain this to the employee and advise them to enable the service in Settings -> Accounts and services -> Google Workspace -> Change allowed services.';
     case 'INVALID_GOOGLE_INPUT':
-      return 'Invalid Google Workspace parameters or body. Pass a plain ID (never a full URL). For Sheets: values must match the exact A1 or A1:B2 rectangle (max 500 rows / 5,000 cells), use valueInputOption "RAW" or "USER_ENTERED", and pass ranges[] whenever includeGridData=true. Inspect exact schemas via google_workspace(input="", args={"action":"list"}).';
+      return 'Invalid Google Workspace parameters or body. Pass a plain ID (never a full URL). For Sheets: values must match the exact A1 or A1:B2 rectangle (max 500 rows per range / 5,000 cells and 220,000 tool argument characters), use valueInputOption "RAW" or "USER_ENTERED", and pass ranges[] whenever includeGridData=true. Inspect exact schemas via google_workspace(input="", args={"action":"list"}).';
     case 'GOOGLE_OUTPUT_LIMIT':
       return 'The Google API response exceeded the host size limit. Request a smaller cell range (for example A1:Z300) or omit includeGridData and fetch ranges in chunks.';
     case 'TOOL_FAILED':

@@ -118,7 +118,7 @@ export function loopRequests(text: string): LoopRequest[] {
       if (r.content !== undefined && (typeof r.content !== 'string' || r.content.length > 200_000)) continue;
       if (
         r.args !== undefined &&
-        (!r.args || typeof r.args !== 'object' || Array.isArray(r.args) || JSON.stringify(r.args).length > toolArgsLimit(r.tool))
+        (!r.args || typeof r.args !== 'object' || Array.isArray(r.args) || JSON.stringify(r.args).length > toolArgsLimit(r.tool, r.input))
       )
         continue;
       validateToolRequest(r);
@@ -161,7 +161,7 @@ export function brokenRequests(text: string): string[] {
           ? `unknown tool ${JSON.stringify(String(r?.tool ?? '')).slice(0, 60)}`
           : field
             ? `invalid field: ${field}`
-            : 'invalid fields or a value over its size limit (input 2000, content 200000 characters, args 30000 or 220000 for patch/sheet/slides/artifact/repl)',
+            : 'invalid fields or a value over its size limit (input 2000, content 200000 characters, args 30000 or 220000 for large document edits and Sheets value writes)',
       );
     } catch (error) {
       problems.push('invalid JSON: ' + String((error as Error).message).slice(0, 200));

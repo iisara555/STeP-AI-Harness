@@ -165,6 +165,39 @@ try {
   await expect(consentDialog.locator('.approval-technical pre')).toContainText('synthetic-sync');
   await consentDialog.getByRole('button', { name: 'ยกเลิก', exact: true }).click();
   await expect(consentDialog).toHaveCount(0);
+  console.log('Google UI: all Sheets batch write destinations are reviewable');
+  const sheetPath = join(home, 'google-sheets-helper.cjs');
+  await build({ entryPoints: ['electron/google-sheets-helper.ts'], outfile: sheetPath, bundle: true, platform: 'node', format: 'cjs' });
+  const { buildSheetsWriteApproval } = createRequire(import.meta.url)(sheetPath);
+  const sheetRequest = {
+    operation: 'sheets.values.batchUpdate',
+    params: { spreadsheetId: 'synthetic-sheet' },
+    body: {
+      data: Array.from({ length: 7 }, (_, i) => ({
+        range: 'Target' + (i + 1) + '!A1:J1',
+        values: [Array(10).fill('synthetic-value'.repeat(20))],
+      })),
+    },
+  };
+  const sheetDetail = buildSheetsWriteApproval(
+    sheetRequest.operation,
+    sheetRequest.params,
+    sheetRequest.body,
+    'fi••••@example.test',
+    JSON.stringify(sheetRequest),
+    'synthetic-digest',
+  );
+  await app.evaluate(
+    ({ BrowserWindow }, detail) => BrowserWindow.getAllWindows()[0].webContents.send('step:event', { type: 'approval', approval: detail }),
+    { id: 'synthetic-sheet-batch', tool: 'google_workspace', title: 'Change Google data?', privacyClass: 'restricted', ...sheetDetail },
+  );
+  await expect(consentDialog.locator('.approval-facts')).toContainText('Target7!A1:J1');
+  await consentDialog.locator('.approval-technical summary').click();
+  await expect(consentDialog.locator('.approval-technical pre')).toContainText('Target7!A1:J1');
+  await expect(consentDialog.locator('.approval-technical pre')).toContainText('synthetic-digest');
+  await consentDialog.getByRole('button', { name: 'ยกเลิก', exact: true }).click();
+  await expect(consentDialog).toHaveCount(0);
+
   console.log('Google UI: one approval for an HR mail read request');
   const readConsentPath = join(home, 'google-read-consent.cjs');
   await build({

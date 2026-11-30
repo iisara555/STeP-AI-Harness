@@ -1,4 +1,4 @@
-import { AMOUNT_COL_RE, IDENTIFIER_COL_RE, SUMMARY_ROW_RE, parseSummableNumber } from './spreadsheet-numbers.cjs';
+import { AMOUNT_COL_RE, IDENTIFIER_COL_RE, SUMMARY_ROW_RE, isVerticalSummaryFormula, parseSummableNumber } from './spreadsheet-numbers.cjs';
 import { tm } from './i18n';
 
 /** Official Google Sheets error tokens checked during host-side read analysis. */
@@ -158,7 +158,7 @@ export type SheetRangeAnalysis = {
   nonEmptyRows: number;
   blankRows: number;
   titleBanner?: string;
-  headerRow: number;
+  headerRow?: number;
   nextEmptyRow: number;
   headers: SheetColumnHeader[];
   numericStats: SheetColumnNumericStat[];
@@ -166,139 +166,230 @@ export type SheetRangeAnalysis = {
   formulaCount: number;
   formulaErrorCount: number;
   formulaErrors: string[];
-  statsTruncatedRows?: boolean;
+  cellAnalysisUnavailable?: boolean;
   statsTruncatedCols?: boolean;
   boundaryReached?: boolean;
 };
 
-const nonEmptyCount = (row: unknown): number =>
-  Array.isArray(row)
-    ? row.reduce<number>((n, cell) => n + (cell !== null && cell !== undefined && String(cell).trim() !== '' ? 1 : 0), 0)
-    : 0;
+type ValueSample = { head: number; tail: number; omitted: number };
+export type ValueRange = {
+  range?: string;
+  majorDimension?: string;
+  values?: unknown[][];
+  valuesSample?: ValueSample & { majorDimension: string };
+};
+type GridCell = {
+  userEnteredValue?: { formulaValue?: string };
+  effectiveValue?: { numberValue?: number; stringValue?: string; boolValue?: boolean; errorValue?: { type?: string } };
+  effectiveFormat?: { numberFormat?: { type?: string } };
+};
+type GridRows = { values?: GridCell[] }[];
+type GridBlock = { startRow?: number; startColumn?: number; rowData?: GridRows };
+type SheetsGrid = { sheets?: { properties?: { title?: string }; data?: GridBlock[] }[] };
 
-/**
- * Computes host-verified structural & numeric statistics on raw Google Sheets `values` rows.
- * Runs in trusted host code so the AI gets exact Thai-currency totals, A1 column letter mappings,
- * `nextEmptyRow`, and formula error diagnostics without arithmetic hallucination.
- */
+const ERROR_TEXT: Record<string, string> = {
+  NULL_VALUE: '#NULL!',
+  DIVIDE_BY_ZERO: '#DIV/0!',
+  VALUE: '#VALUE!',
+  REF: '#REF!',
+  NAME: '#NAME?',
+  NUM: '#NUM!',
+  N_A: '#N/A',
+  LOADING: '#LOADING!',
+  ERROR: '#ERROR!',
+};
+
+function sheetValueLayout(valueRange: ValueRange) {
+  const groups = Array.isArray(valueRange.values) ? valueRange.values : [];
+  const width = groups.reduce((width, group) => Math.max(width, Array.isArray(group) ? group.length : 0), 0);
+  return valueRange.majorDimension === 'COLUMNS' ? { rows: width, cols: groups.length } : { rows: groups.length, cols: width };
+}
+
+/** Keep the companion lookup inside the returned range. A compact field mask supplies typed numbers and their formulas together. */
+export function sheetAnalysisUrl(spreadsheetUrl: string, ranges: ValueRange[]) {
+  const url = new URL(spreadsheetUrl);
+  url.pathname = url.pathname.replace(/\/values(?:[:/].*)?$/, '');
+  url.search = '';
+  const gridRanges = new Set<string>();
+  for (const range of ranges) {
+    if (!range || typeof range !== 'object') continue;
+    const { rows, cols } = sheetValueLayout(range);
+    const parsed = parseA1Range(range.range);
+    if (!parsed.sheet || !rows || !cols) continue;
+    const endRow = parsed.startRow + rows - 1;
+    const endCol = parsed.startCol + cols - 1;
+    if (endRow > (parsed.endRow ?? endRow) || endCol > (parsed.endCol ?? endCol)) continue;
+    gridRanges.add(
+      "'" +
+        parsed.sheet.replaceAll("'", "''") +
+        "'!" +
+        columnIndexToLetter(parsed.startCol) +
+        parsed.startRow +
+        ':' +
+        columnIndexToLetter(endCol) +
+        endRow,
+    );
+  }
+  if (!gridRanges.size) return;
+  for (const range of gridRanges) url.searchParams.append('ranges', range);
+  url.searchParams.set(
+    'fields',
+    'sheets(properties(title),data(startRow,startColumn,rowData(values(userEnteredValue(formulaValue),effectiveValue(numberValue,stringValue,boolValue,errorValue(type)),effectiveFormat(numberFormat(type)))))',
+  );
+  return url.toString();
+}
+
+export function sheetGridRows(grid: SheetsGrid | undefined, range: ValueRange): GridRows | undefined {
+  const { rows, cols } = sheetValueLayout(range);
+  if (!rows || !cols) return [];
+  const parsed = parseA1Range(range.range);
+  const tab = Array.isArray(grid?.sheets) ? grid.sheets.find(s => s.properties?.title === parsed.sheet) : undefined;
+  const blocks = Array.isArray(tab?.data) ? tab.data : [];
+  // Overlapping reads can return blocks with the same start. Select one that covers this returned value rectangle.
+  const matches = blocks.filter(b => (b.startRow ?? 0) === parsed.startRow - 1 && (b.startColumn ?? 0) === parsed.startCol);
+  return matches.find(
+    b => Array.isArray(b.rowData) && b.rowData.length >= rows && b.rowData.some(r => Array.isArray(r.values) && r.values.length >= cols),
+  )?.rowData;
+}
+
+type SheetAnalysisOptions = { majorDimension?: string; gridRows?: GridRows; requireGrid?: boolean; maxColumns?: number };
+
+/** Compute sums from typed effective values and recognize aggregation formulas without treating the first data row as a header. */
 export function analyzeSheetValues(
   range: string | undefined,
   values: unknown[][] | undefined,
   requestedRange?: string,
+  options: SheetAnalysisOptions = {},
 ): SheetRangeAnalysis {
-  const rows = Array.isArray(values) ? values : [];
   const parsed = parseA1Range(range || requestedRange);
   const reqParsed = parseA1Range(requestedRange);
-  const rowCount = rows.length;
-  let columnCount = 0;
+  const input = Array.isArray(values) ? values : [];
+  const { rows: rowCount, cols: columnCount } = sheetValueLayout({ values: input, majorDimension: options.majorDimension });
+  const statsColumns = Math.min(columnCount, options.maxColumns ?? 512);
+  const cellAnalysisUnavailable = Boolean(options.requireGrid && rowCount && columnCount && !options.gridRows);
+  const columns = options.majorDimension === 'COLUMNS';
+  const observed = columns && !options.gridRows ? new Map<number, Map<number, unknown>>() : undefined;
+  if (observed) {
+    input.forEach((column, c) => {
+      if (!Array.isArray(column)) return;
+      column.forEach((value, r) => {
+        if (value === null || value === undefined || value === '') return;
+        const entries = observed.get(r) ?? new Map<number, unknown>();
+        entries.set(c, value);
+        observed.set(r, entries);
+      });
+    });
+  }
+  const isPresent = (value: unknown) => value !== null && value !== undefined && String(value).trim() !== '';
+  const walk = (r: number, visit: (c: number, value: unknown, formula: string, error: string, amount: boolean, date: boolean) => void) => {
+    if (!options.gridRows) {
+      const add = (cell: unknown, c: number) => {
+        if (isPresent(cell)) {
+          const text = typeof cell === 'string' ? cell.trim() : '';
+          visit(c, cell, text.startsWith('=') ? text : '', SHEET_ERROR_RE.test(text) ? text : '', false, false);
+        }
+      };
+      if (observed) observed.get(r)?.forEach(add);
+      else if (Array.isArray(input[r])) input[r].forEach(add);
+      return;
+    }
+    const cells = options.gridRows[r]?.values;
+    if (!Array.isArray(cells)) return;
+    for (let c = 0; c < Math.min(columnCount, cells.length); c++) {
+      const cell = cells[c];
+      const v = cell?.effectiveValue;
+      const formula = cell?.userEnteredValue?.formulaValue ?? '';
+      const error = v?.errorValue ? (ERROR_TEXT[v.errorValue.type ?? ''] ?? '#ERROR!') : '';
+      const value = v?.numberValue ?? v?.stringValue ?? v?.boolValue;
+      const type = cell?.effectiveFormat?.numberFormat?.type;
+      if (isPresent(value) || formula || error)
+        visit(c, value, formula, error, type === 'CURRENCY', type === 'DATE' || type === 'TIME' || type === 'DATE_TIME');
+    }
+  };
+
+  // A title banner is possible only above a textual header. A numeric first row is always data.
+  const headerCandidate = (r: number) => {
+    const labels: { c: number; text: string }[] = [];
+    let allLabels = true;
+    walk(r, (c, value, formula, error) => {
+      if (typeof value === 'string' && !formula && !error && parseSummableNumber(value, true) === null && !/^[\p{N}\s.,+-]+$/u.test(value))
+        labels.push({ c, text: value.trim() });
+      else allLabels = false;
+    });
+    return allLabels ? labels : [];
+  };
+  const first = headerCandidate(0);
+  const second = headerCandidate(1);
+  const titleBanner = first.length === 1 && second.length >= 2 ? first[0].text.slice(0, 140) : undefined;
+  const headerOffset = titleBanner ? 1 : first.length && (parsed.startRow === 1 || first.length >= 2) ? 0 : -1;
+  const headerLabels = new Map((titleBanner ? second : headerOffset === 0 ? first : []).map(h => [h.c, h.text]));
+  const headers = Array.from({ length: statsColumns }, (_, c) => {
+    const col = columnIndexToLetter(parsed.startCol + c);
+    return { col, name: headerLabels.get(c)?.slice(0, 80) || 'คอลัมน์ ' + col };
+  });
+  const skip = headers.map(header => IDENTIFIER_COL_RE.test(header.name));
+  const amounts = headers.map(header => AMOUNT_COL_RE.test(header.name));
+  const acc = headers.map(() => ({ count: 0, nonEmpty: 0, sum: 0, min: Infinity, max: -Infinity }));
   let nonEmptyRows = 0;
   let lastNonEmptyOffset = -1;
   let formulaCount = 0;
   let formulaErrorCount = 0;
   const formulaErrors: string[] = [];
-
-  for (let r = 0; r < rows.length; r++) {
-    const row = Array.isArray(rows[r]) ? rows[r] : [];
-    if (row.length > columnCount) columnCount = row.length;
-    let rowHasValue = false;
-    for (let c = 0; c < row.length; c++) {
-      const cell = row[c];
-      if (cell === null || cell === undefined) continue;
-      const text = String(cell).trim();
-      if (!text) continue;
-      rowHasValue = true;
-      if (text.startsWith('=')) formulaCount++;
-      if (SHEET_ERROR_RE.test(text)) {
-        formulaErrorCount++;
-        if (formulaErrors.length < 30) {
-          formulaErrors.push(`${columnIndexToLetter(parsed.startCol + c)}${parsed.startRow + r}: ${text}`);
-        }
+  let skippedSummaryRows = 0;
+  for (let r = 0; r < rowCount; r++) {
+    let nonEmpty = false;
+    let summary = false;
+    const numericCells: { c: number; value: number | null }[] = [];
+    walk(r, (c, value, formula, error, amount, date) => {
+      if (!nonEmpty && SUMMARY_ROW_RE.test(String(value ?? '').trim())) summary = true;
+      nonEmpty = true;
+      if (formula) {
+        formulaCount++;
+        if (isVerticalSummaryFormula(formula, parsed.sheet, columnIndexToLetter(parsed.startCol + c), parsed.startRow + r)) summary = true;
       }
-    }
-    if (rowHasValue) {
+      if (error) {
+        formulaErrorCount++;
+        if (formulaErrors.length < 30) formulaErrors.push(columnIndexToLetter(parsed.startCol + c) + (parsed.startRow + r) + ': ' + error);
+      }
+      if (r <= headerOffset || c >= statsColumns || skip[c] || cellAnalysisUnavailable) return;
+      const num = date || error || (formula && !options.gridRows) ? null : parseSummableNumber(value, amount || amounts[c]);
+      numericCells.push({ c, value: num !== null && typeof value === 'string' && /%\s*\)?$/.test(value) ? num / 100 : num });
+    });
+    if (nonEmpty) {
       nonEmptyRows++;
       lastNonEmptyOffset = r;
     }
-  }
-
-  // Detect Row 1 title banner when row 0 has a single label and row 1 has >= 2 header columns.
-  let headerOffset = 0;
-  let titleBanner: string | undefined;
-  if (rows.length >= 2 && nonEmptyCount(rows[0]) === 1 && nonEmptyCount(rows[1]) >= 2) {
-    const bannerCell = (rows[0] as unknown[]).find(v => v !== null && v !== undefined && String(v).trim() !== '');
-    if (bannerCell !== undefined) {
-      titleBanner = String(bannerCell).trim().slice(0, 140);
-      headerOffset = 1;
-    }
-  }
-
-  const maxStatCols = 40;
-  const maxStatRows = 5000;
-  const inspectedCols = Math.min(columnCount, maxStatCols);
-  const headerSource = Array.isArray(rows[headerOffset]) ? rows[headerOffset] : [];
-  const headers: SheetColumnHeader[] = [];
-  for (let c = 0; c < inspectedCols; c++) {
-    const col = columnIndexToLetter(parsed.startCol + c);
-    const rawName = headerSource[c];
-    const name =
-      rawName !== null && rawName !== undefined && String(rawName).trim() ? String(rawName).trim().slice(0, 80) : `คอลัมน์ ${col}`;
-    headers.push({ col, name });
-  }
-
-  const numericStats: SheetColumnNumericStat[] = [];
-  const dataStart = headerOffset + 1;
-  const dataEnd = Math.min(rows.length, dataStart + maxStatRows);
-  const summaryRowFlags = new Uint8Array(Math.max(0, dataEnd - dataStart));
-  let skippedSummaryRows = 0;
-  for (let r = dataStart; r < dataEnd; r++) {
-    const row = Array.isArray(rows[r]) ? rows[r] : [];
-    const firstCell = String(row.find(v => v !== null && v !== undefined && String(v).trim() !== '') ?? '').trim();
-    if (SUMMARY_ROW_RE.test(firstCell)) {
-      summaryRowFlags[r - dataStart] = 1;
+    if (r <= headerOffset) continue;
+    if (summary) {
       skippedSummaryRows++;
+      continue;
+    }
+    for (const { c, value } of numericCells) {
+      const column = acc[c];
+      column.nonEmpty++;
+      if (value === null) continue;
+      column.count++;
+      column.sum += value;
+      column.min = Math.min(column.min, value);
+      column.max = Math.max(column.max, value);
     }
   }
-
-  if (dataEnd > dataStart) {
-    for (let c = 0; c < inspectedCols; c++) {
-      const header = headers[c];
-      if (!header || IDENTIFIER_COL_RE.test(header.name)) continue;
-      const amountColumn = AMOUNT_COL_RE.test(header.name);
-      let count = 0;
-      let nonEmpty = 0;
-      let sum = 0;
-      let min = Infinity;
-      let max = -Infinity;
-      for (let r = dataStart; r < dataEnd; r++) {
-        if (summaryRowFlags[r - dataStart]) continue;
-        const cell = rows[r]?.[c];
-        if (cell === null || cell === undefined || String(cell).trim() === '') continue;
-        nonEmpty++;
-        const num = parseSummableNumber(cell, amountColumn);
-        if (num === null) continue;
-        count++;
-        sum += num;
-        if (num < min) min = num;
-        if (num > max) max = num;
-      }
-      if (count >= 2 && count * 2 >= nonEmpty) {
-        numericStats.push({
-          col: header.col,
-          column: header.name.slice(0, 60),
-          count,
-          sum: Number(sum.toPrecision(12)),
-          avg: Number((sum / count).toPrecision(12)),
-          min,
-          max,
-        });
-      }
-    }
-  }
-
-  const requestedRowSpan =
-    reqParsed.endRow !== undefined && reqParsed.endRow >= reqParsed.startRow ? reqParsed.endRow - reqParsed.startRow + 1 : undefined;
-  const boundaryReached = Boolean(requestedRowSpan && requestedRowSpan >= 20 && rowCount >= requestedRowSpan);
-
+  const numericStats = acc.flatMap(({ count, nonEmpty, sum, min, max }, c) =>
+    count > 0 && count * 2 >= nonEmpty
+      ? [
+          {
+            col: headers[c].col,
+            column: headers[c].name.slice(0, 60),
+            count,
+            sum: Number(sum.toPrecision(15)),
+            avg: Number((sum / count).toPrecision(15)),
+            min,
+            max,
+          },
+        ]
+      : [],
+  );
+  const requestedRowSpan = reqParsed.endRow === undefined ? undefined : reqParsed.endRow - reqParsed.startRow + 1;
   return {
     range: range || requestedRange || '',
     rowCount,
@@ -306,7 +397,7 @@ export function analyzeSheetValues(
     nonEmptyRows,
     blankRows: Math.max(0, rowCount - nonEmptyRows),
     ...(titleBanner ? { titleBanner } : {}),
-    headerRow: parsed.startRow + headerOffset,
+    ...(headerOffset >= 0 ? { headerRow: parsed.startRow + headerOffset } : {}),
     nextEmptyRow: lastNonEmptyOffset >= 0 ? parsed.startRow + lastNonEmptyOffset + 1 : parsed.startRow,
     headers,
     numericStats,
@@ -314,33 +405,55 @@ export function analyzeSheetValues(
     formulaCount,
     formulaErrorCount,
     formulaErrors,
-    ...(rows.length - dataStart > maxStatRows ? { statsTruncatedRows: true } : {}),
-    ...(columnCount > maxStatCols ? { statsTruncatedCols: true } : {}),
-    ...(boundaryReached ? { boundaryReached: true } : {}),
+    ...(cellAnalysisUnavailable ? { cellAnalysisUnavailable: true } : {}),
+    ...(columnCount > statsColumns ? { statsTruncatedCols: true } : {}),
+    ...(requestedRowSpan && requestedRowSpan >= 20 && rowCount >= requestedRowSpan ? { boundaryReached: true } : {}),
   };
 }
 
-/**
- * Compacts huge value grids after full host analysis so large Sheets never overflow tool-loop caches,
- * keeping the first 200 rows and last 50 rows while preserving full exact stats in `sheetAnalysis`.
- */
+export const SHEETS_PREVIEW_CHARS = 480_000;
+
+/** Bound the serialized preview even with few, very wide rows or columns. Keep prefix/suffix coordinates explicit. */
 export function compactSheetValues(
   values: unknown[][],
-  maxSerializedChars = 480_000,
-): { values: unknown[][]; compacted: boolean; omittedMiddleRows: number } {
-  if (!Array.isArray(values) || values.length <= 260) return { values, compacted: false, omittedMiddleRows: 0 };
-  if (JSON.stringify(values).length <= maxSerializedChars) return { values, compacted: false, omittedMiddleRows: 0 };
-  const head = values.slice(0, 200);
-  const tail = values.slice(-50);
-  const omittedMiddleRows = Math.max(0, values.length - head.length - tail.length);
+  maxSerializedChars = SHEETS_PREVIEW_CHARS,
+): { values: unknown[][]; compacted: false } | { values: unknown[][]; compacted: true; sample: ValueSample } {
+  if (JSON.stringify(values).length <= maxSerializedChars) return { values, compacted: false };
+  const head: unknown[][] = [];
+  const tail: unknown[][] = [];
+  let budget = Math.max(0, maxSerializedChars - 2);
+  let front = 0;
+  let back = values.length - 1;
+  let headBlocked = false;
+  let tailBlocked = false;
+  while (front <= back && (!headBlocked || !tailBlocked)) {
+    const first = !headBlocked && (tailBlocked || head.length <= tail.length * 4);
+    const group = values[first ? front : back];
+    const cost = JSON.stringify(group).length + 1;
+    if (cost > budget) {
+      if (first) headBlocked = true;
+      else tailBlocked = true;
+      continue;
+    }
+    budget -= cost;
+    if (first) {
+      head.push(group);
+      front++;
+      headBlocked = head.length >= 200;
+    } else {
+      tail.push(group);
+      back--;
+      tailBlocked = tail.length >= 50;
+    }
+  }
   return {
-    values: [
-      ...head,
-      [`... (ละไว้ ${omittedMiddleRows} แถวกลาง · ใช้ sheetAnalysis สำหรับสถิติรวมทั้งหมด หรืออ่านช่วงย่อยเพิ่ม) ...`],
-      ...tail,
-    ],
+    values: [...head, ...tail.reverse()],
     compacted: true,
-    omittedMiddleRows,
+    sample: {
+      head: head.length,
+      tail: tail.length,
+      omitted: values.length - head.length - tail.length,
+    },
   };
 }
 
@@ -493,6 +606,7 @@ export function buildSheetsWriteApproval(
     const mode = body?.valueInputOption === 'USER_ENTERED' ? tm('USER_ENTERED (คำนวณสูตร/วันที่)') : tm('RAW (เก็บข้อความ/รหัสตามเดิม)');
     facts.push({ label: tm('จำนวนช่วงที่แก้'), value: tm('{0} ช่วง ({1} แถว · {2} เซลล์)', data.length, totalRows, totalCells) });
     facts.push({ label: tm('โหมดการเขียน'), value: mode });
+    facts.push({ label: tm('ช่วงเซลล์'), value: data.map(item => String(item?.range ?? '')).join(', ') });
     if (formulas > 0) facts.push({ label: tm('จำนวนสูตร'), value: tm('{0} เซลล์ (โปรดตรวจสูตรก่อนยืนยัน)', formulas) });
     for (const item of data.slice(0, 5)) {
       const rows = Array.isArray(item?.values) ? item.values : [];
@@ -529,7 +643,7 @@ export function buildSheetsWriteApproval(
     body: tm('ตรวจรายละเอียดการเปลี่ยนแปลงใน Google Sheet ก่อนยืนยันด้านล่าง'),
     facts,
     preview: lines.join('\n').slice(0, 6000),
-    technical: `${accountLabel}\n${technicalPreview}\n${digest}`.slice(0, 16000),
+    technical: `${accountLabel}\n${technicalPreview}\n${digest}`,
   };
 }
 
@@ -553,7 +667,7 @@ export function formatSheetsResultPreview(operation: string, value: any): string
   }
   if (operation === 'sheets.values.get') {
     const analysis: SheetRangeAnalysis | undefined = value?.sheetAnalysis;
-    const rows = Array.isArray(data?.values) ? data.values : [];
+    const rows = data?.majorDimension !== 'COLUMNS' && Array.isArray(data?.values) ? data.values : [];
     const lines = [
       tm('ช่วงข้อมูล Google Sheet: {0}', String(data?.range || analysis?.range || '')),
       tm('อ่านได้ {0} แถว × {1} คอลัมน์', analysis?.rowCount ?? rows.length, analysis?.columnCount ?? 0),
@@ -579,7 +693,7 @@ export function formatSheetsResultPreview(operation: string, value: any): string
     for (let i = 0; i < Math.min(ranges.length, 6); i++) {
       const vr = ranges[i];
       const a = analyses[i];
-      const rows = Array.isArray(vr?.values) ? vr.values : [];
+      const rows = vr?.majorDimension !== 'COLUMNS' && Array.isArray(vr?.values) ? vr.values : [];
       lines.push(`\n[${vr?.range || a?.range || i + 1}] (${a?.rowCount ?? rows.length} แถว × ${a?.columnCount ?? 0} คอลัมน์)`);
       if (a?.numericStats?.length) {
         lines.push(...a.numericStats.slice(0, 4).map(s => `• ${s.column} (${s.col}): รวม ${fmtNum(s.sum)} (${s.count} ค่า)`));
