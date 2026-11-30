@@ -105,7 +105,7 @@ test('batch writes refuse unknown request types, missing revisions, mismatched r
   assert.throws(() => googleInvocation(batch), /INVALID_GOOGLE_INPUT/);
   batch.body!.data = [{ range: 'A1:B2', values: [['wrong size']] }];
   assert.throws(() => googleInvocation(batch), /INVALID_GOOGLE_INPUT/);
-  batch.body!.data = [1, 2].map(() => ({ range: 'A1:E100', values: Array.from({ length: 100 }, () => Array(5).fill('x')) }));
+  batch.body!.data = [1, 2, 3].map(() => ({ range: 'A1:J200', values: Array.from({ length: 200 }, () => Array(10).fill('x')) }));
   assert.throws(() => googleInvocation(batch), /INVALID_GOOGLE_INPUT/);
   const data = example('docs.batchUpdate');
   data.body!.requests = Array.from({ length: 51 }, () => ({ insertText: { text: 'x' } }));

@@ -37,6 +37,7 @@ const TOOL_ACTIVITY: Record<string, string> = {
   plan_update: 'บันทึกความคืบหน้าของแผน',
   tasks: 'กำลังตรวจงานเบื้องหลัง',
   browser_control: 'กำลังทำงานบนเว็บ',
+  google_workspace: 'กำลังเชื่อมต่อ Google Workspace',
   web_search: 'กำลังค้นเว็บ',
   web_fetch: 'กำลังอ่านเว็บไซต์',
   files: 'กำลังอ่านไฟล์งาน',

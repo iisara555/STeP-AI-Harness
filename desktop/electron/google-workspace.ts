@@ -11,6 +11,15 @@ import { googleInvocation, type GoogleRequest } from './google-operations';
 import { googleMailContent } from './google-mail';
 import { googleReadCoverage } from './google-read-coverage';
 import { googleScriptContentHash } from './google-validation';
+import {
+  analyzeSheetValues,
+  buildSheetsWriteApproval,
+  compactSheetValues,
+  summarizeSpreadsheetMetadata,
+  type SheetRangeAnalysis,
+  type SheetsWriteApprovalDetail,
+  type SpreadsheetSummary,
+} from './google-sheets-helper';
 
 export type GoogleConfig = { clientId: string; domains: string[]; services: GoogleService[] };
 type Account = {
@@ -28,7 +37,11 @@ type Account = {
 };
 type Tokens = { refresh: string; access: string; expires: number; identity?: string };
 type Refresh = { promise: Promise<Tokens>; controller: AbortController; waiters: number };
-type Context = { check: () => Promise<void>; approve: (title: string, body: string) => Promise<boolean>; signal: AbortSignal };
+type Context = {
+  check: () => Promise<void>;
+  approve: (title: string, body: string, detail?: SheetsWriteApprovalDetail) => Promise<boolean>;
+  signal: AbortSignal;
+};
 function reject(code: string): never {
   throw new Error(code);
 }
@@ -447,10 +460,21 @@ export class GoogleWorkspace {
     };
     await check();
     // Reads disclose their source too; writes are always one-shot even in auto/accept-edits mode.
+    const approvalDetail = invocation.write
+      ? buildSheetsWriteApproval(
+          request.operation,
+          request.params || {},
+          request.body || {},
+          a.label,
+          invocation.preview,
+          invocation.digest,
+        )
+      : undefined;
     if (
       !(await context.approve(
         invocation.write ? 'Change Google data?' : 'Read Google data?',
         a.label + '\n' + invocation.preview + '\n' + invocation.digest,
+        approvalDetail,
       ))
     )
       reject('CANCELLED');
@@ -491,7 +515,7 @@ export class GoogleWorkspace {
             signal: context.signal,
           },
           this.transport,
-          { response: invocation.response, timeoutMs: invocation.timeoutMs },
+          { response: invocation.response, timeoutMs: invocation.timeoutMs, maxBytes: invocation.maxResponseBytes },
         );
       } catch (error) {
         if (
@@ -556,11 +580,18 @@ export class GoogleWorkspace {
         result.id ||
         result.name ||
         result.deploymentId ||
+        (request.operation === 'sheets.sheets.copyTo' && Number.isSafeInteger(result.sheetId)
+          ? `${request.body!.destinationSpreadsheetId}:${result.sheetId}`
+          : undefined) ||
         (request.operation === 'appscript.versions.create' ? `${request.params!.scriptId}:${result.versionNumber}` : undefined);
       if (!invocation.acknowledge && (typeof reference !== 'string' || !reference || reference.length > 300))
         reject('GOOGLE_OUTCOME_UNKNOWN');
     }
-    if (typeof resourceId === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(resourceId)) {
+    if (request.operation === 'sheets.sheets.copyTo' && typeof request.body?.destinationSpreadsheetId === 'string') {
+      const destId = request.body.destinationSpreadsheetId;
+      if (/^[A-Za-z0-9_-]{1,200}$/.test(destId)) resourceUrl = `https://docs.google.com/spreadsheets/d/${destId}/edit`;
+    }
+    if (!resourceUrl && typeof resourceId === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(resourceId)) {
       if (result.documentId) resourceUrl = `https://docs.google.com/document/d/${resourceId}/edit`;
       else if (result.spreadsheetId) resourceUrl = `https://docs.google.com/spreadsheets/d/${resourceId}/edit`;
       else if (result.presentationId) resourceUrl = `https://docs.google.com/presentation/d/${resourceId}/edit`;
@@ -602,6 +633,41 @@ export class GoogleWorkspace {
       .split(tokens.refresh)
       .join('[credential removed]');
     const data = JSON.parse(clean);
+    let sheetSummary: SpreadsheetSummary | undefined;
+    let sheetAnalysis: SheetRangeAnalysis | SheetRangeAnalysis[] | undefined;
+    let sheetAnalysesList: SheetRangeAnalysis[] | undefined;
+    let valuesCompacted = false;
+    if (request.operation === 'sheets.get') {
+      sheetSummary = summarizeSpreadsheetMetadata(data);
+    } else if (request.operation === 'sheets.values.get') {
+      const analysis = analyzeSheetValues(data?.range, data?.values, request.params?.range);
+      sheetAnalysis = analysis;
+      sheetAnalysesList = [analysis];
+      if (Array.isArray(data?.values)) {
+        const compacted = compactSheetValues(data.values);
+        if (compacted.compacted) {
+          data.values = compacted.values;
+          valuesCompacted = true;
+        }
+      }
+    } else if (request.operation === 'sheets.values.batchGet' && Array.isArray(data?.valueRanges)) {
+      const analyses: SheetRangeAnalysis[] = [];
+      const perRangeBudget = Math.max(120_000, Math.floor(480_000 / Math.max(1, data.valueRanges.length)));
+      for (let i = 0; i < data.valueRanges.length; i++) {
+        const vr = data.valueRanges[i];
+        const analysis = analyzeSheetValues(vr?.range, vr?.values, request.params?.ranges?.[i]);
+        analyses.push(analysis);
+        if (Array.isArray(vr?.values)) {
+          const compacted = compactSheetValues(vr.values, perRangeBudget);
+          if (compacted.compacted) {
+            vr.values = compacted.values;
+            valuesCompacted = true;
+          }
+        }
+      }
+      sheetAnalysis = analyses;
+      sheetAnalysesList = analyses;
+    }
     return {
       status: 'completed',
       operation: request.operation,
@@ -611,7 +677,11 @@ export class GoogleWorkspace {
       ...(invocation.write ? { requestDigest: invocation.digest } : {}),
       ...(invocation.acknowledge ? { target: structuredClone(request.params || {}) } : {}),
       ...(resourceUrl ? { resourceUrl } : {}),
-      ...(!invocation.write ? { readCoverage: googleReadCoverage(request, data) } : {}),
+      ...(!invocation.write
+        ? { readCoverage: googleReadCoverage(request, data, { sheetAnalyses: sheetAnalysesList, valuesCompacted }) }
+        : {}),
+      ...(sheetSummary ? { sheetSummary } : {}),
+      ...(sheetAnalysis ? { sheetAnalysis } : {}),
       data,
     };
   }

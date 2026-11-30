@@ -49,7 +49,7 @@ test('organization meetings, procedures, pasted mail and look-alike words do not
 
 test('native Workspace reference/checker covers the shipped operation catalog', async () => {
   assert.deepEqual(await checkContract(resolve('.')), {
-    status: 'checked-offline', operations: 76, liveGoogleVerified: false,
+    status: 'checked-offline', operations: 78, liveGoogleVerified: false,
   });
 });
 
@@ -60,6 +60,8 @@ test('Forms and Apps Script account operations route to the native Workspace Ski
     'แก้โค้ดโปรเจ็กต์ Apps Script',
     'รันฟังก์ชันใน Apps Script',
     'จัดรูปแบบตารางใน Google Sheets',
+    'สรุปยอดในกูเกิลชีตนี้',
+    'ใส่สูตร Google Sheet ให้หน่อย',
     'เช็ก Gmail ล่าสุด',
     'เปิด Google Sheet นี้หน่อย https://docs.google.com/spreadsheets/d/abc',
     'ดึงไฟล์จาก Google Drive',

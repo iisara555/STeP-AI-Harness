@@ -1,5 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { googleId as id, googleText as text, googleExact as exact } from './google-validation';
+import {
+  googleId as id,
+  googleText as text,
+  googleExact as exact,
+  googleRectangleValues,
+  MAX_SHEET_GRID_CELLS,
+  MAX_SHEET_GRID_ROWS,
+} from './google-validation';
 import { EXTENDED_GOOGLE_OPERATIONS, extendedGoogleCatalog, type ExtendedGoogleOperation } from './google-extended-operations';
 import type { GoogleService } from '../src/google-services';
 import { googleMailMessage } from './google-mail';
@@ -40,13 +47,26 @@ const legacyGoogleCatalog: [string, string[], string[]][] = [
   ['docs.get', ['documentId'], []],
   ['docs.create', [], ['title']],
   ['docs.appendText', ['documentId'], ['text', 'requiredRevisionId']],
-  ['sheets.get', ['spreadsheetId'], []],
-  ['sheets.values.get', ['spreadsheetId', 'range'], []],
-  ['sheets.create', [], ['title']],
+  ['sheets.get', ['spreadsheetId', 'ranges? (array, max 10)', 'includeGridData? (boolean, requires ranges)'], []],
+  [
+    'sheets.values.get',
+    [
+      'spreadsheetId',
+      'range',
+      'valueRenderOption? (FORMATTED_VALUE|UNFORMATTED_VALUE|FORMULA)',
+      'dateTimeRenderOption?',
+      'majorDimension?',
+    ],
+    [],
+  ],
+  ['sheets.create', [], ['title', 'sheets? (tab titles array, max 20)', 'locale? (e.g. th_TH)', 'timeZone? (e.g. Asia/Bangkok)']],
   [
     'sheets.values.update',
-    ['spreadsheetId', 'range (explicit A1:B2 rectangle)'],
-    ['values (RAW, at most 500 scalar cells matching the rectangle)'],
+    ['spreadsheetId', 'range (explicit A1 or A1:B2 rectangle)'],
+    [
+      `values (at most ${MAX_SHEET_GRID_CELLS} scalar cells / ${MAX_SHEET_GRID_ROWS} rows matching the rectangle)`,
+      'valueInputOption? (RAW|USER_ENTERED, default RAW)',
+    ],
   ],
   ['slides.get', ['presentationId'], []],
   ['slides.create', [], ['title']],
@@ -127,7 +147,8 @@ export function googleInvocation(request: GoogleRequest) {
   }
   let url = '',
     method = 'GET',
-    body: object | undefined;
+    body: object | undefined,
+    maxResponseBytes: number | undefined;
   let scopes: string[] = [];
   const docRead = ['drive.file', 'drive.readonly', 'drive'];
   const page = () => {
@@ -182,65 +203,94 @@ export function googleInvocation(request: GoogleRequest) {
       };
       scopes = ['drive.file', 'documents', 'drive'];
       break;
-    case 'sheets.get':
-      exact(p, ['spreadsheetId']);
+    case 'sheets.get': {
+      exact(p, ['spreadsheetId', 'ranges', 'includeGridData']);
       exact(b, []);
-      url = 'https://sheets.googleapis.com/v4/spreadsheets/' + id(p.spreadsheetId) + '?includeGridData=false';
+      if (p.includeGridData !== undefined && typeof p.includeGridData !== 'boolean') throw new Error('INVALID_GOOGLE_INPUT');
+      if (p.ranges !== undefined && (!Array.isArray(p.ranges) || !p.ranges.length || p.ranges.length > 10))
+        throw new Error('INVALID_GOOGLE_INPUT');
+      if (p.includeGridData === true && !p.ranges?.length) throw new Error('INVALID_GOOGLE_INPUT');
+      const includeGrid = p.includeGridData === true;
+      const qs = new URLSearchParams({
+        includeGridData: String(includeGrid),
+        fields: includeGrid
+          ? 'spreadsheetId,spreadsheetUrl,properties(title,locale,timeZone),namedRanges,sheets(properties(sheetId,title,index,sheetType,hidden,gridProperties,tabColorStyle),merges,basicFilter,conditionalFormats,charts(chartId,spec(title)),data(startRow,startColumn,rowData(values(formattedValue,userEnteredValue,effectiveValue,effectiveFormat(numberFormat,backgroundColor,textFormat(bold,italic)),note,dataValidation))))'
+          : 'spreadsheetId,spreadsheetUrl,properties(title,locale,timeZone),namedRanges,sheets(properties(sheetId,title,index,sheetType,hidden,gridProperties,tabColorStyle),merges,basicFilter,filterViews(filterViewId,title,range),conditionalFormats,charts(chartId,spec(title)),protectedRanges(protectedRangeId,description,range,warningOnly))',
+      });
+      if (p.ranges) {
+        for (const r of p.ranges) qs.append('ranges', text(r, 200));
+      }
+      url = 'https://sheets.googleapis.com/v4/spreadsheets/' + id(p.spreadsheetId) + '?' + qs;
+      if (includeGrid) maxResponseBytes = 2_500_000;
       scopes = [...docRead, 'spreadsheets', 'spreadsheets.readonly'];
       break;
-    case 'sheets.values.get':
-      exact(p, ['spreadsheetId', 'range']);
+    }
+    case 'sheets.values.get': {
+      exact(p, ['spreadsheetId', 'range', 'valueRenderOption', 'dateTimeRenderOption', 'majorDimension']);
       exact(b, []);
-      url = 'https://sheets.googleapis.com/v4/spreadsheets/' + id(p.spreadsheetId) + '/values/' + encodeURIComponent(text(p.range, 200));
+      const renderOpts = ['FORMATTED_VALUE', 'UNFORMATTED_VALUE', 'FORMULA'];
+      const dateOpts = ['SERIAL_NUMBER', 'FORMATTED_STRING'];
+      const dimOpts = ['ROWS', 'COLUMNS'];
+      if (p.valueRenderOption !== undefined && !renderOpts.includes(p.valueRenderOption)) throw new Error('INVALID_GOOGLE_INPUT');
+      if (p.dateTimeRenderOption !== undefined && !dateOpts.includes(p.dateTimeRenderOption)) throw new Error('INVALID_GOOGLE_INPUT');
+      if (p.majorDimension !== undefined && !dimOpts.includes(p.majorDimension)) throw new Error('INVALID_GOOGLE_INPUT');
+      const qs = new URLSearchParams();
+      if (p.valueRenderOption) qs.set('valueRenderOption', p.valueRenderOption);
+      if (p.dateTimeRenderOption) qs.set('dateTimeRenderOption', p.dateTimeRenderOption);
+      if (p.majorDimension) qs.set('majorDimension', p.majorDimension);
+      const qstr = qs.toString();
+      url =
+        'https://sheets.googleapis.com/v4/spreadsheets/' +
+        id(p.spreadsheetId) +
+        '/values/' +
+        encodeURIComponent(text(p.range, 200)) +
+        (qstr ? '?' + qstr : '');
+      maxResponseBytes = 2_500_000;
       scopes = [...docRead, 'spreadsheets', 'spreadsheets.readonly'];
       break;
-    case 'sheets.create':
+    }
+    case 'sheets.create': {
       exact(p, []);
-      exact(b, ['title']);
+      exact(b, ['title', 'sheets', 'locale', 'timeZone']);
+      const props: Record<string, string> = { title: text(b.title, 200) };
+      if (b.locale !== undefined) {
+        if (typeof b.locale !== 'string' || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(b.locale)) throw new Error('INVALID_GOOGLE_INPUT');
+        props.locale = b.locale;
+      }
+      if (b.timeZone !== undefined) {
+        if (typeof b.timeZone !== 'string' || !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(b.timeZone) || b.timeZone.length > 64)
+          throw new Error('INVALID_GOOGLE_INPUT');
+        props.timeZone = b.timeZone;
+      }
+      let initialSheets: { properties: { title: string } }[] | undefined;
+      if (b.sheets !== undefined) {
+        if (!Array.isArray(b.sheets) || !b.sheets.length || b.sheets.length > 20) throw new Error('INVALID_GOOGLE_INPUT');
+        const names = b.sheets.map((name: unknown) => text(name, 100));
+        if (new Set(names).size !== names.length) throw new Error('INVALID_GOOGLE_INPUT');
+        initialSheets = names.map((title: string) => ({ properties: { title } }));
+      }
       url = 'https://sheets.googleapis.com/v4/spreadsheets';
       method = 'POST';
-      body = { properties: { title: text(b.title, 200) } };
+      body = { properties: props, ...(initialSheets ? { sheets: initialSheets } : {}) };
       scopes = ['drive.file', 'spreadsheets', 'drive'];
       break;
+    }
     case 'sheets.values.update': {
       exact(p, ['spreadsheetId', 'range']);
-      exact(b, ['values']);
-      if (
-        !Array.isArray(b.values) ||
-        !b.values.length ||
-        b.values.length > 100 ||
-        b.values.some(
-          (row: any) =>
-            !Array.isArray(row) ||
-            !row.length ||
-            row.length !== b.values[0].length ||
-            row.some(
-              (v: any) =>
-                !(
-                  v === null ||
-                  typeof v === 'boolean' ||
-                  (typeof v === 'number' && Number.isFinite(v)) ||
-                  (typeof v === 'string' && v.length <= 5000)
-                ),
-            ),
-        )
-      )
+      exact(b, ['values', 'valueInputOption']);
+      if (b.valueInputOption !== undefined && !['RAW', 'USER_ENTERED'].includes(b.valueInputOption))
         throw new Error('INVALID_GOOGLE_INPUT');
-      if (b.values.length * b.values[0].length > 500) throw new Error('INVALID_GOOGLE_INPUT');
-      const range = /^(?:(?:'(?:[^']|'')+'|[^!\[\]\x00-\x1f]{1,100})!)?([A-Z]{1,3})([1-9]\d{0,6}):([A-Z]{1,3})([1-9]\d{0,6})$/.exec(
-        text(p.range, 200),
-      );
-      const col = (s: string) => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
-      if (!range || Number(range[4]) - Number(range[2]) + 1 !== b.values.length || col(range[3]) - col(range[1]) + 1 !== b.values[0].length)
-        throw new Error('INVALID_GOOGLE_INPUT');
+      const grid = googleRectangleValues(p.range, b.values);
+      const valueInputOption = b.valueInputOption || 'RAW';
       url =
         'https://sheets.googleapis.com/v4/spreadsheets/' +
         id(p.spreadsheetId) +
         '/values/' +
         encodeURIComponent(p.range) +
-        '?valueInputOption=RAW';
+        '?valueInputOption=' +
+        valueInputOption;
       method = 'PUT';
-      body = { values: b.values };
+      body = { values: grid };
       scopes = ['drive.file', 'spreadsheets', 'drive'];
       break;
     }
@@ -444,6 +494,7 @@ export function googleInvocation(request: GoogleRequest) {
     contentType: undefined as string | undefined,
     response: 'json' as 'json' | 'text',
     timeoutMs: undefined as number | undefined,
+    maxResponseBytes,
     preflight: undefined as { url: string; contentHash: string; deleteFiles: string[] } | undefined,
     write: method !== 'GET',
     digest,

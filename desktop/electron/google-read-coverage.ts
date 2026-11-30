@@ -1,7 +1,11 @@
 import type { GoogleRequest } from './google-operations';
 
 /** Describes the returned scope, never a claim that a whole account or linked resource was inspected. */
-export function googleReadCoverage(request: GoogleRequest, data: any) {
+export function googleReadCoverage(
+  request: GoogleRequest,
+  data: any,
+  extra?: { sheetAnalyses?: { boundaryReached?: boolean }[]; valuesCompacted?: boolean },
+) {
   const reasons = new Set<string>();
   if (typeof data?.nextPageToken === 'string' && data.nextPageToken) reasons.add('NEXT_PAGE_AVAILABLE');
   if (data?.incompleteSearch === true) reasons.add('SEARCH_INCOMPLETE');
@@ -64,13 +68,20 @@ export function googleReadCoverage(request: GoogleRequest, data: any) {
     }
     if (pending.length) reasons.add('TAB_INSPECTION_LIMIT');
   }
-  const count = ['items', 'files', 'messages', 'threads', 'responses', 'values'].find(key => Array.isArray(data?.[key]));
+  if (request.operation === 'sheets.values.get' || request.operation === 'sheets.values.batchGet') {
+    const analyses = Array.isArray(extra?.sheetAnalyses) ? extra.sheetAnalyses : [];
+    if (analyses.some((a: any) => a?.boundaryReached)) reasons.add('RANGE_BOUNDARY_REACHED');
+    if (extra?.valuesCompacted === true) reasons.add('VALUES_COMPACTED');
+  }
+  const count = ['items', 'files', 'messages', 'threads', 'responses', 'values', 'valueRanges'].find(key => Array.isArray(data?.[key]));
   return {
     scope:
       request.operation === 'docs.get'
         ? 'returned document tabs and text; images, drawings, comments and linked resources are not read'
         : request.operation === 'sheets.get'
-          ? 'spreadsheet metadata only; read cell values with sheets.values.get or sheets.values.batchGet'
+          ? request.params?.includeGridData === true
+            ? 'returned spreadsheet metadata and requested grid ranges (values, formulas, formats, notes and validations)'
+            : 'spreadsheet metadata only; read cell values with sheets.values.get or sheets.values.batchGet'
           : request.operation === 'drive.exportText'
             ? 'exported text only; CSV/TSV may include only one sheet and omit the rest of the source file'
             : request.operation.startsWith('slides.')

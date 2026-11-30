@@ -1784,13 +1784,22 @@ export class WorkService {
           }
         }
         const gwSummary = toolsEnabled && scopedToolInstructions === undefined ? this.harness.googleWorkspaceSummary?.() : undefined;
+        const sheetsRequested = [session.originalQuery, latest, ...session.messages.slice(-4).map(m => m.text)].some(txt =>
+          /(?:docs\.google\.com\/spreadsheets|google\s*sheets?|กูเกิล\s*ชีต|กูเกิ้ล\s*ชีต|สเปรดชีต|ชีตนี้|\bgid=\d+)/i.test(
+            String(txt || ''),
+          ),
+        );
         const googleWorkspaceStatus =
           gwSummary?.enabled && !gwSummary.vaultSuspended && gwSummary.accounts.length > 0
             ? `Google Workspace is connected and ready for direct google_workspace tool calls in this conversation without needing /google-workspace first (${gwSummary.accounts
                 .map(a => `${a.label}: ${a.services.join(', ') || 'none'}`)
                 .join(
                   '; ',
-                )}). Start with google_workspace(input="",args={"action":"list"}) to obtain the session account handle and operation catalog.`
+                )}). Start with google_workspace(input="",args={"action":"list"}) to obtain the session account handle and operation catalog.${
+                sheetsRequested
+                  ? ' Google Sheets workflow: extract spreadsheetId from /spreadsheets/d/<ID>/ and match #gid=<sheetId> via sheets.get (use sheetSummary.tabs). Prefer sheets.values.batchGet or sheets.values.get and trust host-computed sheetAnalysis (column letters A..Z, nextEmptyRow, numericStats, formulaErrors); read with valueRenderOption="FORMULA" or sheets.get(ranges,includeGridData:true) before editing formula sheets. For writes (up to 500 rows / 5,000 cells per call): sheets.create supports sheets[], locale:"th_TH", timeZone:"Asia/Bangkok"; keep IDs RAW and pass valueInputOption:"USER_ENTERED" for formulas/dates; polish tables with sheets.batchUpdate (repeatCell, updateBorders, addBanding, frozenRowCount, autoResizeDimensions, setDataValidation, addConditionalFormatRule, addChart). Load skill google-workspace resource references/google-sheets-guide.md for detailed recipes, and read back FORMATTED_VALUE after writing formulas to verify zero #REF!/#DIV/0!/#NAME? errors.'
+                  : ''
+              }`
             : '';
         // The Web tab's rules go only to conversations that show web-page work; others get a pointer to tool_describe.
         const browserRules =

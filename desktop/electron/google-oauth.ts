@@ -5,7 +5,7 @@ export type GoogleIdentity = { sub: string; email: string; hd: string; name?: st
 function reject(code: string): never {
   throw new Error(code);
 }
-async function readGoogleResponse(response: Response, format: 'json' | 'text' = 'json') {
+async function readGoogleResponse(response: Response, format: 'json' | 'text' = 'json', maxBytes = 1000000) {
   const reader = response.body?.getReader();
   if (!reader) reject('GOOGLE_RESPONSE_INVALID');
   const chunks: Uint8Array[] = [];
@@ -15,7 +15,7 @@ async function readGoogleResponse(response: Response, format: 'json' | 'text' = 
       const part = await reader.read();
       if (part.done) break;
       size += part.value.length;
-      if (size > 1000000) reject('GOOGLE_OUTPUT_LIMIT');
+      if (size > maxBytes) reject('GOOGLE_OUTPUT_LIMIT');
       chunks.push(part.value);
     }
     const bytes = Buffer.concat(chunks);
@@ -44,7 +44,7 @@ export async function googleJson(
   url: string,
   init: RequestInit = {},
   transport = fetch,
-  options: { response?: 'json' | 'text'; timeoutMs?: number } = {},
+  options: { response?: 'json' | 'text'; timeoutMs?: number; maxBytes?: number } = {},
 ) {
   let response: Response;
   try {
@@ -81,7 +81,7 @@ export async function googleJson(
     reject('GOOGLE_REQUEST_FAILED');
   }
   if (response.status === 204) return {};
-  const data = await readGoogleResponse(response, options.response);
+  const data = await readGoogleResponse(response, options.response, options.maxBytes);
   if (data.error) reject('GOOGLE_RESPONSE_INVALID');
   return data;
 }
