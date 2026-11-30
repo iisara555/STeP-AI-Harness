@@ -9,11 +9,37 @@ const VERTICAL_AGGREGATE_RE = /^(?:_xlfn\.)?(SUM|SUBTOTAL|AGGREGATE|AVERAGE|SUMI
 const LOCAL_COLUMN_RANGE_RE =
   /^(?:(?:'((?:[^']|'')+)'|([A-Z0-9_\p{L}]+))!)?\$?([A-Z]{1,3})\$?([1-9]\d*)(?::\$?([A-Z]{1,3})\$?([1-9]\d*))?$/iu;
 
+function aggregateArgs(text) {
+  const parts = [];
+  let start = 0;
+  let nesting = 0;
+  let quote;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === quote) {
+        if (text[i + 1] === quote) i++;
+        else quote = undefined;
+      }
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === '(') {
+      nesting++;
+    } else if (ch === ')') {
+      nesting--;
+    } else if (!nesting && (ch === ',' || ch === ';')) {
+      parts.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return [...parts, text.slice(start).trim()];
+}
+
 function isVerticalSummaryFormula(formula, sheetName, column, row) {
   const match = VERTICAL_AGGREGATE_RE.exec(formula.trim().replace(/^=\s*/, ''));
   if (!match) return false;
   const op = match[1].toUpperCase();
-  const parts = match[2].split(/[;,]/).map(part => part.trim());
+  const parts = aggregateArgs(match[2]);
   const options = op === 'SUBTOTAL' ? 1 : op === 'AGGREGATE' ? 2 : 0;
   if (!parts.slice(0, options).every(part => /^\d+$/.test(part))) return false;
   const conditionalColumn = op === 'SUMIF' || op === 'AVERAGEIF' ? (parts[2] ?? parts[0]) : parts[0];

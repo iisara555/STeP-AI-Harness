@@ -53,7 +53,7 @@ export function parseA1Range(range?: string): ParsedA1Range {
     ref = text.slice(bang + 1).trim();
   }
   const m = /^([A-Z]{1,3})([1-9]\d{0,6})?(?::([A-Z]{1,3})([1-9]\d{0,6})?)?$/i.exec(ref);
-  if (!m) return { ...fallback, ...(sheet ? { sheet } : {}) };
+  if (!m) return fallback;
   const startCol = letterToColumnIndex(m[1]);
   const startRow = m[2] ? Number(m[2]) : 1;
   const endCol = m[3] ? letterToColumnIndex(m[3]) : m[2] ? startCol : undefined;

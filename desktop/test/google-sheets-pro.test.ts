@@ -15,6 +15,7 @@ import {
   letterToColumnIndex,
   parseA1Range,
   quoteSheetTitle,
+  sheetAnalysisUrl,
   summarizeSpreadsheetMetadata,
   type SheetRangeAnalysis,
 } from '../electron/google-sheets-helper';
@@ -128,6 +129,13 @@ test('A1 range utilities map Thai sheet titles, single cells, and multi-letter c
   assert.equal(quoteSheetTitle('Sheet1'), 'Sheet1');
   assert.equal(quoteSheetTitle('งบประมาณ 2569'), "'งบประมาณ 2569'");
   assert.equal(quoteSheetTitle("Team's Q1"), "'Team''s Q1'");
+  assert.equal(
+    sheetAnalysisUrl('https://sheets.googleapis.com/v4/spreadsheets/book/values/opaque', [
+      { range: "'Budget'!R1C2:R2C2", values: [[100], [200]] },
+    ]),
+    undefined,
+    'never look up formulas in a guessed range when upstream coordinates are not A1',
+  );
 
   assert.deepEqual(parseA1Range("'งบประมาณ STeP'!C3:G45"), {
     sheet: 'งบประมาณ STeP',
