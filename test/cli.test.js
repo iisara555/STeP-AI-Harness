@@ -6,7 +6,6 @@ import { getAvailableRoles, resolveRoleFiles, getAvailableTeams, resolveTeamFile
 import { inspectWorkspace, readManifest } from '../src/modules/manifest.js';
 import { createSnapshot, listSnapshots, restoreSnapshot } from '../src/modules/recovery.js';
 import { installForCodex } from '../src/modules/adapter-codex.js';
-import { calculateFileSha256 } from '../src/utils/checksum.js';
 import { pathExists } from '../src/utils/file-ops.js';
 
 const TEST_DIR = resolve('./tmp/unit-test-workspace');

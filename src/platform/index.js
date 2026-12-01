@@ -54,9 +54,6 @@ export async function detectTools(options = {}) {
   if (p === 'darwin') {
     return detectMacTools(options);
   }
-  if (p === 'win32') {
-    return detectWindowsTools(options);
-  }
 
   return detectWindowsTools(options);
 }
