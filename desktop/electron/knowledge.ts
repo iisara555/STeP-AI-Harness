@@ -166,16 +166,41 @@ export const WHOLE_DOCUMENT_CHARS = 24_000;
 /** Heading of a document given whole, so the prompt and the answer check can tell it from an excerpt. */
 export const WHOLE_DOCUMENT = 'ทั้งฉบับ';
 
+function indexSections(entry: CatalogEntry, body: string): Section[] {
+  const sections: Section[] = [];
+  const provenance = snapshotContext(body);
+  for (const part of body.split(/\n(?=#{1,3} )/)) {
+    const heading = /^#{1,3} (.+)/.exec(part)?.[1]?.trim() || entry.title;
+    sections.push({
+      id: entry.id,
+      title: entry.title,
+      path: entry.path,
+      heading,
+      text: provenance + part.trim(),
+      // Registered keywords are the words staff actually ask with ("ล่วงหน้ากี่วัน" for Lead Time), so they
+      // count like a heading in every section of their document.
+      headGrams: trigrams([entry.title, heading, ...(entry.keywords || [])].join(' ')),
+      bodyGrams: trigrams(part.slice(0, 20000)),
+      topicWords: topicWords([entry.title, heading, ...(entry.keywords || []), part.slice(0, 20000)].join(' ')),
+      headWords: topicWords([entry.title, heading, ...(entry.keywords || [])].join(' ')),
+      // A boosted answer must contain its evidence within the excerpt sent to the model.
+      roleCodes: roleCodes((provenance + part.trim()).slice(0, SECTION_CHARS)),
+      procedureCopy: entry.authority === 'controlled-document' && /^text-from-step-mis-pdf/.test(entry.verification || ''),
+    });
+  }
+  return sections;
+}
+
+type IndexedDocument = { version: string; metadata: string; body: string; sections: Section[] };
+type KnowledgeIndex = { sections: Section[]; documents: Map<string, IndexedDocument> };
+
 /**
  * Finds the organization's own registered documents that answer a question, so the assistant reads them before it
  * searches the web or answers from general knowledge. Local only: documents are read from the harness, never sent
  * anywhere by this class.
  */
 export class OrganizationKnowledge {
-  private sections?: Promise<Section[]>;
-  /** Each loaded document's full text by path, rebuilt with the sections. */
-  private documents = new Map<string, string>();
-  private revision = '';
+  private index?: { revision: string; pending: Promise<KnowledgeIndex> };
   constructor(
     private root: string | (() => string),
     private catalog: () => Promise<CatalogEntry[]>,
@@ -234,43 +259,34 @@ export class OrganizationKnowledge {
       }),
     );
     const revision = JSON.stringify([activeRoot, fallbackRoot, resolved.map(r => [r.entry, r.version])]);
-    if (!this.sections || this.revision !== revision) {
-      this.revision = revision;
-      this.sections = (async () => {
-        const all: Section[] = [];
-        const documents = new Map<string, string>();
-        for (const { entry, filePath } of resolved) {
+    if (this.index?.revision === revision) return this.index.pending;
+    const previous = this.index?.pending;
+    const pending = (async (): Promise<KnowledgeIndex> => {
+      const prior = await previous?.catch(() => undefined);
+      const documents = new Map<string, IndexedDocument>();
+      const all: Section[] = [];
+      for (const { entry, filePath, version } of resolved) {
+        const cached = prior?.documents.get(entry.path);
+        const metadata = JSON.stringify(entry);
+        let document: IndexedDocument;
+        if (cached && cached.version === version && cached.metadata === metadata && (cached.body || !filePath)) {
+          document = cached;
+        } else {
           const body = filePath ? await readFile(filePath, 'utf8').catch(() => '') : '';
-          if (body.trim()) documents.set(entry.path, body.trim());
-          const provenance = snapshotContext(body);
-          for (const part of body.split(/\n(?=#{1,3} )/)) {
-            const heading = /^#{1,3} (.+)/.exec(part)?.[1]?.trim() || entry.title;
-            all.push({
-              id: entry.id,
-              title: entry.title,
-              path: entry.path,
-              heading,
-              text: provenance + part.trim(),
-              // Registered keywords are the words staff actually ask with ("ล่วงหน้ากี่วัน" for Lead Time), so they
-              // count like a heading in every section of their document.
-              headGrams: trigrams([entry.title, heading, ...(entry.keywords || [])].join(' ')),
-              bodyGrams: trigrams(part.slice(0, 20000)),
-              topicWords: topicWords([entry.title, heading, ...(entry.keywords || []), part.slice(0, 20000)].join(' ')),
-              headWords: topicWords([entry.title, heading, ...(entry.keywords || [])].join(' ')),
-              // A boosted answer must contain its evidence within the excerpt sent to the model.
-              roleCodes: roleCodes((provenance + part.trim()).slice(0, SECTION_CHARS)),
-              procedureCopy: entry.authority === 'controlled-document' && /^text-from-step-mis-pdf/.test(entry.verification || ''),
-            });
-          }
+          // A pack refresh replaces even byte-identical files. Reuse their processed sections after verifying the new contents.
+          const sections = cached && cached.metadata === metadata && cached.body === body ? cached.sections : indexSections(entry, body);
+          document = { version, metadata, body, sections };
         }
-        this.documents = documents;
-        return all;
-      })().catch(error => {
-        this.sections = undefined;
-        throw error;
-      });
-    }
-    return this.sections;
+        documents.set(entry.path, document);
+        for (const section of document.sections) all.push(section);
+      }
+      return { sections: all, documents };
+    })();
+    this.index = { revision, pending };
+    void pending.catch(() => {
+      if (this.index?.pending === pending) this.index = undefined;
+    });
+    return pending;
   }
   /**
    * The STeP knowledge registry: every readable registered document with a one-line summary and its section headings,
@@ -278,7 +294,7 @@ export class OrganizationKnowledge {
    * them all, then opens the one it needs with the reference tool.
    */
   async registry(): Promise<RegistryEntry[]> {
-    const sections = await this.load();
+    const { sections } = await this.load();
     const entries = await this.entries();
     return entries
       .map(entry => {
@@ -310,7 +326,7 @@ export class OrganizationKnowledge {
     if (query.length < 2) return [];
     const numbers = [...new Set(question.toUpperCase().match(/\b(?:QM|QP|WI|FM|SD)-[A-Z0-9]{2,8}-\d{1,6}\b/g) || [])];
     const exact = (text: string, number: string) => new RegExp(`\\b${number}\\b`, 'i').test(text);
-    const scored = (await this.load())
+    const scored = (await this.load()).sections
       .filter(section => !numbers.length || numbers.some(number => exact(section.text, number)))
       .map(section => ({
         section,
@@ -372,8 +388,8 @@ export class OrganizationKnowledge {
   async whole(sections: KnowledgeSection[], maxTokens: number): Promise<KnowledgeSection[]> {
     const lead = sections[0];
     if (!lead) return sections;
-    await this.load();
-    const text = this.documents.get(lead.path);
+    const { documents } = await this.load();
+    const text = documents.get(lead.path)?.body.trim();
     if (!text || text.length > WHOLE_DOCUMENT_CHARS || estimateTextTokens(text).estimatedTokens > maxTokens) return sections;
     return [{ ...lead, heading: WHOLE_DOCUMENT, text }, ...sections.filter(s => s.id !== lead.id || s.path !== lead.path)];
   }

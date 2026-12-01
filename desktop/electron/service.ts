@@ -86,7 +86,6 @@ import {
   knowledgeText,
   shortTitle,
   type CatalogEntry,
-  type RegistryEntry,
   type KnowledgeSection,
 } from './knowledge';
 export { fence, section } from './prompt';
@@ -1263,16 +1262,18 @@ export class WorkService {
       // from its documents, even when it is worded as a summary or translation. Only text with no such sign is light.
       const textOnly = textCandidate && !session.claimPacketId && !internal && !known.length && !organizationText(latest);
       // The STeP knowledge registry: each registered document's summary and sections, scanned from its file.
-      const catalog: RegistryEntry[] = knowledge ? await knowledge.registry().catch(() => []) : [];
+      // Both registries are local reads. Only load Skills when this route needs them.
+      const [catalog, skills] = await Promise.all([
+        knowledge?.registry().catch(() => []) ?? [],
+        textOnly ? [] : (this.harness.catalog?.().catch(() => []) ?? []),
+      ]);
       // Registered documents the AI opened itself with the reference tool during this run.
       const opened = new Set<string>();
       // Files the AI wrote (applied) or proposed (staged for review) with the changes tool, listed under the answer.
       const written = new Map<string, NonNullable<Message['written']>[number]>();
       // The organization's Skills, listed by name and description only; the model loads a Skill's full text with the
       // skill tool when the request needs it (like Claude Code and opencode), instead of every Skill being read.
-      let skillRegistry = textOnly
-        ? []
-        : ((await this.harness.catalog?.().catch(() => [])) || []).filter((e: any) => e.status === 'routed');
+      let skillRegistry = (skills || []).filter((e: any) => e.status === 'routed');
       if (internal) activity(tm('งานนี้ใช้ {0} · จะเปิดในแท็บเว็บ', internal.name));
       // With tools, the AI decides when to search the web (web_search), as in Claude Code and opencode. The host searches
       // ahead only for a run without tools.
