@@ -1,4 +1,5 @@
 // Whole-app agent protocol, transmission and Changes approval. Synthetic local files only.
+import { connectSyntheticCodex } from './fixtures/synthetic-codex.mjs';
 import { _electron as electron, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -60,41 +61,7 @@ try {
   const page = await child.firstWindow(),
     errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.getByRole('button', { name: 'ข้าม ตั้งค่าทีหลัง' }).click();
-  await page.getByRole('dialog', { name: 'ตั้งค่าเริ่มต้น STeP Desktop' }).waitFor({ state: 'detached' });
-  await child.evaluate(
-    ({ app }, data) => {
-      const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
-      const db = new DatabaseSync(app.getPath('userData') + '/workspace.sqlite');
-      const put = (kind, id, value) =>
-        db
-          .prepare('INSERT INTO records VALUES (?,?,?) ON CONFLICT(kind,id) DO UPDATE SET value=excluded.value')
-          .run(kind, id, JSON.stringify(value));
-      const settings = JSON.parse(db.prepare("SELECT value FROM records WHERE kind='settings' AND id='main'").get().value);
-      put('settings', 'main', {
-        ...settings,
-        workspace: data.workspace,
-        tourDone: true,
-        consentedAt: new Date().toISOString(),
-        termsVersion: '2026-10-02',
-      });
-      put('connection', 'fake', {
-        id: 'fake',
-        provider: 'openai',
-        mode: 'subscription',
-        model: '',
-        executable: data.executable,
-        customRuntime: true,
-        ready: true,
-        note: 'Synthetic',
-        modelsAt: new Date().toISOString(),
-      });
-      db.close();
-    },
-    { workspace, executable },
-  );
-  await page.reload();
-  await page.locator('.statusbar .status-dot.ok').waitFor();
+  await connectSyntheticCodex(child, page, { workspace, executable });
   await page.locator('.composer textarea').fill('Search and patch the synthetic local file fixture');
   await page.keyboard.press('Enter');
   const finish = page.getByText('File operations fixture complete', { exact: true });

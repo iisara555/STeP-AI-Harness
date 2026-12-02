@@ -8,48 +8,39 @@ import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { PACKAGE_ROOT, getAvailableTeams, resolveTeamFiles } from '../src/modules/role-resolver.js';
 import { pathExists } from '../src/utils/file-ops.js';
-import {
-  loadUserConfig,
-  saveUserConfig,
-  getUserTeam,
-  getUserCluster,
-  getUserTools,
-  USER_CONFIG_PATH,
-} from '../src/utils/user-config.js';
 import { detectInstalledTools } from '../src/utils/tool-detector.js';
 import { getPlatformDisplay, getMacCpuArch, getToolRecommendations, getTieredRecommendations } from '../src/platform/index.js';
-import { getAdapter, getSupportedTools } from '../src/modules/adapters/index.js';
+import { getAdapter } from '../src/modules/adapters/index.js';
 import { resolveTeamChoice } from '../src/cli/team-selection.js';
 
 const execFileAsync = promisify(execFile);
 const STEP_AI_BIN = join(PACKAGE_ROOT, 'bin', 'step-ai.js');
-// `step-ai config` reinstalls the managed workspace in its working folder. Run it outside the
-// repository so tests never rewrite the checkout's own instruction and tool settings files.
-const CONFIG_CWD = await mkdtemp(join(tmpdir(), 'step-config-cwd-'));
 const PACKAGE_VERSION = JSON.parse(await readFile(join(PACKAGE_ROOT, 'package.json'), 'utf-8')).version;
 const PYTHON = process.platform === 'win32'
   ? { command: 'py', prefixArgs: ['-3'] }
   : { command: 'python3', prefixArgs: [] };
 
 test(`STeP AI Pilot v${PACKAGE_VERSION} Installer & User Configuration Suite`, async (t) => {
-  const backupConfigPath = USER_CONFIG_PATH + '.bak';
+  const fixture = await mkdtemp(join(tmpdir(), 'step-installer-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  const profile = join(fixture, 'home');
+  const configCwd = join(fixture, 'workspace');
+  await mkdir(profile);
+  await mkdir(configCwd);
 
-  t.before(async () => {
-    // Backup existing user config if exists
-    if (await pathExists(USER_CONFIG_PATH)) {
-      const orig = await readFile(USER_CONFIG_PATH, 'utf-8');
-      await (await import('node:fs/promises')).writeFile(backupConfigPath, orig, 'utf-8');
-    }
-  });
-
-  t.after(async () => {
-    // Restore original user config
-    if (await pathExists(backupConfigPath)) {
-      const orig = await readFile(backupConfigPath, 'utf-8');
-      await (await import('node:fs/promises')).writeFile(USER_CONFIG_PATH, orig, 'utf-8');
-      await rm(backupConfigPath, { force: true });
-    }
-  });
+  // The CLI subprocesses and this test worker must read and write the same disposable profile.
+  for (const key of ['HOME', 'USERPROFILE']) {
+    const previous = process.env[key];
+    process.env[key] = profile;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  // user-config resolves the home directory when the module is first imported.
+  const { USER_CONFIG_DIR, loadUserConfig, saveUserConfig, getUserTeam, getUserCluster, getUserTools } =
+    await import('../src/utils/user-config.js');
+  assert.equal(USER_CONFIG_DIR, join(profile, '.step-ai'));
 
   await t.test('Case 1: User Config persistence save and load', async () => {
     await saveUserConfig({ team: 'qs', tool: 'codex' });
@@ -90,7 +81,7 @@ test(`STeP AI Pilot v${PACKAGE_VERSION} Installer & User Configuration Suite`, a
   });
 
   await t.test('Case 3: CLI step-ai config modifies and persists settings', async () => {
-    const { stdout } = await execFileAsync(process.execPath, [STEP_AI_BIN, 'config', '--team', 'afp'], { cwd: CONFIG_CWD });
+    const { stdout } = await execFileAsync(process.execPath, [STEP_AI_BIN, 'config', '--team', 'afp'], { cwd: configCwd });
     assert.ok(stdout.includes('AFP'));
 
     const team = await getUserTeam();
@@ -106,7 +97,7 @@ test(`STeP AI Pilot v${PACKAGE_VERSION} Installer & User Configuration Suite`, a
     assert.equal(resolveTeamChoice(teams, '16').id, 'cc');
     assert.equal(resolveTeamChoice(teams, 'cc').id, 'cc');
 
-    await execFileAsync(process.execPath, [STEP_AI_BIN, 'config', '--team', 'cc'], { cwd: CONFIG_CWD });
+    await execFileAsync(process.execPath, [STEP_AI_BIN, 'config', '--team', 'cc'], { cwd: configCwd });
     assert.equal(await getUserTeam(), 'cc');
     assert.equal(await getUserCluster(), 'market-creative', 'routing cluster should derive from selected team');
   });
@@ -415,38 +406,37 @@ test(`STeP AI Pilot v${PACKAGE_VERSION} Installer & User Configuration Suite`, a
     }
   });
 
-  await t.test('Case 9: macOS Platform Tool Detector detects Mac applications and profiles', async () => {
-    const tmpHome = join(PACKAGE_ROOT, 'tmp', 'fake-mac-home');
-    await rm(tmpHome, { recursive: true, force: true });
+  await t.test('Case 9: macOS Platform Tool Detector detects Mac applications and profiles', async (t) => {
+    const tmpHome = await mkdtemp(join(tmpdir(), 'step-mac-home-'));
+    const applicationsDir = join(tmpHome, 'system-apps');
+    t.after(() => rm(tmpHome, { recursive: true, force: true }));
+    await mkdir(join(applicationsDir, 'ChatGPT.app'), { recursive: true });
     await mkdir(join(tmpHome, 'Library', 'Application Support', 'Code'), { recursive: true });
     await mkdir(join(tmpHome, '.cursor'), { recursive: true });
     await mkdir(join(tmpHome, '.opencode'), { recursive: true });
 
-    try {
-      const macTools = await detectInstalledTools({ platform: 'darwin', home: tmpHome });
-      assert.ok(Array.isArray(macTools));
-      assert.equal(macTools.length, 8);
+    const macTools = await detectInstalledTools({ platform: 'darwin', home: tmpHome, applicationsDir });
+    assert.ok(Array.isArray(macTools));
+    assert.equal(macTools.length, 8);
 
-      const codex = macTools.find((t) => t.id === 'codex');
-      const cursor = macTools.find((t) => t.id === 'cursor');
-      const opencode = macTools.find((t) => t.id === 'opencode');
-      const claude = macTools.find((t) => t.id === 'claude');
-      const hermes = macTools.find((t) => t.id === 'hermes');
-      const windsurf = macTools.find((t) => t.id === 'windsurf');
-      const chatgpt = macTools.find((t) => t.id === 'chatgpt');
-      const antigravity = macTools.find((t) => t.id === 'antigravity');
+    const codex = macTools.find((t) => t.id === 'codex');
+    const cursor = macTools.find((t) => t.id === 'cursor');
+    const opencode = macTools.find((t) => t.id === 'opencode');
+    const claude = macTools.find((t) => t.id === 'claude');
+    const hermes = macTools.find((t) => t.id === 'hermes');
+    const windsurf = macTools.find((t) => t.id === 'windsurf');
+    const chatgpt = macTools.find((t) => t.id === 'chatgpt');
+    const antigravity = macTools.find((t) => t.id === 'antigravity');
 
-      assert.ok(codex && codex.installed === true, 'Codex should be detected via Library/Application Support/Code');
-      assert.ok(cursor && cursor.installed === true, 'Cursor should be detected via .cursor');
-      assert.ok(opencode && opencode.installed === true, 'OpenCode should be detected via .opencode');
-      assert.ok(claude && claude.installed === false, 'Claude should not be detected if path does not exist');
-      assert.ok(hermes && typeof hermes.url === 'string', 'Hermes should have url');
-      assert.ok(windsurf && typeof windsurf.url === 'string', 'Windsurf should have url');
-      assert.ok(chatgpt && chatgpt.tier === 'paid_commercial', 'ChatGPT should have paid_commercial tier');
-      assert.ok(antigravity && antigravity.tier === 'free_quota', 'Gemini CLI / Antigravity works with free Google accounts, including student access');
-    } finally {
-      await rm(tmpHome, { recursive: true, force: true });
-    }
+    assert.ok(codex && codex.installed === true, 'Codex should be detected via Library/Application Support/Code');
+    assert.ok(cursor && cursor.installed === true, 'Cursor should be detected via .cursor');
+    assert.ok(opencode && opencode.installed === true, 'OpenCode should be detected via .opencode');
+    assert.ok(claude && claude.installed === false, 'Claude should not be detected if path does not exist');
+    assert.ok(hermes && typeof hermes.url === 'string', 'Hermes should have url');
+    assert.ok(windsurf && typeof windsurf.url === 'string', 'Windsurf should have url');
+    assert.equal(chatgpt?.installed, true, 'ChatGPT should be detected via the system Applications folder');
+    assert.ok(chatgpt && chatgpt.tier === 'paid_commercial', 'ChatGPT should have paid_commercial tier');
+    assert.ok(antigravity && antigravity.tier === 'free_quota', 'Gemini CLI / Antigravity works with free Google accounts, including student access');
   });
 
   await t.test('Case 10: Platform Layer CPU Architecture & Display Formatting', async () => {
@@ -593,29 +583,39 @@ test(`STeP AI Pilot v${PACKAGE_VERSION} Installer & User Configuration Suite`, a
     assert.ok(geminiRec && geminiRec.tier === 'free_quota');
   });
 
-  await t.test('Case 16: Zero-tools installed scenario provides helpful recommendations for 8 tools', async () => {
-    const fakeHome = join(PACKAGE_ROOT, 'tmp', 'fake-empty-home');
-    await rm(fakeHome, { recursive: true, force: true });
-    await mkdir(fakeHome, { recursive: true });
+  await t.test('Case 16: Empty profiles provide recommendations and each installation maps to its own tool', async (t) => {
+    const home = await mkdtemp(join(tmpdir(), 'step-detector-home-'));
+    t.after(() => rm(home, { recursive: true, force: true }));
+    const applicationsDir = join(home, 'system-apps');
+    const installations = [
+      ['cursor', 'Cursor.app', 'AppData/Roaming/Cursor'],
+      ['opencode', 'OpenCode.app', 'AppData/Roaming/OpenCode'],
+      ['claude', 'Claude.app', 'AppData/Roaming/Claude'],
+      ['chatgpt', 'ChatGPT.app', 'AppData/Roaming/ChatGPT'],
+      ['antigravity', 'Google Antigravity.app', '.gemini'],
+      ['hermes', 'Hermes.app', 'AppData/Roaming/Hermes'],
+      ['windsurf', 'Windsurf.app', 'AppData/Roaming/Windsurf'],
+      ['codex', 'Visual Studio Code.app', 'AppData/Roaming/Code'],
+    ];
 
-    try {
-      const winTools = await detectInstalledTools({ platform: 'win32', home: fakeHome });
-      assert.equal(winTools.length, 8);
-      const winInstalled = winTools.filter((t) => t.installed);
-      assert.equal(winInstalled.length, 0);
-
-      const macTools = await detectInstalledTools({ platform: 'darwin', home: fakeHome });
-      assert.equal(macTools.length, 8);
-      const macInstalled = macTools.filter((t) => t.installed);
-      assert.equal(macInstalled.length, 0);
-
-      for (const t of winTools) {
-        assert.ok(t.url.startsWith('https://'));
-        assert.ok(t.recommendation.length > 0);
-        assert.ok(['free_quota', 'paid_commercial', 'local_privacy'].includes(t.tier));
+    for (const platform of ['win32', 'darwin', 'linux']) {
+      const options = { platform, home, applicationsDir };
+      const tools = await detectInstalledTools(options);
+      assert.deepEqual(tools.map((tool) => tool.id), installations.map(([id]) => id), platform);
+      for (const tool of tools) {
+        assert.equal(tool.installed, false, `${platform}: ${tool.id}`);
+        assert.ok(tool.url.startsWith('https://'));
+        assert.ok(tool.recommendation.length > 0);
+        assert.ok(['free_quota', 'paid_commercial', 'local_privacy'].includes(tool.tier));
       }
-    } finally {
-      await rm(fakeHome, { recursive: true, force: true });
+
+      for (const [id, macBundle, windowsPath] of installations) {
+        const marker = platform === 'darwin' ? join(applicationsDir, macBundle) : join(home, windowsPath);
+        await mkdir(marker, { recursive: true });
+        const detected = await detectInstalledTools(options);
+        assert.deepEqual(detected.filter((tool) => tool.installed).map((tool) => tool.id), [id], platform);
+        await rm(marker, { recursive: true });
+      }
     }
   });
 

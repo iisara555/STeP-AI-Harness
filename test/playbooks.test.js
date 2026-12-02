@@ -7,7 +7,6 @@ import { queryStepRouter } from '../src/cli/commands/ask.js';
 import {
   loadPlaybooks,
   parsePlaybooksYaml,
-  detectCompositePlaybook,
   buildPlaybookPlan,
   buildRunState,
   createPlaybookRun,

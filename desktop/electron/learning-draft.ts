@@ -1,7 +1,7 @@
 // AI drafting for the Learning Inbox, after Hermes Agent's review loop: the connected AI reads a finished task and
 // drafts lessons, which arrive as pending candidates (source 'ai') like any other proposal. A draft never becomes a
 // lesson until the person confirms it in the inbox, and it never changes a Skill or a permission.
-import type { LessonContent, LearningCandidate } from '../src/learning-types';
+import type { LessonContent } from '../src/learning-types';
 import type { Session } from '../src/types';
 
 export const MAX_DRAFTS = 5;
@@ -78,5 +78,3 @@ export function parseDrafts(reply: string): LessonDraft[] {
   }
   return drafts;
 }
-
-export type DraftSource = LearningCandidate['source'];
