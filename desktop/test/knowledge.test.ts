@@ -47,6 +47,19 @@ test('documents kept as a summary index are readable; restricted and missing one
   assert.equal(old.status, 'restricted');
 });
 
+test('unspecified leave days retrieve general, sick, personal and annual allowances together', async () => {
+  for (const q of ['ผมลาได้กี่วัน', 'พนักงานมีวันลาปีละกี่วัน']) {
+    const results = await knowledge.search(q);
+    assert.deepEqual(
+      results.map(s => s.heading.split(' ')[0]),
+      ['4.1', '4.2', '4.3', '4.4'],
+    );
+    assert.ok(results.every(s => s.id === 'hr-personnel-welfare-2569'));
+  }
+  assert.match((await knowledge.search('พนักงานประจำลาพักผ่อนได้ปีละกี่วัน'))[0].heading, /^4\.4 /);
+  assert.match((await knowledge.search('ลาอุปสมบทได้กี่วัน'))[0].heading, /^4\.6 /);
+});
+
 test('staff questions find the right section of the organization documents; unrelated ones find nothing', async () => {
   const top = async (q: string) => (await knowledge.search(q))[0];
   assert.equal((await top('ติดต่อฝ่ายบุคคลช่องทางไหน'))?.id, 'hr-service-channels');

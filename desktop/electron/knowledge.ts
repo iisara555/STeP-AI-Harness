@@ -323,6 +323,13 @@ export class OrganizationKnowledge {
     const historyQuestion = /แก้ไข|เปลี่ยน|ประวัติ|rev|ฉบับ|รุ่น/i.test(question);
     // Procedure texts converted from STeP MIS are copies; which revision is in force comes from the registers.
     const revisionQuestion = REVISION_QUESTION.test(question);
+    // An unspecified leave allowance needs the general rules and the ordinary leave categories together.
+    const broadLeave =
+      !/[\r\n]/.test(question) &&
+      /(?:ลา(?:งาน|หยุด)?(?:ได้|ปีละ|ได้ปีละ|ได้ทั้งหมด)?|(?:มี)?วันลา(?:ได้|ปีละ|ทั้งหมด)?|สิทธิ(?:์)?(?:การ)?ลา(?:ได้)?)[ ]*(?:กี่วัน|เท่าไหร่|เท่าไร)/.test(
+        question,
+      ) &&
+      !/ป่วย|ลากิจ|พักผ่อน|พักร้อน|คลอด|คู่สมรส|อุปสมบท|บวช|ฮัจญ์|ปฏิบัติธรรม|เตรียมพล|ทหาร|ล่วงหน้า|คงเหลือ|เหลือ|สะสม/.test(question);
     if (query.length < 2) return [];
     const numbers = [...new Set(question.toUpperCase().match(/\b(?:QM|QP|WI|FM|SD)-[A-Z0-9]{2,8}-\d{1,6}\b/g) || [])];
     const exact = (text: string, number: string) => new RegExp(`\\b${number}\\b`, 'i').test(text);
@@ -331,23 +338,26 @@ export class OrganizationKnowledge {
       .map(section => ({
         section,
         // A table row for the requested identifier outranks generic mentions and historic explanations.
-        score: numbers.length
-          ? numbers.reduce(
-              (sum, number) =>
-                sum + (new RegExp(`^\\|\\s*${number}\\s*\\|`, 'im').test(section.text) ? 1 : exact(section.text, number) ? 0.8 : 0),
-              0,
-            ) / numbers.length
-          : roleQuestion && requestedRole(question, section.roleCodes)
-            ? 0.85
-            : (words.length && share(words, section.topicWords) < 0.5) ||
-                // Long procedure copies mention much in passing; their title, heading or keywords must carry the topic.
-                (section.procedureCopy && words.length && !words.some(word => section.headWords.has(word))) ||
-                (subject.length && !subject.every(word => section.topicWords.has(word))) ||
-                (identifiers.length && !identifiers.some(id => section.topicWords.has(id)))
-              ? 0
-              : (0.6 * share(query, section.headGrams) + 0.4 * share(query, section.bodyGrams)) *
-                (!historyQuestion && HISTORY_HEADING.test(section.heading) ? 0.8 : 1) *
-                (revisionQuestion && section.procedureCopy ? 0.7 : 1),
+        score:
+          broadLeave && section.id === 'hr-personnel-welfare-2569' && /^4\.[1-4]\s/.test(section.heading)
+            ? 1
+            : numbers.length
+              ? numbers.reduce(
+                  (sum, number) =>
+                    sum + (new RegExp(`^\\|\\s*${number}\\s*\\|`, 'im').test(section.text) ? 1 : exact(section.text, number) ? 0.8 : 0),
+                  0,
+                ) / numbers.length
+              : roleQuestion && requestedRole(question, section.roleCodes)
+                ? 0.85
+                : (words.length && share(words, section.topicWords) < 0.5) ||
+                    // Long procedure copies mention much in passing; their title, heading or keywords must carry the topic.
+                    (section.procedureCopy && words.length && !words.some(word => section.headWords.has(word))) ||
+                    (subject.length && !subject.every(word => section.topicWords.has(word))) ||
+                    (identifiers.length && !identifiers.some(id => section.topicWords.has(id)))
+                  ? 0
+                  : (0.6 * share(query, section.headGrams) + 0.4 * share(query, section.bodyGrams)) *
+                    (!historyQuestion && HISTORY_HEADING.test(section.heading) ? 0.8 : 1) *
+                    (revisionQuestion && section.procedureCopy ? 0.7 : 1),
       }))
       .sort((a, b) => b.score - a.score);
     const best = scored[0]?.score || 0;
