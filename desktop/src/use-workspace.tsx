@@ -832,6 +832,8 @@ export function useWorkspace() {
     setDirty(false);
     dirtyRef.current = false;
     setSettings(false);
+    const pendingAudio: Attachment[] = await api!.call('pendingAudioAttachments', { id });
+    if (version === navigationVersion.current && currentId.current === id) addFiles(id, pendingAudio);
   }
   selectSessionRef.current = selectSession;
   const openSettings = (page: 'general' | 'ai' | 'credentials' = 'general') => {
@@ -1060,7 +1062,10 @@ export function useWorkspace() {
     return s;
   }
   function discardFiles() {
-    if (selected) for (const file of files) void api!.call('detach', { id: selected, attachmentId: file.id }).catch(() => undefined);
+    if (selected)
+      for (const file of files) {
+        if (!file.audio) void api!.call('detach', { id: selected, attachmentId: file.id }).catch(() => undefined);
+      }
     setFiles([]);
     setInspecting(null);
   }
@@ -1100,13 +1105,21 @@ export function useWorkspace() {
           ? await attachAudioWithLocalWhisper(id)
           : await api!.call('attach', { id, vision, audio, multiple: true });
       const added: Attachment[] = Array.isArray(response) ? response : response ? [response] : [];
-      if (version !== navigationVersion.current || currentId.current !== id) {
-        await Promise.all(added.map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
-        return;
+      const transcripts = added.filter(file => file.audio);
+      const moved = version !== navigationVersion.current || currentId.current !== id;
+      if (moved) {
+        // A transcript may finish long after the employee leaves. Keep it on its owning task for review.
+        await Promise.all(added.filter(file => !file.audio).map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
+        if (currentId.current === id) addFiles(id, transcripts);
+      } else {
+        addFiles(id, added);
+        const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
+        if (inspection) setInspecting(inspection);
       }
-      addFiles(id, added);
-      const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
-      if (inspection) setInspecting(inspection);
+      if (transcripts.length) {
+        const message = transcripts.some(file => file.usable) ? t('ถอดเสียงเสร็จแล้ว · ตรวจบทถอดเสียงในไฟล์แนบ') : transcripts[0].status;
+        notify(message, 'info', moved ? { label: t('เปิดงาน'), run: () => void action(() => selectSessionRef.current(id)) } : undefined);
+      }
     } finally {
       setAttachingFiles(false);
     }

@@ -5736,6 +5736,11 @@ async function main() {
         if (!version) throw new Error('VERSION_NOT_FOUND');
         return store.restore(s.id, version.revision);
       }
+      case 'pendingAudioAttachments': {
+        const sessionId = inputText(input.id, 60);
+        store.session(sessionId);
+        return [...attachments.values()].filter(item => item.sessionId === sessionId && item.view.audio).map(item => item.view);
+      }
       case 'detach': {
         const sessionId = inputText(input.id, 60),
           attachmentId = inputText(input.attachmentId, 60),

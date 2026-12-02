@@ -3785,6 +3785,7 @@ export const en: Record<string, string> = {
   อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ: 'Allow sending meeting audio for transcription',
   'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน':
     'Audio file "{0}" ({1}) will be sent to {2} for transcription; the transcript will then pass the privacy check for your review',
+  'ถอดเสียงเสร็จแล้ว · ตรวจบทถอดเสียงในไฟล์แนบ': 'Transcription complete. Review the transcript in the attachment.',
   'ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง':
     'Meeting audio transcribed ({0} · {1} chars) · review transcript before sending',
   'ไฟล์เสียงประชุมมีขนาดเกิน 20 MB กรุณาบีบอัดเป็น MP3/M4A หรือแบ่งไฟล์เป็นช่วงก่อนแนบใหม่':
