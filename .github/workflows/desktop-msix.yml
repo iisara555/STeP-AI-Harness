@@ -76,8 +76,9 @@ jobs:
           STEP_MSIX_PUBLISHER: ${{ vars.STEP_MSIX_PUBLISHER }}
           STEP_MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.STEP_MSIX_PUBLISHER_DISPLAY_NAME }}
         run: ./scripts/package-msix.ps1 -StoreSubmission:($env:STORE_SUBMISSION -eq 'true')
+      # Installation and activation precede WACK, which can take over ten minutes on a hosted runner.
       - name: Install, activate and check the package
-        timeout-minutes: 12
+        timeout-minutes: 25
         env:
           STEP_MSIX_PACKAGE: ${{ steps.package.outputs.package }}
           STEP_MSIX_KIT: ${{ steps.package.outputs.kit }}
