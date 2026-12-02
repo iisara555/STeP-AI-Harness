@@ -99,7 +99,7 @@ six minutes; cancellation/timeout does not prove the remote function stopped or 
 - Drive search includes accessible Shared drives by default, supports a checked `driveId`, and accepts
   `includeItemsFromAllDrives=false` for My Drive only. Check both `nextPageToken` and `incompleteSearch`;
   a partial all-drives search must be narrowed before claiming that a file does not exist. OAuth visibility is unchanged.
-- JSON/text responses are bounded to 1 MB, pages normally to 20 items. Use the returned page token and state the
+- JSON/text responses are bounded to 1 MB by default. Sheets values and grid reads accept up to 2.5 MB from Google before the app reduces the preview for chat. Pages are normally 20 items. Use the returned page token and state the
   inspected scope. Binary files, PDF/DOCX exports and binary attachments must be opened in Google; transfer commands
   here validate UTF-8 decoding and reject NUL bytes, not every binary MIME type: an ASCII-only PDF can pass those
   text checks. Do not treat this as binary conversion or rely on MIME-based rejection. Upload text is at most
@@ -108,11 +108,15 @@ six minutes; cancellation/timeout does not prove the remote function stopped or 
 - Gmail plain-text bodies honor their MIME charset, including legacy Thai windows-874/TIS-620. Undecodable parts
   set `contentUnavailable` instead of silently replacing bytes; any readable sibling text is partial. Attachment
   reads keep their UTF-8-only restriction.
-- Batch writes accept at most 50 allowlisted Google request types and 100 KB of structured input. Docs, Slides and
-  Forms require fresh revision IDs. Sheets value writes use matching rectangles and at most 500 cells in total.
-  The 500-cell and explicit `valueInputOption` rules apply to values APIs, not generic `sheets.batchUpdate` or clear
-  operations; generic batch requests can target an entire sheet and set formulas via `userEnteredValue`. Review
-  their full ranges and effects. Sheets has no atomic revision guard; do not promise protection against concurrent editors.
+- Batch writes accept allowlisted Google request types and have operation-specific input bounds. Docs, Slides and
+  Forms require fresh revision IDs. Sheets value writes use matching rectangles, up to 500 rows per range and
+  5,000 cells per call. The chat argument limit is 220,000 characters for Sheets update, append and value batch
+  update. Generic `sheets.batchUpdate` can target an entire sheet and set formulas via `userEnteredValue`.
+  Use the full request details to review all target ranges and effects before approving. Sheets has no atomic
+  revision guard, so simultaneous edits can affect read-back verification.
+- Sheets value reads also request effective values and formula metadata under the same scoped approval. Host statistics
+  cover all rows in the inspected range for analyzed columns. If cell analysis is unavailable or columns are omitted,
+  `readCoverage.reasons` identifies the limit. Read smaller ranges before using those results for whole-table totals.
 - Apps Script file updates require `contentHash` from `getContent`. The host queues writes per account/project,
   then rereads and compares the hash after approval and queue ownership. Stale queued writes stop with
   `GOOGLE_SOURCE_CHANGED`; writes already queued behind an unknown outcome stop with `GOOGLE_OUTCOME_UNKNOWN`.

@@ -3919,6 +3919,7 @@ export const en: Record<string, string> = {
   'กำลังเชื่อมต่อ Google Workspace': 'Connecting to Google Workspace',
   'อ่านโครงสร้างไฟล์ Google Sheet': 'Read Google Sheet structure',
   'อ่านข้อมูลจาก Google Sheet': 'Read Google Sheet values',
+  อ่านค่าและสูตรในช่วงเดียวกันเพื่อคำนวณสถิติ: 'Read values and formulas in the same range to calculate statistics.',
   'อ่านข้อมูลหลายช่วงจาก Google Sheet': 'Read multiple Google Sheet ranges',
   'สร้างไฟล์ Google Sheet ใหม่': 'Create a new Google Sheet',
   'เขียนข้อมูลลง Google Sheet': 'Write cells to Google Sheet',
