@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-02_
 
 ## In flight
+
+- **Desktop 0.6.50 release (2026-12-02).** Integrates #458, #459, #462, #463 and #464 with persistent chat audio feedback and general leave retrieval (#374). Store package version 1.6.50.0.
 
 - **Tool discovery and test cleanup (2026-12-01).** Windows and macOS now share the eight-tool catalog and command lookup loop. Installer tests use a disposable user profile and Applications folder. Four Electron smokes share the same synthetic Codex setup. Compared all detector fields and lookup order against the previous implementation across 49 fixtures.
 
