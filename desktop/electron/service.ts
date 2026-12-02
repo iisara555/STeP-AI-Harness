@@ -86,7 +86,6 @@ import {
   knowledgeText,
   shortTitle,
   type CatalogEntry,
-  type RegistryEntry,
   type KnowledgeSection,
 } from './knowledge';
 export { fence, section } from './prompt';
@@ -1263,16 +1262,18 @@ export class WorkService {
       // from its documents, even when it is worded as a summary or translation. Only text with no such sign is light.
       const textOnly = textCandidate && !session.claimPacketId && !internal && !known.length && !organizationText(latest);
       // The STeP knowledge registry: each registered document's summary and sections, scanned from its file.
-      const catalog: RegistryEntry[] = knowledge ? await knowledge.registry().catch(() => []) : [];
+      // Both registries are local reads. Only load Skills when this route needs them.
+      const [catalog, skills] = await Promise.all([
+        knowledge?.registry().catch(() => []) ?? [],
+        textOnly ? [] : (this.harness.catalog?.().catch(() => []) ?? []),
+      ]);
       // Registered documents the AI opened itself with the reference tool during this run.
       const opened = new Set<string>();
       // Files the AI wrote (applied) or proposed (staged for review) with the changes tool, listed under the answer.
       const written = new Map<string, NonNullable<Message['written']>[number]>();
       // The organization's Skills, listed by name and description only; the model loads a Skill's full text with the
       // skill tool when the request needs it (like Claude Code and opencode), instead of every Skill being read.
-      let skillRegistry = textOnly
-        ? []
-        : ((await this.harness.catalog?.().catch(() => [])) || []).filter((e: any) => e.status === 'routed');
+      let skillRegistry = (skills || []).filter((e: any) => e.status === 'routed');
       if (internal) activity(tm('งานนี้ใช้ {0} · จะเปิดในแท็บเว็บ', internal.name));
       // With tools, the AI decides when to search the web (web_search), as in Claude Code and opencode. The host searches
       // ahead only for a run without tools.
@@ -1797,7 +1798,7 @@ export class WorkService {
                   '; ',
                 )}). Start with google_workspace(input="",args={"action":"list"}) to obtain the session account handle and operation catalog.${
                 sheetsRequested
-                  ? ' Google Sheets workflow: extract spreadsheetId from /spreadsheets/d/<ID>/ and match #gid=<sheetId> via sheets.get (use sheetSummary.tabs). Prefer sheets.values.batchGet or sheets.values.get and trust host-computed sheetAnalysis (column letters A..Z, nextEmptyRow, numericStats, formulaErrors); read with valueRenderOption="FORMULA" or sheets.get(ranges,includeGridData:true) before editing formula sheets. For writes (up to 500 rows / 5,000 cells per call): sheets.create supports sheets[], locale:"th_TH", timeZone:"Asia/Bangkok"; keep IDs RAW and pass valueInputOption:"USER_ENTERED" for formulas/dates; polish tables with sheets.batchUpdate (repeatCell, updateBorders, addBanding, frozenRowCount, autoResizeDimensions, setDataValidation, addConditionalFormatRule, addChart). Load skill google-workspace resource references/google-sheets-guide.md for detailed recipes, and read back FORMATTED_VALUE after writing formulas to verify zero #REF!/#DIV/0!/#NAME? errors.'
+                  ? ' Google Sheets workflow: extract spreadsheetId from /spreadsheets/d/<ID>/ and match #gid=<sheetId> via sheets.get (use sheetSummary.tabs). Prefer sheets.values.batchGet or sheets.values.get and read sheetAnalysis with readCoverage. Treat SHEET_CELL_ANALYSIS_UNAVAILABLE or SHEET_STATS_COLUMNS_TRUNCATED as incomplete; read smaller ranges before reporting totals. VALUES_COMPACTED omits raw values; valuesSample gives the head/tail counts in the returned orientation. Use nextEmptyRow only within the inspected area; read with valueRenderOption="FORMULA" or sheets.get(ranges,includeGridData:true) before editing formula sheets. For writes (up to 500 rows per range / 5,000 cells per call, with a 220,000-character tool argument limit): sheets.create supports sheets[], locale:"th_TH", timeZone:"Asia/Bangkok"; keep IDs RAW and pass valueInputOption:"USER_ENTERED" for formulas/dates; polish tables with sheets.batchUpdate (repeatCell, updateBorders, addBanding, frozenRowCount, autoResizeDimensions, setDataValidation, addConditionalFormatRule, addChart). Load skill google-workspace resource references/google-sheets-guide.md for detailed recipes, and read back FORMATTED_VALUE after writing formulas to verify zero #REF!/#DIV/0!/#NAME? errors.'
                   : ''
               }`
             : '';

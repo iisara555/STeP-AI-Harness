@@ -207,6 +207,10 @@ export function useWorkspace() {
   const [consumedDocumentTask, setConsumedDocumentTask] = useState('');
   const [mediaOpened, setMediaOpened] = useState(false);
   const [attachingFiles, setAttachingFiles] = useState(false);
+  const activeAttachment = useRef<{ request: string; retryId?: string } | null>(null);
+  const [audioNotices, setAudioNotices] = useState<{ id: string; request: string; sessionId: string; name: string; error?: string }[]>([]);
+  const dismissAudioNotice = (id: string) => setAudioNotices(items => items.filter(item => item.id !== id));
+
   const [recordingActive, setRecordingActive] = useState(false);
   const [localWhisper, setLocalWhisper] = useState<LocalWhisperStatus | null>(null);
   const [whisperProgress, setWhisperProgress] = useState<LocalWhisperProgress | null>(null);
@@ -631,6 +635,15 @@ export function useWorkspace() {
             setStream(modeForSession === 'draft' && !event.turn ? '' : turnBreak, sid);
           }
         }
+        if (event.type === 'chat-audio-file' && event.audioFile) {
+          const { request, index, name } = event.audioFile;
+          const active = activeAttachment.current;
+          if (!active || active.request !== request) return;
+          const id = request + '/' + index;
+          const notice = { id, request, sessionId: event.sessionId, name };
+          setAudioNotices(items => [...items.filter(item => item.id !== id && item.id !== active.retryId), notice]);
+          return;
+        }
         if (event.type === 'local-whisper' && event.whisperProgress) {
           setWhisperProgress(event.whisperProgress);
           return;
@@ -832,6 +845,8 @@ export function useWorkspace() {
     setDirty(false);
     dirtyRef.current = false;
     setSettings(false);
+    const pendingAudio: Attachment[] = await api!.call('pendingAudioAttachments', { id });
+    if (version === navigationVersion.current && currentId.current === id) addFiles(id, pendingAudio);
   }
   selectSessionRef.current = selectSession;
   const openSettings = (page: 'general' | 'ai' | 'credentials' = 'general') => {
@@ -911,10 +926,11 @@ export function useWorkspace() {
     await api!.call('remove', { id: task.id }).catch(() => {});
     return null;
   }
-  async function attachAudioWithLocalWhisper(sessionId: string): Promise<Attachment | null> {
-    const picked = await api!.call('meetingAudioPickForLocal', { id: sessionId });
+  async function attachAudioWithLocalWhisper(sessionId: string, chatRequest?: string): Promise<Attachment | null> {
+    const picked = await api!.call('meetingAudioPickForLocal', { id: sessionId, chatRequest });
     if (!picked) return null;
     try {
+      if (picked.error) throw new Error(picked.error);
       return await transcribeBytesLocallyWithWhisper(api!, {
         sessionId,
         bytes: picked.bytes,
@@ -922,6 +938,21 @@ export function useWorkspace() {
         source: 'file',
         onProgress: p => setWhisperProgress({ phase: 'transcribing', chunk: p.chunk, totalChunks: p.totalChunks, percent: p.percent }),
       });
+    } catch (error) {
+      if (!chatRequest) throw error;
+      const message = explainError(error);
+      const retryId = activeAttachment.current?.retryId;
+      setAudioNotices(items => [
+        ...items.filter(item => item.request !== chatRequest && item.id !== retryId),
+        {
+          id: chatRequest + '/0',
+          request: chatRequest,
+          sessionId,
+          name: picked.fileName,
+          error: message,
+        },
+      ]);
+      throw error;
     } finally {
       setWhisperProgress(null);
     }
@@ -1060,7 +1091,10 @@ export function useWorkspace() {
     return s;
   }
   function discardFiles() {
-    if (selected) for (const file of files) void api!.call('detach', { id: selected, attachmentId: file.id }).catch(() => undefined);
+    if (selected)
+      for (const file of files) {
+        if (!file.audio) void api!.call('detach', { id: selected, attachmentId: file.id }).catch(() => undefined);
+      }
     setFiles([]);
     setInspecting(null);
   }
@@ -1085,29 +1119,61 @@ export function useWorkspace() {
       return merged;
     });
   }
-  async function attachFiles(vision = false, audio = false) {
+  async function attachFiles(vision = false, audio = false, retryId?: string) {
+    if (activeAttachment.current) return;
+    const request = crypto.randomUUID();
+    activeAttachment.current = { request, retryId };
     const version = navigationVersion.current;
-    const id = selected || (await createTask(version))?.id;
-    if (!id || version !== navigationVersion.current) return;
     setAttachingFiles(true);
     try {
+      const id = selected || (await createTask(version))?.id;
+      if (!id || version !== navigationVersion.current) return;
       const activeConn = snapshot?.connections.find(c => c.id === (session?.connectionId || connectionId));
       const effectiveAudioMode = audio
         ? resolveEffectiveAudioMode(activeConn, Boolean(localWhisper?.installed), snapshot?.settings.meetingAudioEngine || 'auto')
         : 'none';
       const response =
         audio && effectiveAudioMode === 'local'
-          ? await attachAudioWithLocalWhisper(id)
-          : await api!.call('attach', { id, vision, audio, multiple: true });
-      const added: Attachment[] = Array.isArray(response) ? response : response ? [response] : [];
-      if (version !== navigationVersion.current || currentId.current !== id) {
-        await Promise.all(added.map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
-        return;
+          ? await attachAudioWithLocalWhisper(id, request)
+          : await api!.call('attach', { id, vision, audio, multiple: true, chatRequest: request });
+      const failures: { index: number; name: string; error: string }[] = response?.audioFailures || [];
+      const result = failures.length ? response.files : response;
+      const added: Attachment[] = Array.isArray(result) ? result : result ? [result] : [];
+      if (failures.length) {
+        const failed = failures.map(file => ({
+          id: request + '/' + file.index,
+          request,
+          sessionId: id,
+          name: file.name,
+          error: explainError(file.error),
+        }));
+        setAudioNotices(items => [...items.filter(item => item.request !== request && item.id !== retryId), ...failed]);
+        if (currentId.current !== id)
+          notify(failed[0].error, 'error', { label: t('เปิดงาน'), run: () => void action(() => selectSessionRef.current(id)) });
       }
-      addFiles(id, added);
-      const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
-      if (inspection) setInspecting(inspection);
+      if (added.length && retryId) dismissAudioNotice(retryId);
+      const transcripts = added.filter(file => file.audio);
+      const moved = version !== navigationVersion.current || currentId.current !== id;
+      if (moved) {
+        // A transcript may finish long after the employee leaves. Keep it on its owning task for review.
+        await Promise.all(added.filter(file => !file.audio).map(({ id: attachmentId }) => api!.call('detach', { id, attachmentId })));
+        if (currentId.current === id) addFiles(id, transcripts);
+      } else {
+        addFiles(id, added);
+        const inspection = added.length === 1 ? added[0] : added.find(item => !item.usable);
+        if (inspection) setInspecting(inspection);
+      }
+      if (transcripts.length) {
+        const message = transcripts.some(file => file.usable) ? t('ถอดเสียงเสร็จแล้ว · ตรวจบทถอดเสียงในไฟล์แนบ') : transcripts[0].status;
+        notify(message, 'info', moved ? { label: t('เปิดงาน'), run: () => void action(() => selectSessionRef.current(id)) } : undefined);
+      }
+    } catch (error) {
+      const message = explainError(error);
+      setAudioNotices(items => items.map(item => (item.request === request && !item.error ? { ...item, error: message } : item)));
+      throw error;
     } finally {
+      activeAttachment.current = null;
+      setAudioNotices(items => items.filter(item => item.request !== request || item.error));
       setAttachingFiles(false);
     }
   }
@@ -1921,6 +1987,8 @@ export function useWorkspace() {
     detachDocument,
     cleanupEmptySession,
     attachingFiles,
+    audioNotices: audioNotices.filter(item => item.sessionId === selected),
+    dismissAudioNotice,
     recordingActive,
     localWhisper,
     whisperProgress,

@@ -10,7 +10,7 @@
 
 **STeP Desktop** คือหน้าจอทำงานหลักของ STeP AI สำหรับพนักงาน STeP / RSP North ใช้ภาษาไทยได้ ไม่ต้องจำชื่อ Skill หรือพิมพ์คำสั่งติดตั้งเอง ภาพในหน้านี้ใช้ข้อมูลตัวอย่าง หน้าจอจริงอาจต่างตามรุ่นและการตั้งค่าขององค์กร
 
-**รุ่นที่เผยแพร่ล่าสุด** [**STeP Desktop v0.6.49**](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.49) จำกัดรอบค้นเอกสารในคำถามสั้น ๆ และเพิ่มตัวเลือกถอดเสียงประชุมภาษาไทยด้วย Local Whisper หรือ Antigravity ดูรายละเอียดใน [CHANGELOG](CHANGELOG.md#desktop-v0649-2026-11-29)
+**รุ่นที่เผยแพร่ล่าสุด** [**STeP Desktop v0.6.50**](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.50) แชตแสดงสถานะถอดเสียง เก็บบทถอดเสียงกับงานเดิม และให้เลือกไฟล์เพื่อลองใหม่เมื่อเกิดข้อผิดพลาด และปรับการค้นสิทธิ์ลาและยอดรวมในตาราง ดูรายละเอียดใน [CHANGELOG](CHANGELOG.md#desktop-v0650-2026-12-02)
 
 ## ทำอะไรได้บ้าง
 
@@ -186,6 +186,6 @@ AI ช่วยเตรียมงานให้ตรวจต่อ ส่�
 
 ประวัติการเปลี่ยนแปลงของแต่ละรุ่นอยู่ใน [CHANGELOG](CHANGELOG.md)
 
-รุ่นที่เผยแพร่ล่าสุด [STeP Desktop v0.6.49](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.49) และ [**Harness v0.7.7**](https://github.com/iisara555/STeP-AI-Harness/releases/tag/v0.7.7) การใช้งานในหน่วยงานให้ยึดรุ่นที่ผู้ดูแลอนุมัติ
+รุ่นที่เผยแพร่ล่าสุด [STeP Desktop v0.6.50](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.50) และ [**Harness v0.7.7**](https://github.com/iisara555/STeP-AI-Harness/releases/tag/v0.7.7) การใช้งานในหน่วยงานให้ยึดรุ่นที่ผู้ดูแลอนุมัติ
 
 โค้ดเผยแพร่ภายใต้ [MIT License](LICENSE) ไฟล์บุคคลที่สามมีเงื่อนไขของตน เช่น [ภาพตราครุฑ](docs/third-party-notices/thai-garuda.md) Repository นี้เป็น public จึงไม่ใช่ที่เก็บเอกสารภายในหรือข้อมูลของผู้ใช้

@@ -61,6 +61,7 @@ try {
         holdDialog: false,
         attachmentFile: '',
         holdAttachmentReply: false,
+        useAudioAttachment: false,
         attached: '',
         attachmentOwner: '',
         detached: [],
@@ -92,7 +93,20 @@ try {
         if (method === 'attach' && state.holdAttachmentReply) {
           state.holdAttachmentReply = false;
           const result = await original(event, method, input);
-          state.attached = (Array.isArray(result) ? result[0] : result).id;
+          const attachment = Array.isArray(result) ? result[0] : result;
+          if (state.useAudioAttachment) {
+            event.sender.send('step:event', {
+              sessionId: input.id,
+              type: 'chat-audio-file',
+              audioFile: { request: input.chatRequest, index: 0, name: 'synthetic-meeting.wav' },
+            });
+            Object.assign(attachment, {
+              audio: true,
+              name: 'synthetic-meeting.wav',
+              preview: 'Synthetic transcript ready for review.',
+            });
+          }
+          state.attached = attachment.id;
           state.attachmentOwner = input.id;
           await wait('attachment-reply');
           return result;
@@ -195,6 +209,61 @@ try {
   const attached = await app.evaluate(() => globalThis.stepAsyncFixture.attached);
   await expect.poll(() => app.evaluate(() => globalThis.stepAsyncFixture.detached)).toContainEqual({ id: ids.a, attachmentId: attached });
   await expect(page.getByText('synthetic-source.txt', { exact: true })).toHaveCount(0);
+
+  // A transcript is kept with its originating task even when the employee moves on while it is processing.
+  await configure({ useAudioAttachment: true, holdAttachmentReply: true });
+  const attach = page.getByRole('button', { name: 'ตรวจและแนบเอกสาร', exact: true });
+  const audioChip = page.locator('.attachments').getByText('synthetic-meeting.wav', { exact: true });
+  await task('A').click();
+  await attach.click();
+  await pending('attachment-reply');
+  await expect(page.getByRole('status').filter({ hasText: 'synthetic-meeting.wav' })).toContainText('กำลังถอดข้อความจากไฟล์เสียง');
+  await task('B').click();
+  await expect(page.locator('.session.selected')).toContainText('Synthetic task B');
+  await release('attachment-reply');
+  await expect(attach).toBeEnabled();
+  await expect(audioChip).toHaveCount(0);
+  const pendingAudio = id => page.evaluate(id => window.step.call('pendingAudioAttachments', { id }), id);
+  await expect.poll(() => pendingAudio(ids.a)).toEqual([expect.objectContaining({ name: 'synthetic-meeting.wav', audio: true })]);
+  assert.deepEqual(await pendingAudio(ids.b), []);
+  await expect(page.getByText('ถอดเสียงเสร็จแล้ว · ตรวจบทถอดเสียงในไฟล์แนบ', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'เปิดงาน', exact: true }).click();
+  await expect(page.locator('.session.selected')).toContainText('Synthetic task A');
+  await expect(audioChip).toBeVisible();
+  await audioChip.click();
+  const audioPreview = page.getByRole('dialog', { name: 'ตรวจข้อความแนบ' });
+  await expect(audioPreview.getByText('Synthetic transcript ready for review.')).toBeVisible();
+  await audioPreview.getByRole('button', { name: 'กลับไปที่งาน', exact: true }).click();
+  await task('B').click();
+  await expect(audioChip).toHaveCount(0);
+  await task('A').click();
+  await expect(audioChip).toBeVisible();
+  await page.locator('.attachments').getByRole('button', { name: 'นำไฟล์ออก', exact: true }).click();
+  await expect(audioChip).toHaveCount(0);
+  await task('B').click();
+  await task('A').click();
+  await expect(audioChip).toHaveCount(0);
+  const invalidAudio = join(home, 'broken-meeting.wav');
+  await writeFile(invalidAudio, 'bad');
+  await configure({ useAudioAttachment: false, attachmentFile: invalidAudio });
+  await attach.click();
+  const failedAudio = page.getByRole('alert').filter({ hasText: 'broken-meeting.wav' });
+  await expect(failedAudio).toContainText('ถอดเสียงไม่สำเร็จ');
+  await expect(failedAudio).toContainText('ไฟล์เสียงไม่ถูกต้อง');
+  await task('B').click();
+  await expect(failedAudio).toHaveCount(0);
+  await task('A').click();
+  await expect(failedAudio).toBeVisible();
+  await configure({ attachmentFile: source, useAudioAttachment: true, holdAttachmentReply: true });
+  await failedAudio.getByRole('button', { name: 'เลือกไฟล์เพื่อลองอีกครั้ง' }).click();
+  await pending('attachment-reply');
+  await expect(failedAudio).toHaveCount(0);
+  await release('attachment-reply');
+  await expect(audioPreview).toBeVisible();
+  await audioPreview.getByRole('button', { name: 'กลับไปที่งาน', exact: true }).click();
+  await expect(audioChip).toBeVisible();
+  await page.locator('.attachments').getByRole('button', { name: 'นำไฟล์ออก', exact: true }).click();
+  await configure({ useAudioAttachment: false });
 
   await page.locator('[data-tour=new-work]').click();
   await expect(page.locator('.session.selected')).toHaveCount(0);

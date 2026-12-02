@@ -3773,6 +3773,17 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'แชตแสดงสถานะถอดเสียง เก็บบทถอดเสียงกับงานเดิม และให้เลือกไฟล์เพื่อลองใหม่เมื่อเกิดข้อผิดพลาด':
+    'Chat shows transcription progress, keeps transcripts with their original task and lets you retry failed audio files.',
+  'ถอดเสียงไทยในเครื่องด้วย Typhoon ASR และเปิดตรวจผังงาน Mermaid ที่มีวงเล็บในชื่อกล่องได้':
+    'Transcribe Thai audio locally with Typhoon ASR and view Mermaid flowcharts with parentheses in node labels.',
+  'ตรวจยอดรวม Excel และ Google Sheets และทบทวนช่วงเซลล์ที่จะเขียนก่อนอนุมัติได้':
+    'Review Excel and Google Sheets totals and check the affected cell ranges before approving a write.',
+  'คำถามวันลาทั่วไปค้นได้หลายประเภท และแอปนำดัชนีของเอกสารที่ยังไม่เปลี่ยนกลับมาใช้':
+    'General leave questions retrieve multiple categories, and unchanged knowledge documents reuse their index.',
+  ถอดเสียงไม่สำเร็จ: 'Transcription failed',
+  เลือกไฟล์เพื่อลองอีกครั้ง: 'Choose a file to retry',
+  พร้อมตรวจบทถอดเสียง: 'Transcript ready for review',
   แนบไฟล์เสียงประชุม: 'Attach meeting audio',
   'แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)': 'Attach meeting audio to transcribe and summarise decisions (MP3, M4A, WAV)',
   คำสั่งด่วนสำหรับไฟล์เสียงประชุม: 'Quick actions for meeting audio',
@@ -3785,6 +3796,7 @@ export const en: Record<string, string> = {
   อนุญาตส่งไฟล์เสียงประชุมเพื่อถอดข้อความ: 'Allow sending meeting audio for transcription',
   'ไฟล์เสียง "{0}" ({1}) จะถูกส่งไปถอดข้อความผ่าน {2} ก่อนนำบทถอดความมาตรวจข้อมูลส่วนบุคคลให้คุณทบทวน':
     'Audio file "{0}" ({1}) will be sent to {2} for transcription; the transcript will then pass the privacy check for your review',
+  'ถอดเสียงเสร็จแล้ว · ตรวจบทถอดเสียงในไฟล์แนบ': 'Transcription complete. Review the transcript in the attachment.',
   'ถอดเสียงประชุมแล้ว ({0} · {1} ตัวอักษร) · ตรวจข้อความก่อนส่ง':
     'Meeting audio transcribed ({0} · {1} chars) · review transcript before sending',
   'ไฟล์เสียงประชุมมีขนาดเกิน 20 MB กรุณาบีบอัดเป็น MP3/M4A หรือแบ่งไฟล์เป็นช่วงก่อนแนบใหม่':
@@ -3918,6 +3930,7 @@ export const en: Record<string, string> = {
   'กำลังเชื่อมต่อ Google Workspace': 'Connecting to Google Workspace',
   'อ่านโครงสร้างไฟล์ Google Sheet': 'Read Google Sheet structure',
   'อ่านข้อมูลจาก Google Sheet': 'Read Google Sheet values',
+  อ่านค่าและสูตรในช่วงเดียวกันเพื่อคำนวณสถิติ: 'Read values and formulas in the same range to calculate statistics.',
   'อ่านข้อมูลหลายช่วงจาก Google Sheet': 'Read multiple Google Sheet ranges',
   'สร้างไฟล์ Google Sheet ใหม่': 'Create a new Google Sheet',
   'เขียนข้อมูลลง Google Sheet': 'Write cells to Google Sheet',

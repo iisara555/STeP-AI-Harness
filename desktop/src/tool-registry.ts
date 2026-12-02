@@ -492,8 +492,10 @@ export const TOOL_REGISTRY = Object.fromEntries(
   ]),
 );
 export const LARGE_ARGS_TOOLS = new Set(['patch', 'sheet_create', 'slides_create', 'artifact_save', 'repl_eval']);
-export function toolArgsLimit(tool: unknown) {
-  return typeof tool === 'string' && LARGE_ARGS_TOOLS.has(tool) ? 220_000 : 30_000;
+export function toolArgsLimit(tool: unknown, input?: unknown) {
+  const sheetsGridWrite =
+    tool === 'google_workspace' && typeof input === 'string' && /^sheets\.values\.(?:update|batchUpdate|append)$/.test(input);
+  return sheetsGridWrite || (typeof tool === 'string' && LARGE_ARGS_TOOLS.has(tool)) ? 220_000 : 30_000;
 }
 export type ToolName = keyof typeof TOOL_REGISTRY;
 /** Protocol envelope + published field types checked again at host dispatch. Unknown legacy args remain compatible. */
@@ -506,7 +508,7 @@ export function validateToolRequest(
   validate(request, TOOL_REGISTRY[request.tool].inputSchema);
   if (
     String(request.input).includes('\0') ||
-    (request.args !== undefined && JSON.stringify(request.args).length > toolArgsLimit(request.tool))
+    (request.args !== undefined && JSON.stringify(request.args).length > toolArgsLimit(request.tool, request.input))
   )
     throw new Error('INVALID_INPUT');
   if (

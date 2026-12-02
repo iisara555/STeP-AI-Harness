@@ -1,6 +1,7 @@
+import { connectSyntheticCodex } from './fixtures/synthetic-codex.mjs';
 import { _electron as electron, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const home = await mkdtemp(join(tmpdir(), 'step-loop-smoke-')),
@@ -50,48 +51,13 @@ readline.createInterface({input:process.stdin}).on('line',line=>{
 );
 const env = { ...process.env, STEP_DESKTOP_TEST_HOME: home };
 delete env.ELECTRON_RUN_AS_NODE;
-const child = await electron.launch({ args: ['.'], env, timeout: 45000 });
+let child;
 try {
+  child = await electron.launch({ args: ['.'], env, timeout: 45000 });
   const page = await child.firstWindow();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.getByRole('button', { name: 'ข้าม ตั้งค่าทีหลัง' }).click();
-  // Skipping saves settings before the wizard closes; reading the store earlier races that write.
-  await page.getByRole('dialog', { name: 'ตั้งค่าเริ่มต้น STeP Desktop' }).waitFor({ state: 'detached' });
-  await child.evaluate(
-    ({ app }, data) => {
-      const { DatabaseSync } = process.mainModule.require('node:sqlite');
-      const db = new DatabaseSync(app.getPath('userData') + '/workspace.sqlite');
-      const put = (kind, id, value) =>
-        db
-          .prepare('INSERT INTO records VALUES (?,?,?) ON CONFLICT(kind,id) DO UPDATE SET value=excluded.value')
-          .run(kind, id, JSON.stringify(value));
-      const settings = JSON.parse(db.prepare("SELECT value FROM records WHERE kind='settings' AND id='main'").get().value);
-      put('settings', 'main', {
-        ...settings,
-        workspace: data.workspace,
-        tourDone: true,
-        consentedAt: new Date().toISOString(),
-        termsVersion: '2026-10-02',
-      });
-      put('connection', 'fake', {
-        id: 'fake',
-        provider: 'openai',
-        mode: 'subscription',
-        model: '',
-        executable: data.executable,
-        customRuntime: true,
-        ready: true,
-        note: 'Synthetic',
-        modelsAt: new Date().toISOString(),
-      });
-      db.close();
-    },
-    { workspace, executable },
-  );
-  await page.reload();
-  // Send only once the seeded connection is loaded; an Enter before that is ignored as "no AI selected".
-  await page.locator('.statusbar .status-dot.ok').waitFor();
+  await connectSyntheticCodex(child, page, { workspace, executable });
   await page.locator('.composer textarea').fill('Read local note and prepare summary');
   await page.keyboard.press('Enter');
   const consent = () => page.getByRole('alertdialog', { name: 'ส่งผลเครื่องมือให้ AI?' });
@@ -158,5 +124,6 @@ try {
   assert.equal(await readFile(join(home, 'failed-once'), 'utf8'), '1');
   console.log('Synthetic tool loop, consent, ask_user, plan, staged changes, usage and cancellation passed');
 } finally {
-  await child.close();
+  await child?.close();
+  await rm(home, { recursive: true, force: true });
 }

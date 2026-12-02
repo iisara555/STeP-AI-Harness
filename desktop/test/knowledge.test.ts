@@ -47,6 +47,19 @@ test('documents kept as a summary index are readable; restricted and missing one
   assert.equal(old.status, 'restricted');
 });
 
+test('unspecified leave days retrieve general, sick, personal and annual allowances together', async () => {
+  for (const q of ['ผมลาได้กี่วัน', 'พนักงานมีวันลาปีละกี่วัน']) {
+    const results = await knowledge.search(q);
+    assert.deepEqual(
+      results.map(s => s.heading.split(' ')[0]),
+      ['4.1', '4.2', '4.3', '4.4'],
+    );
+    assert.ok(results.every(s => s.id === 'hr-personnel-welfare-2569'));
+  }
+  assert.match((await knowledge.search('พนักงานประจำลาพักผ่อนได้ปีละกี่วัน'))[0].heading, /^4\.4 /);
+  assert.match((await knowledge.search('ลาอุปสมบทได้กี่วัน'))[0].heading, /^4\.6 /);
+});
+
 test('staff questions find the right section of the organization documents; unrelated ones find nothing', async () => {
   const top = async (q: string) => (await knowledge.search(q))[0];
   assert.equal((await top('ติดต่อฝ่ายบุคคลช่องทางไหน'))?.id, 'hr-service-channels');
@@ -485,4 +498,31 @@ test('a native workflow the employee picked joins the system prompt for that run
   await work.run(session.id, 'ขอบคุณ', '', true, undefined, 'chat');
   assert.doesNotMatch(captured.system, /Native workflow/);
   store.close();
+});
+
+test('a refreshed index updates changed text and metadata and drops withdrawn documents', async () => {
+  const { mkdtemp, rm, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp(resolve(tmpdir(), 'step-knowledge-refresh-'));
+  let entries = ['one', 'two'].map(id => ({ id, path: id + '.md', title: id, status: 'published' }));
+  const index = new OrganizationKnowledge(dir, async () => entries);
+  try {
+    await writeFile(resolve(dir, 'one.md'), '# Handbook\n\nOriginal rules.');
+    await writeFile(resolve(dir, 'two.md'), '# Appendix\n\nOld appendix.');
+    await index.registry();
+    await writeFile(resolve(dir, 'one.md'), '# Handbook\n\nUpdated rules.');
+    entries = [
+      { ...entries[0], title: 'Current guide' },
+      { ...entries[1], status: 'withdrawn' },
+    ];
+    const [registry, results] = await Promise.all([index.registry(), index.search('Updated rules')]);
+    assert.deepEqual(
+      registry.map(entry => [entry.title, entry.summary]),
+      [['Current guide', 'Updated rules.']],
+    );
+    assert.equal(results[0]?.title, 'Current guide');
+    assert.match((await index.whole(results, 5000))[0].text, /Updated rules/);
+    assert.deepEqual(await index.search('Old appendix'), []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

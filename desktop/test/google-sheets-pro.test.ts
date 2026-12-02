@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { Store } from '../electron/store';
 import { Vault } from '../electron/vault';
 import { GoogleWorkspace, type googleAuthorize } from '../electron/google-workspace';
-import { googleInvocation } from '../electron/google-operations';
+import { googleInvocation, type GoogleRequest } from '../electron/google-operations';
 import {
   analyzeSheetValues,
   buildSheetsWriteApproval,
@@ -15,17 +15,46 @@ import {
   letterToColumnIndex,
   parseA1Range,
   quoteSheetTitle,
+  sheetAnalysisUrl,
   summarizeSpreadsheetMetadata,
+  type SheetRangeAnalysis,
 } from '../electron/google-sheets-helper';
 import { googleResultConsent } from '../electron/google-consent';
 import { useLanguage } from '../electron/i18n';
-import { toolRemediationHint } from '../electron/tool-loop';
+import { ToolLoop, toolRemediationHint } from '../electron/tool-loop';
+import { loopRequests } from '../src/tools';
 import { isDirectKnowledgeQuestion } from '../electron/knowledge';
 import { DEFAULT_GOOGLE_SERVICES } from '../src/google-services';
 import { googleChange, googleChangeLabel } from '../src/google-changes';
 import { googleChangesEn } from '../src/locales/google-changes-en';
 
 const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
+
+function gridFixture(title: string, rows: unknown[][], startRow = 0, startColumn = 0) {
+  type Cell = { effectiveValue?: { numberValue: number } | { stringValue: string }; userEnteredValue?: { formulaValue: string } };
+  return {
+    sheets: [
+      {
+        properties: { title },
+        data: [
+          {
+            startRow,
+            startColumn,
+            rowData: rows.map(values => ({
+              values: values.map((cell): Cell =>
+                typeof cell === 'number'
+                  ? { effectiveValue: { numberValue: cell } }
+                  : typeof cell === 'string'
+                    ? { effectiveValue: { stringValue: cell } }
+                    : {},
+              ),
+            })),
+          },
+        ],
+      },
+    ],
+  };
+}
 
 function makeFixture() {
   const dir = mkdtempSync(join(tmpdir(), 'step-google-sheets-pro-'));
@@ -100,6 +129,13 @@ test('A1 range utilities map Thai sheet titles, single cells, and multi-letter c
   assert.equal(quoteSheetTitle('Sheet1'), 'Sheet1');
   assert.equal(quoteSheetTitle('งบประมาณ 2569'), "'งบประมาณ 2569'");
   assert.equal(quoteSheetTitle("Team's Q1"), "'Team''s Q1'");
+  assert.equal(
+    sheetAnalysisUrl('https://sheets.googleapis.com/v4/spreadsheets/book/values/opaque', [
+      { range: "'Budget'!R1C2:R2C2", values: [[100], [200]] },
+    ]),
+    undefined,
+    'never look up formulas in a guessed range when upstream coordinates are not A1',
+  );
 
   assert.deepEqual(parseA1Range("'งบประมาณ STeP'!C3:G45"), {
     sheet: 'งบประมาณ STeP',
@@ -319,7 +355,11 @@ test('GoogleWorkspace attaches sheetSummary, host-computed sheetAnalysis, compac
     const hugeRows: unknown[][] = [['รายการ', 'ยอดเงิน', 'รายละเอียด']];
     for (let i = 1; i <= 1200; i++) hugeRows.push([`รายการที่ ${i}`, 100, 'รายละเอียดยาว'.repeat(45)]);
     assert.equal(compactSheetValues(hugeRows).compacted, true);
-    f.respond(async () => json({ range: "'งบประมาณ CC'!A1:C1201", majorDimension: 'ROWS', values: hugeRows }));
+    f.respond(async url =>
+      new URL(url).searchParams.has('fields')
+        ? json(gridFixture('งบประมาณ CC', hugeRows))
+        : json({ range: "'งบประมาณ CC'!A1:C1201", majorDimension: 'ROWS', values: hugeRows }),
+    );
     const bigRead = (await f.google.execute(
       id,
       { operation: 'sheets.values.get', params: { spreadsheetId: 'sp1', range: "'งบประมาณ CC'!A1:C1201" } },
@@ -410,4 +450,198 @@ test('remediation hints and direct-lookup routing handle Google Sheets inputs an
   assert.equal(isDirectKnowledgeQuestion('ในกูเกิลชีตงบ STeP ยอดรวมเท่าไหร่'), false);
   assert.equal(isDirectKnowledgeQuestion('ชีตนี้มีข้อมูลกี่แถว'), false);
   assert.equal(isDirectKnowledgeQuestion('วันลาพักร้อนของ STeP มีกี่วัน'), true);
+});
+
+test('typed Sheets reads exclude unlabeled vertical subtotals, preserve precision and honor dimension and headerless ranges', async () => {
+  const f = makeFixture();
+  const signal = new AbortController().signal;
+  const approvals: string[] = [];
+  const context = { signal, check: async () => {}, approve: async (_: string, text: string) => (approvals.push(text), true) };
+  try {
+    await f.google.connect(['sheets'], context);
+    const id = f.google.state().accounts[0].id;
+    const range = 'Budget!C3:D6';
+    const cells = gridFixture(
+      'Budget',
+      [
+        ['Item', 'Amount'],
+        ['A', 1234.56],
+        ['B', 2000],
+        [null, 3234.56],
+      ],
+      2,
+      2,
+    );
+    cells.sheets[0].data[0].rowData[3].values[1].userEnteredValue = { formulaValue: "=SUM('Budget'!D4:D5)" };
+    f.respond(async url => {
+      const googleUrl = new URL(url);
+      if (googleUrl.searchParams.has('fields')) {
+        assert.deepEqual(googleUrl.searchParams.getAll('ranges'), ["'Budget'!C3:D6"]);
+        return json(cells);
+      }
+      const columns = googleUrl.searchParams.get('majorDimension') === 'COLUMNS';
+      const valueRange = {
+        range,
+        majorDimension: columns ? 'COLUMNS' : 'ROWS',
+        values: columns
+          ? [
+              ['Item', 'A', 'B'],
+              ['Amount', '1.234,56 €', '2.000,00 €', '3.234,56 €'],
+            ]
+          : [
+              ['Item', 'Amount'],
+              ['A', '1.234,56 €'],
+              ['B', '2.000,00 €'],
+              ['', '3.234,56 €'],
+            ],
+      };
+      return json(googleUrl.pathname.endsWith('values:batchGet') ? { spreadsheetId: 'sp1', valueRanges: [valueRange] } : valueRange);
+    });
+    approvals.length = 0;
+    for (const majorDimension of ['ROWS', 'COLUMNS']) {
+      for (const batch of [false, true]) {
+        const result = await f.google.execute(
+          id,
+          {
+            operation: batch ? 'sheets.values.batchGet' : 'sheets.values.get',
+            params: { spreadsheetId: 'sp1', ...(batch ? { ranges: [range] } : { range }), majorDimension },
+          },
+          context,
+        );
+        const analysis = Array.isArray(result.sheetAnalysis) ? result.sheetAnalysis[0] : result.sheetAnalysis!;
+        assert.equal(analysis.numericStats[0].sum, 3234.56);
+        assert.equal(analysis.numericStats[0].count, 2);
+        assert.equal(analysis.numericStats[0].col, 'D');
+        assert.equal(analysis.nextEmptyRow, 7);
+        assert.equal(analysis.skippedSummaryRows, 1);
+        assert.equal(analysis.formulaCount, 1);
+        assert.equal(result.readCoverage?.complete, true);
+      }
+    }
+    assert.equal(approvals.length, 4, 'same-range metadata shares the explicit scoped read confirmation');
+    assert.match(approvals[0], /สูตร/);
+    f.respond(async url =>
+      new URL(url).searchParams.has('fields')
+        ? json(gridFixture('Budget', [[10], [20], [30]], 1, 1))
+        : json({ range: 'Budget!B2:B4', values: [[10], [20], [30]] }),
+    );
+    const chunk = await f.google.execute(
+      id,
+      {
+        operation: 'sheets.values.get',
+        params: { spreadsheetId: 'sp1', range: 'Budget!B2:B4' },
+      },
+      context,
+    );
+    const analysis = chunk.sheetAnalysis as SheetRangeAnalysis;
+    assert.equal(analysis.headerRow, undefined);
+    assert.equal(analysis.numericStats[0].sum, 60);
+    assert.equal(analysis.numericStats[0].count, 3);
+
+    f.respond(async url =>
+      new URL(url).searchParams.has('fields')
+        ? new Response('{}', { status: 429 })
+        : json({ range: 'Budget!B2:B4', values: [[10], [20], [30]] }),
+    );
+    const partial = await f.google.execute(
+      id,
+      {
+        operation: 'sheets.values.get',
+        params: { spreadsheetId: 'sp1', range: 'Budget!B2:B4' },
+      },
+      context,
+    );
+    assert.deepEqual((partial.sheetAnalysis as SheetRangeAnalysis).numericStats, []);
+    assert.deepEqual(partial.readCoverage?.reasons, ['SHEET_CELL_ANALYSIS_UNAVAILABLE']);
+    assert.deepEqual(partial.data.values, [[10], [20], [30]]);
+  } finally {
+    f.clean();
+  }
+});
+
+test('Sheets totals include all 6,000 returned rows and wide values/grid survive the real tool-loop cap', async () => {
+  const f = makeFixture();
+  const signal = new AbortController().signal;
+  const context = { signal, check: async () => {}, approve: async () => true };
+  try {
+    await f.google.connect(['sheets'], context);
+    const id = f.google.state().accounts[0].id;
+    const range = 'Budget!A:C';
+    const rows = [['Item', 'Amount', 'Notes'], ...Array.from({ length: 6000 }, (_, i) => ['row ' + i, i < 5000 ? 1 : 10, 'x'.repeat(110)])];
+    const grid = gridFixture('Budget', rows);
+    f.respond(async url => (new URL(url).searchParams.has('fields') ? json(grid) : json({ range: 'Budget!A1:C6001', values: rows })));
+    const result = await f.google.execute(id, { operation: 'sheets.values.get', params: { spreadsheetId: 'sp1', range } }, context);
+    const analysis = result.sheetAnalysis as SheetRangeAnalysis;
+    assert.equal(analysis.numericStats[0].sum, 15000);
+    assert.equal(analysis.numericStats[0].count, 6000);
+    assert.ok(result.readCoverage?.reasons.includes('VALUES_COMPACTED'));
+    assert.equal(result.data.valuesSample.head + result.data.valuesSample.tail + result.data.valuesSample.omitted, 6001);
+    assert.ok(result.data.valuesSample.omitted > 0);
+
+    const wide = Array.from({ length: 200 }, () => Array(10).fill('x'.repeat(700)));
+    const largeGrid = gridFixture('Budget', wide);
+    f.respond(async url => {
+      const query = new URL(url).searchParams;
+      if (query.has('includeGridData')) return json({ spreadsheetId: 'sp1', ...largeGrid });
+      if (query.has('fields')) return json(largeGrid);
+      return json({ range: 'Budget!A1:J200', values: wide });
+    });
+    for (const gridData of [false, true]) {
+      const request: GoogleRequest = gridData
+        ? { operation: 'sheets.get', params: { spreadsheetId: 'sp1', ranges: ['Budget!A1:J200'], includeGridData: true } }
+        : { operation: 'sheets.values.get', params: { spreadsheetId: 'sp1', range: 'Budget!A1:J200' } };
+      let received: Awaited<ReturnType<GoogleWorkspace['execute']>> | undefined;
+      const loop = new ToolLoop({
+        enabled: () => true,
+        check: context.check,
+        readOnly: () => true,
+        execute: () => f.google.execute(id, request, context),
+        outgoing: async text => {
+          received = JSON.parse(text);
+          return text;
+        },
+      });
+      let bridged: Awaited<ReturnType<ToolLoop['bridge']>> | undefined;
+      await loop.run(
+        '',
+        async () => {
+          bridged = await loop.bridge({ tool: 'google_workspace', input: request.operation }, signal);
+          return 'done';
+        },
+        signal,
+      );
+      assert.equal(bridged?.ok, true);
+      assert.ok(received?.readCoverage?.reasons.includes(gridData ? 'SHEET_DATA_COMPACTED' : 'VALUES_COMPACTED'));
+      assert.ok(JSON.stringify(received).length < 900_000);
+    }
+  } finally {
+    f.clean();
+  }
+});
+
+test('5000 five-digit cells pass the chat parser and all seven batch destinations and values are available to approve', () => {
+  const request = (input: string, params: object, body: object) => ({
+    tool: 'google_workspace',
+    input,
+    args: { action: 'execute', account: 'demo', params, body },
+  });
+  const block = (r: object) => '\x60\x60\x60step-tool\n' + JSON.stringify(r) + '\n\x60\x60\x60';
+  const payload = { values: Array.from({ length: 500 }, () => Array(10).fill(10000)) };
+  const params = { spreadsheetId: 'sp1', range: 'Budget!A1:J500' };
+  const parsed = loopRequests(block(request('sheets.values.update', params, payload)));
+  assert.equal(parsed.length, 1);
+  assert.equal(loopRequests(block(request('docs.batchUpdate', params, payload))).length, 0);
+  assert.equal(googleInvocation({ operation: 'sheets.values.update', params, body: payload }).method, 'PUT');
+
+  const data = Array.from({ length: 7 }, (_, i) => ({
+    range: 'Target' + (i + 1) + '!A1:J1',
+    values: [Array(10).fill('x'.repeat(300))],
+  }));
+  const body = { valueInputOption: 'RAW', data };
+  const operation = 'sheets.values.batchUpdate';
+  const invocation = googleInvocation({ operation, params: { spreadsheetId: 'sp1' }, body });
+  const detail = buildSheetsWriteApproval(operation, { spreadsheetId: 'sp1' }, body, 'demo', invocation.preview, invocation.digest)!;
+  assert.ok(detail.technical.includes(invocation.preview));
+  assert.ok(detail.technical.endsWith(invocation.digest));
+  assert.ok(data.every(({ range }) => detail.facts.some(fact => fact.value.includes(range))));
 });

@@ -708,10 +708,12 @@ export type RunEvent = {
     | 'trace'
     | 'browser'
     | 'update'
+    | 'chat-audio-file'
     | 'local-whisper'
     | 'vault-open'
     | 'vault-prompt'
     | 'vault-prompt-close';
+  audioFile?: { request: string; index: number; name: string };
   whisperProgress?: LocalWhisperProgress;
   vaultPrompt?: import('./vault-prompt').VaultPrompt;
   browser?: BrowserDockState;

@@ -194,13 +194,21 @@ test('[OFFICE-P1] Excel (.xlsx) hardening: no 13-digit ID leak, no merged/SUM do
 test('project totals stay in Excel statistics and large currency amounts stay distinct from identifiers', async () => {
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('budget');
+  const ws = wb.addWorksheet("Team's budget, 2026");
   ws.addRow(['โครงการ', 'งบประมาณ', 'ค่าใช้จ่าย', 'Amount', 'Other', 'Budget ID', 'Unknown']);
   ws.addRow(['A', 1_100_000_000, 50, { formula: 'SUM($B2:C2)', result: 1_100_000_050 }, 1_100_000_000, 1100501234567, 1100501234567]);
   ws.addRow(['B', 2_200_000_000, 70, { formula: 'SUM(B3:C3)', result: 2_200_000_070 }, 2_200_000_000, 3509900123456, 3509900123456]);
   ws.getColumn('E').numFmt = '฿#,##0';
   ws.getColumn('F').numFmt = '฿#,##0';
-  ws.addRow([null, null, null, { formula: 'SUM($D$2:$D$3)', result: 3_300_000_120 }]);
+  ws.addRow([null, null, null, { formula: "SUM('Team''s budget, 2026'!$D$2:$D$3)", result: 3_300_000_120 }]);
+  const running = wb.addWorksheet('Running totals');
+  running.addRows([
+    ['Item', 'Amount', 'Running total'],
+    ['A', 10, 10],
+    ['B', 20, 30],
+    ['C', 30, { formula: 'SUM(C3,B4)', result: 60 }],
+    ['D', 40, { formula: 'SUM(C4,B5)', result: 100 }],
+  ]);
 
   const extracted = await sheetWorker(
     Buffer.from(await wb.xlsx.writeBuffer()),
@@ -218,6 +226,8 @@ test('project totals stay in Excel statistics and large currency amounts stay di
       ['Other', 2, 3_300_000_000],
     ],
   );
+  assert.equal(extracted.sheets[1].skippedSummaryRows, 0);
+  assert.equal(extracted.sheets[1].numericStats.find((s: any) => s.column === 'Amount')?.sum, 100);
   assert.match(formatWorkbookForAttachment(extracted.sheets).text, /3,300,000,120/);
   const csvStats = computeColumnStats([
     ['Budget', 'Budget ID'],

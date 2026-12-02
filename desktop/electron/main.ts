@@ -3938,21 +3938,32 @@ async function main() {
         });
         if (picked.canceled || !picked.filePaths.length) return null;
         const filePath = picked.filePaths[0];
-        const ext = extname(filePath).slice(1).toLowerCase();
-        if (!isAudioExtension(ext)) throw new Error('AUDIO_FORMAT_INVALID');
-        const info = await stat(filePath);
-        if (info.size < 12) throw new Error('AUDIO_FORMAT_INVALID');
-        if (info.size > MAX_AUDIO_FILE_BYTES) throw new Error('AUDIO_TOO_LARGE');
-        const bytes = await readFile(filePath);
-        const validated = validateAudioBuffer(ext, bytes);
-        meetingLocalFileTicketUntil = Date.now() + 10 * 60_000;
-        meetingLocalFileSessionId = sessionId;
-        return {
-          fileName: basename(filePath),
-          ext: validated.ext,
-          mime: validated.mime,
-          bytes: new Uint8Array(bytes),
-        };
+        if (input.chatRequest)
+          emit({
+            sessionId,
+            type: 'chat-audio-file',
+            audioFile: { request: inputText(input.chatRequest, 60), index: 0, name: basename(filePath) },
+          });
+        try {
+          const ext = extname(filePath).slice(1).toLowerCase();
+          if (!isAudioExtension(ext)) throw new Error('AUDIO_FORMAT_INVALID');
+          const info = await stat(filePath);
+          if (info.size < 12) throw new Error('AUDIO_FORMAT_INVALID');
+          if (info.size > MAX_AUDIO_FILE_BYTES) throw new Error('AUDIO_TOO_LARGE');
+          const bytes = await readFile(filePath);
+          const validated = validateAudioBuffer(ext, bytes);
+          meetingLocalFileTicketUntil = Date.now() + 10 * 60_000;
+          meetingLocalFileSessionId = sessionId;
+          return {
+            fileName: basename(filePath),
+            ext: validated.ext,
+            mime: validated.mime,
+            bytes: new Uint8Array(bytes),
+          };
+        } catch (error) {
+          if (input.chatRequest) return { fileName: basename(filePath), error: errorCode(error) };
+          throw error;
+        }
       }
       case 'meetingAudioLocalStart': {
         if (meetingTranscribeController || meetingLocalJob) throw new Error('COMPONENT_BUSY');
@@ -5736,6 +5747,11 @@ async function main() {
         if (!version) throw new Error('VERSION_NOT_FOUND');
         return store.restore(s.id, version.revision);
       }
+      case 'pendingAudioAttachments': {
+        const sessionId = inputText(input.id, 60);
+        store.session(sessionId);
+        return [...attachments.values()].filter(item => item.sessionId === sessionId && item.view.audio).map(item => item.view);
+      }
       case 'detach': {
         const sessionId = inputText(input.id, 60),
           attachmentId = inputText(input.attachmentId, 60),
@@ -6084,11 +6100,26 @@ async function main() {
             filePaths = result.filePaths.slice(0, MAX_ATTACHMENTS_PER_SEND);
           }
           const prepared: Awaited<ReturnType<typeof prepareAttachment>>[] = [];
-          for (const filePath of filePaths) prepared.push(await prepareAttachment(filePath));
+          const audioFailures: { index: number; name: string; error: string }[] = [];
+          for (const [index, filePath] of filePaths.entries()) {
+            if (!allowMultiple || !input.chatRequest || !isAudioExtension(extname(filePath).slice(1).toLowerCase())) {
+              prepared.push(await prepareAttachment(filePath));
+              continue;
+            }
+            const audioFile = { request: inputText(input.chatRequest, 60), index, name: basename(filePath) };
+            emit({ sessionId, type: 'chat-audio-file', audioFile });
+            try {
+              prepared.push(await prepareAttachment(filePath));
+            } catch (error) {
+              // Keep the failed file out of the sendable attachments; other selections can still succeed.
+              audioFailures.push({ index, name: audioFile.name, error: errorCode(error) });
+            }
+          }
           // The task can be deleted while the picker or a file inspection is still in progress.
           store.session(sessionId);
           if (attachingSession.claimPacketId) receiptPackets.get(attachingSession.claimPacketId);
           for (const item of prepared) attachments.set(item.view.id, item);
+          if (audioFailures.length) return { files: prepared.map(item => item.view), audioFailures };
           return allowMultiple ? prepared.map(item => item.view) : prepared[0].view;
         } finally {
           if (temporaryPath) await rm(temporaryPath, { force: true }).catch(() => diagnose('clipboard-cleanup-failed'));
