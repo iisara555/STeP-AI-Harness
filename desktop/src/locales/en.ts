@@ -3773,6 +3773,17 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'แชตแสดงสถานะถอดเสียง เก็บบทถอดเสียงกับงานเดิม และให้เลือกไฟล์เพื่อลองใหม่เมื่อเกิดข้อผิดพลาด':
+    'Chat shows transcription progress, keeps transcripts with their original task and lets you retry failed audio files.',
+  'ถอดเสียงไทยในเครื่องด้วย Typhoon ASR และเปิดตรวจผังงาน Mermaid ที่มีวงเล็บในชื่อกล่องได้':
+    'Transcribe Thai audio locally with Typhoon ASR and view Mermaid flowcharts with parentheses in node labels.',
+  'ตรวจยอดรวม Excel และ Google Sheets และทบทวนช่วงเซลล์ที่จะเขียนก่อนอนุมัติได้':
+    'Review Excel and Google Sheets totals and check the affected cell ranges before approving a write.',
+  'คำถามวันลาทั่วไปค้นได้หลายประเภท และแอปนำดัชนีของเอกสารที่ยังไม่เปลี่ยนกลับมาใช้':
+    'General leave questions retrieve multiple categories, and unchanged knowledge documents reuse their index.',
+  ถอดเสียงไม่สำเร็จ: 'Transcription failed',
+  เลือกไฟล์เพื่อลองอีกครั้ง: 'Choose a file to retry',
+  พร้อมตรวจบทถอดเสียง: 'Transcript ready for review',
   แนบไฟล์เสียงประชุม: 'Attach meeting audio',
   'แนบไฟล์เสียงประชุมเพื่อถอดเทปและสรุปมติ (MP3, M4A, WAV)': 'Attach meeting audio to transcribe and summarise decisions (MP3, M4A, WAV)',
   คำสั่งด่วนสำหรับไฟล์เสียงประชุม: 'Quick actions for meeting audio',

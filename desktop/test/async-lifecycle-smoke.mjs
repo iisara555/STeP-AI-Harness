@@ -95,6 +95,11 @@ try {
           const result = await original(event, method, input);
           const attachment = Array.isArray(result) ? result[0] : result;
           if (state.useAudioAttachment) {
+            event.sender.send('step:event', {
+              sessionId: input.id,
+              type: 'chat-audio-file',
+              audioFile: { request: input.chatRequest, index: 0, name: 'synthetic-meeting.wav' },
+            });
             Object.assign(attachment, {
               audio: true,
               name: 'synthetic-meeting.wav',
@@ -212,6 +217,7 @@ try {
   await task('A').click();
   await attach.click();
   await pending('attachment-reply');
+  await expect(page.getByRole('status').filter({ hasText: 'synthetic-meeting.wav' })).toContainText('กำลังถอดข้อความจากไฟล์เสียง');
   await task('B').click();
   await expect(page.locator('.session.selected')).toContainText('Synthetic task B');
   await release('attachment-reply');
@@ -237,6 +243,26 @@ try {
   await task('B').click();
   await task('A').click();
   await expect(audioChip).toHaveCount(0);
+  const invalidAudio = join(home, 'broken-meeting.wav');
+  await writeFile(invalidAudio, 'bad');
+  await configure({ useAudioAttachment: false, attachmentFile: invalidAudio });
+  await attach.click();
+  const failedAudio = page.getByRole('alert').filter({ hasText: 'broken-meeting.wav' });
+  await expect(failedAudio).toContainText('ถอดเสียงไม่สำเร็จ');
+  await expect(failedAudio).toContainText('ไฟล์เสียงไม่ถูกต้อง');
+  await task('B').click();
+  await expect(failedAudio).toHaveCount(0);
+  await task('A').click();
+  await expect(failedAudio).toBeVisible();
+  await configure({ attachmentFile: source, useAudioAttachment: true, holdAttachmentReply: true });
+  await failedAudio.getByRole('button', { name: 'เลือกไฟล์เพื่อลองอีกครั้ง' }).click();
+  await pending('attachment-reply');
+  await expect(failedAudio).toHaveCount(0);
+  await release('attachment-reply');
+  await expect(audioPreview).toBeVisible();
+  await audioPreview.getByRole('button', { name: 'กลับไปที่งาน', exact: true }).click();
+  await expect(audioChip).toBeVisible();
+  await page.locator('.attachments').getByRole('button', { name: 'นำไฟล์ออก', exact: true }).click();
   await configure({ useAudioAttachment: false });
 
   await page.locator('[data-tour=new-work]').click();

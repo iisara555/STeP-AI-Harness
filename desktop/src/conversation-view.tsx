@@ -69,6 +69,8 @@ export function ConversationView({ v }: { v: AppView }) {
     activityAt,
     attachFiles,
     attachingFiles,
+    audioNotices,
+    dismissAudioNotice,
     attachExternalFile,
     cleanupEmptySession,
     ensureSessionForAudio,
@@ -957,6 +959,29 @@ export function ConversationView({ v }: { v: AppView }) {
                   )}
                 </div>
               )}
+              {audioNotices.map(item => (
+                <div key={item.id} className="composer-audio-notice" role={item.error ? 'alert' : 'status'}>
+                  {item.error ? <FileAudio size={16} /> : <LoaderCircle size={16} className="spin" />}
+                  <span>
+                    {item.name} · {item.error ? t('ถอดเสียงไม่สำเร็จ') + ' · ' + item.error : t('กำลังถอดข้อความจากไฟล์เสียง…')}
+                  </span>
+                  {item.error && (
+                    <>
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={running || attachingFiles}
+                        onClick={() => void action(() => attachFiles(false, true, item.id))}
+                      >
+                        {t('เลือกไฟล์เพื่อลองอีกครั้ง')}
+                      </button>
+                      <button type="button" className="icon" aria-label={t('ปิดข้อความ')} onClick={() => dismissAudioNotice(item.id)}>
+                        <X size={13} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              ))}
               {files.length > 0 && (
                 <div className="attachments">
                   {files.map(f => (
@@ -974,7 +999,8 @@ export function ConversationView({ v }: { v: AppView }) {
                           <Paperclip size={13} />
                         )}
                         <span className="attachment-label">
-                          {f.name}
+                          <span>{f.name}</span>
+                          {f.audio && f.usable && <small>{t('พร้อมตรวจบทถอดเสียง')}</small>}
                           {f.imagePreview && f.usable && <small>{t(f.vision ? 'ส่งภาพให้ AI' : 'ส่งเฉพาะข้อความ OCR')}</small>}
                           {!f.usable && <small>{t('· ส่งไม่ได้')}</small>}
                         </span>

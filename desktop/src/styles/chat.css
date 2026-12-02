@@ -278,6 +278,14 @@
   overflow-wrap: anywhere;
   font-size: var(--text-xs);
 }
+.composer-audio-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
 .attachments {
   display: flex;
   gap: var(--space-1-5);
