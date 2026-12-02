@@ -13,6 +13,19 @@ function sanitizeSvg(svg: string) {
     .replace(/javascript\s*:/gi, '');
 }
 
+function quoteFlowchartLabels(source: string) {
+  const start = source.search(/^[ \t]*(?:flowchart|graph)\b/m);
+  if (start < 0) return source;
+  const body = source
+    .slice(start)
+    .replace(/^[ \t]*%%[^\r\n]*|"(?:\\.|[^"\\\r\n])*"|\b([A-Za-z_][\w-]*)\[([^\[\]"\r\n]+)\]/gm, (match, id, label) => {
+      // These delimiters mark cylinders and slanted nodes rather than literal label characters.
+      if (!label || !/[()]/.test(label) || /^(?:\(.*\)|[\\/].*[\\/])$/.test(label.trim())) return match;
+      return `${id}["${label}"]`;
+    });
+  return source.slice(0, start) + body;
+}
+
 /** Renders a Mermaid diagram to a clean SVG string, or returns null when the diagram is incomplete or invalid. */
 export function renderMermaidSvg(source: string, dark: boolean): Promise<string | null> {
   const trimmed = source.trim();
@@ -33,10 +46,14 @@ export function renderMermaidSvg(source: string, dark: boolean): Promise<string 
     }
     let id = '';
     try {
-      const valid = await mermaid.parse(trimmed, { suppressErrors: true });
-      if (!valid) return null;
+      let diagram = trimmed;
+      if (!(await mermaid.parse(diagram, { suppressErrors: true }))) {
+        if (!mermaid.detectType(diagram).startsWith('flowchart')) return null;
+        diagram = quoteFlowchartLabels(diagram);
+        if (diagram === trimmed || !(await mermaid.parse(diagram, { suppressErrors: true }))) return null;
+      }
       id = `step-mmd-${++counter}`;
-      const rendered = await mermaid.render(id, trimmed);
+      const rendered = await mermaid.render(id, diagram);
       return rendered?.svg ? sanitizeSvg(rendered.svg) : null;
     } catch {
       return null;

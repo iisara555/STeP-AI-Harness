@@ -16,6 +16,10 @@ const app = await electron.launch({ args: ['.'], env, timeout: 45000 });
 const pageErrors = [];
 const cspErrors = [];
 
+const FLOWCHART_WITH_UNQUOTED_LABELS = ['graph TD', '  A[รับเรื่อง (ฉบับร่าง)] --> B[จัดเก็บ (ตรวจแล้ว)]', '  B --> C[(ทะเบียน)]'].join(
+  '\n',
+);
+
 const SAMPLE_REPLY = [
   '# ตัวอย่างการแสดงผลมาตรฐานใหม่',
   '',
@@ -36,6 +40,10 @@ const SAMPLE_REPLY = [
   'flowchart LR',
   '  A[ยื่นคำขอ] --> B[ตรวจเอกสาร]',
   '  B --> C[อนุมัติ]',
+  '```',
+  '',
+  '```mermaid',
+  FLOWCHART_WITH_UNQUOTED_LABELS,
   '```',
   '',
   '```svg',
@@ -170,9 +178,9 @@ try {
   await expect(pricePara.locator('.katex')).toHaveCount(0);
 
   // 3. Offline Mermaid SVG Diagram + Zoom + Fullscreen Lightbox + PNG export + View Code toggle
-  const diagramSvg = page.locator('.chat-diagram-canvas svg');
+  const diagramSvg = page.locator('.chat-diagram-canvas svg').first();
   await expect(diagramSvg).toBeVisible({ timeout: 15000 });
-  const diagramFigure = page.locator('figure.chat-diagram');
+  const diagramFigure = page.locator('figure.chat-diagram').first();
   await expect(diagramFigure).toHaveAttribute('data-zoom', '100%');
   await diagramFigure.getByRole('button', { name: 'ซูมเข้า' }).click();
   await expect(diagramFigure).toHaveAttribute('data-zoom', '125%');
@@ -191,6 +199,15 @@ try {
   await expect(diagramFigure.locator('pre code')).toContainText('flowchart LR');
   await diagramFigure.getByRole('button', { name: 'ดูแผนภาพ' }).click();
   await expect(diagramSvg).toBeVisible();
+
+  const recovered = page.locator('figure.chat-diagram').nth(1);
+  const recoveredSvg = recovered.locator('.chat-diagram-canvas svg');
+  await expect(recoveredSvg).toBeVisible({ timeout: 5000 });
+  await expect(recoveredSvg).toContainText(/รับเรื่อง\s*\(ฉบับร่าง\)/);
+  await expect(recoveredSvg).toContainText(/จัดเก็บ\s*\(ตรวจแล้ว\)/);
+  await expect(recoveredSvg).toContainText('ทะเบียน');
+  await recovered.getByRole('button', { name: 'ดูโค้ด' }).click();
+  await expect(recovered.locator('pre code')).toHaveText(FLOWCHART_WITH_UNQUOTED_LABELS);
 
   // 4. Inline SVG preview (script-free sandbox="", actually renders non-zero SVG dimensions)
   const svgFrame = page.locator('iframe.chat-svg-frame');
