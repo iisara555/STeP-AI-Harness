@@ -486,3 +486,30 @@ test('a native workflow the employee picked joins the system prompt for that run
   assert.doesNotMatch(captured.system, /Native workflow/);
   store.close();
 });
+
+test('a refreshed index updates changed text and metadata and drops withdrawn documents', async () => {
+  const { mkdtemp, rm, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp(resolve(tmpdir(), 'step-knowledge-refresh-'));
+  let entries = ['one', 'two'].map(id => ({ id, path: id + '.md', title: id, status: 'published' }));
+  const index = new OrganizationKnowledge(dir, async () => entries);
+  try {
+    await writeFile(resolve(dir, 'one.md'), '# Handbook\n\nOriginal rules.');
+    await writeFile(resolve(dir, 'two.md'), '# Appendix\n\nOld appendix.');
+    await index.registry();
+    await writeFile(resolve(dir, 'one.md'), '# Handbook\n\nUpdated rules.');
+    entries = [
+      { ...entries[0], title: 'Current guide' },
+      { ...entries[1], status: 'withdrawn' },
+    ];
+    const [registry, results] = await Promise.all([index.registry(), index.search('Updated rules')]);
+    assert.deepEqual(
+      registry.map(entry => [entry.title, entry.summary]),
+      [['Current guide', 'Updated rules.']],
+    );
+    assert.equal(results[0]?.title, 'Current guide');
+    assert.match((await index.whole(results, 5000))[0].text, /Updated rules/);
+    assert.deepEqual(await index.search('Old appendix'), []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
