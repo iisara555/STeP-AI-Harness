@@ -54,6 +54,31 @@ export function expenseDescriptionFromText(text: string) {
 // Names from the AFP circular table (docs/knowledge/afp-operational-circulars.md §3), so a person who does not know the codes
 // can read the suggestion.
 const EXPENSE_CODE_NAMES: Record<string, string> = {
+  A1: 'ค่าอาหารและเครื่องดื่มจัดประชุม/อบรม/กิจกรรม',
+  A2: 'ค่าอาหารและเครื่องดื่มเลี้ยงรับรอง',
+  A3: 'ค่าอาหารและเครื่องดื่มประชุมทีม/ฝ่าย',
+  A4: 'ค่าอาหารและเครื่องดื่ม inhouse training',
+  A5: 'ค่าลงทะเบียน',
+  A6: 'ค่าเงินรางวัล / Voucher',
+  A7: 'ค่าตอบแทนวิทยากร',
+  A8: 'ค่าตอบแทนกรรมการและนักศึกษา',
+  A9: 'ค่าใช้จ่ายเดินทางไปราชการ',
+  'A9.1': 'ค่าที่พักและภาษีที่พัก',
+  'A9.2': 'ค่าพาหนะเดินทางไปราชการ',
+  'A9.3': 'ค่าธรรมเนียมจอดรถ',
+  'A9.4': 'ค่าเบี้ยเลี้ยง',
+  'A9.5': 'ค่าธรรมเนียมคืน/เปลี่ยนบัตรโดยสาร',
+  'A9.6': 'ค่าทางด่วน',
+  'A9.7': 'ค่าเบี้ยประกันเดินทาง',
+  A11: 'ค่าไปรษณีย์',
+  A12: 'ค่าตรวจสอบรับรองระบบ ISO',
+  A13: 'ค่าสมาชิก/ค่าบำรุงประจำปี',
+  A14: 'ค่าสวัสดิการพนักงาน (เฉพาะทีม HD)',
+  A15: 'ค่าสนับสนุนผู้ประกอบการ/ผู้เข้าร่วม',
+  A16: 'ค่าบริการอื่น ๆ / ค่าธรรมเนียมธนาคาร',
+  A17: 'สินค้า INNO STORE / NSP Food Hall / ของที่ระลึก STeP',
+  A18: 'ค่าสาธารณูปโภค (เฉพาะทีม GA)',
+  A19: 'ขอใช้บริการหน่วยงานภายใน มช. (ไม่เกิน 50,000 บาท)',
   B1: 'จัดประชุม อบรม สัมมนา หรือจัดงาน',
   B3: 'ค่าโล่ ใบประกาศนียบัตร กรอบใบประกาศ',
   B6: 'ค่ากำจัดสัตว์พาหะ เชื้อโรค เชื้อรา',
@@ -91,8 +116,35 @@ export function expenseCategorySuggestion(description: string, purpose = '', dat
     if (issued && issued >= new Date(Date.UTC(2026, 8, 1)))
       candidates.push(/ไม่รวม(?:น้ำมัน|เชื้อเพลิง)/.test(description) ? 'BV2' : /รวมน้ำมัน|รวมเชื้อเพลิง/.test(description) ? 'BV1' : 'BV');
   }
+  const hasMealWord = /อาหารว่าง|ข้าวกล่อง|อาหารกลางวัน|อาหารเย็น|ค่าอาหาร|coffee\s*break|อาหารและเครื่องดื่ม/i.test(description);
+  if (/อาหาร|เครื่องดื่ม/.test(description) && /เลี้ยงรับรอง|ดูงาน|เยี่ยมชม/.test(evidence)) candidates.push('A2');
+  else if (/อาหาร|เครื่องดื่ม/.test(description) && /ประชุมทีม|ประชุมฝ่าย/.test(evidence)) candidates.push('A3');
+  else if (/อาหาร|เครื่องดื่ม/.test(description) && /inhouse|in-house/i.test(evidence)) candidates.push('A4');
+  else if (hasMealWord && /ประชุม|อบรม|สัมมนา|จัดงาน|กิจกรรม/i.test(evidence)) candidates.push('A1');
+  if (/ค่าลงทะเบียน|ลงทะเบียน(?:อบรม|เข้าร่วม|เยี่ยมชม)/.test(description)) candidates.push('A5');
+  if (/ค่าเงินรางวัล|เงินรางวัล|บัตรกำนัล|\bvoucher\b/i.test(description)) candidates.push('A6');
+  if (/ค่าตอบแทนวิทยากร|ค่าวิทยากร/.test(description)) candidates.push('A7');
+  if (/ค่าตอบแทน(?:กรรมการ|นักศึกษา)/.test(description)) candidates.push('A8');
+  if (/ค่าที่พัก|ค่าห้องพัก|ภาษีที่พัก|โรงแรม|\bhotel\b/i.test(description)) candidates.push('A9.1');
+  if (/บัตรโดยสารเครื่องบิน|ตั๋วเครื่องบิน|ค่าแท็กซี่|ค่ารถไฟฟ้า|\bbts\b|\bmrt\b|airport\s*link/i.test(description))
+    candidates.push('A9.2');
+  if (/ค่าจอดรถ|ค่าธรรมเนียมจอดรถ/.test(description)) candidates.push('A9.3');
+  if (/ค่าเบี้ยเลี้ยง/.test(description)) candidates.push('A9.4');
+  if (/คืนบัตรโดยสาร|เปลี่ยนบัตรโดยสาร|ค่าธรรมเนียม.*บัตรโดยสาร/.test(description)) candidates.push('A9.5');
+  if (/ค่าทางด่วน|ค่าธรรมเนียมผ่านทาง/.test(description)) candidates.push('A9.6');
+  if (/ประกันเดินทาง|ประกันการเดินทาง/.test(description)) candidates.push('A9.7');
+  if (/ค่าไปรษณีย์|ค่าบริการไปรษณีย์|เช่าตู้ไปรษณีย์/.test(description)) candidates.push('A11');
+  if (/ตรวจสอบเพื่อรับรองระบบ|รับรองระบบ.*iso/i.test(description)) candidates.push('A12');
+  if (/ค่าสมาชิกประจำปี|ค่าบำรุงประจำปี/.test(description)) candidates.push('A13');
+  if (/ตรวจสุขภาพประจำปี|ค่าใช้จ่ายสำหรับพิธีศพ/.test(description)) candidates.push('A14');
+  if (/ค่าสนับสนุน(?:ผู้ประกอบการ|ผู้เข้าร่วม|ม\.?\s*เครือข่าย)/.test(description)) candidates.push('A15');
+  if (/ค่าธรรมเนียมธนาคาร|ค่าทำบัตรพนักงาน/.test(description)) candidates.push('A16');
+  if (/inno\s*store|nsp\s*food\s*hall|สินค้าที่ระลึก\s*(?:rsp|step)/i.test(description)) candidates.push('A17');
+  if (/ค่าน้ำมันรถยานพาหนะส่วนงาน|ค่าซิมการ์ดและโรมมิ่ง|ค่าโทรศัพท์ขององค์กร|ค่าอินเทอร์เน็ตขององค์กร/.test(description))
+    candidates.push('A18');
+  if (/ขอใช้บริการหน่วยงานภายใน\s*(?:มหาวิทยาลัยเชียงใหม่|มช\.?)/.test(description)) candidates.push('A19');
   const unique = [...new Set(candidates)];
-  const parts = description.split(/\s*(?:;|และ|\n)\s*/).filter(part => part.trim());
+  const parts = description.split(/\s*(?:;|\n|(?<!อาหาร|อาหารว่าง)และ(?!(?:เครื่องดื่ม|ภาษี)))\s*/).filter(part => part.trim());
   // A recognized line must not assign the full receipt to its category when other items remain unknown.
   const partCodes: string[] = parts.length > 1 ? parts.map(part => expenseCategorySuggestion(part, purpose, date).code) : [];
   const code = unique.length === 1 && (!partCodes.length || partCodes.every(part => part === unique[0])) ? unique[0] : '';
@@ -101,12 +153,32 @@ export function expenseCategorySuggestion(description: string, purpose = '', dat
     nextSteps.push('ดำเนินการค่าพาหนะผ่านกระบวนการจัดซื้อจัดจ้าง และตรวจยอดรวมไม่เกิน 10,000 บาทต่อคนขับรถต่อกิจกรรม');
   } else if (code.startsWith('B')) {
     nextSteps.push('ตรวจผลรวมทุกรายการในหมวดเดียวกัน ไม่เกิน 10,000 บาทต่อหมวด ไม่ใช่ตรวจเฉพาะใบนี้');
+  } else if (code.startsWith('A')) {
+    nextSteps.push('หมวด A ผ่านเงินยืมได้และไม่ต้องทำรายงานขอความเห็นชอบ 3 วันทำการ แต่ต้องตรวจอัตราและเอกสารเฉพาะหมวดย่อย');
   }
   if (code === 'B9.2') nextSteps.push('ดำเนินการผ่าน 5/10000 และแนบรูปถ่ายของไหว้ที่วางหน้าศาลเรียบร้อยแล้ว');
   if (code === 'B7' && /shutterstock|line\s*oa/i.test(description))
     nextSteps.push('หากเป็นการซื้อโปรแกรมหรือสิทธิ์เว็บไซต์ ต้องได้รับอนุมัติ ICT Committee ก่อน ผ่านทีม IQI ที่ cmu.to/it-request');
+  if (code === 'A1') nextSteps.push('เทียบอัตรา (ว่าง 50 / กลางวัน 150 / เย็น 400 บาท/คน/มื้อ) และแนบรายชื่อผู้เข้าร่วมประชุม');
+  if (code === 'A2')
+    nextSteps.push('แยกใบขออนุมัติจากกิจกรรมอื่น และแนบ FM-AF-019 (รายชื่อ+รูปถ่าย) พร้อมบันทึกข้อความขออนุมัติเลี้ยงรับรอง');
+  if (code === 'A3') nextSteps.push('เทียบอัตรา 300 บาท/คน และแนบรายชื่อผู้เข้าร่วมประชุมฝ่ายพร้อมลายมือชื่อ');
+  if (code === 'A4') nextSteps.push('เทียบอัตรา (ว่าง 50 ร้านในอาคาร / กลางวัน 60 บาท/คน/มื้อ) และแนบรายชื่อผู้เข้าร่วมพร้อมลายมือชื่อ');
+  if (code === 'A7') nextSteps.push('แนบ FM-AF-014, CV, กำหนดการ, หนังสือเชิญ และหนังสือตอบรับ (บรรยาย 2,000 / ปฏิบัติการ 1,000 บาท/ชม.)');
+  if (code === 'A8')
+    nextSteps.push('แนบ FM-AF-014, สำเนาบัตรประชาชน (นศ.ปฏิบัติงาน 50 บาท/ชม. · ฝึกงาน ป.ตรี 200 / ปวส.-ปวช. 100 บาท/วัน)');
+  if (code === 'A9.1')
+    nextSteps.push('เทียบเพดานที่พัก (1 คน 2,200 / 2 คน 2,400 / 3 คน 3,000 บาท/คืน) และแนบใบเสร็จพร้อม Folio เว้นแต่ใบเสร็จระบุครบ');
+  if (code === 'A9.2') nextSteps.push('แนบ Boarding Pass / Itinerary / E-Ticket สำหรับตั๋วเครื่องบิน หรือรูปถ่ายมิเตอร์ประกอบกรณีแท็กซี่');
+  if (code === 'A9.4')
+    nextSteps.push('แนบ FM-AF-002 (ใบขอเบิก รายงานผล และหลักฐานการจ่ายเดินทาง); จ้างเหมารถตู้ตั้งแต่ 1 ก.ย. 2569 ใช้หมวด BV');
+  if (code === 'A14') nextSteps.push('หมวด A14 ใช้ได้เฉพาะทีมพัฒนาศักยภาพบุคลากร (HD) เป็นผู้ยืมเท่านั้น');
+  if (code === 'A15')
+    nextSteps.push('จ่ายเงินให้ผู้ประกอบการหรือผู้เข้าร่วมกิจกรรมโดยตรงเท่านั้น และแนบ FM-AF-014 + สำเนาบัตรประชาชนกรณีเดินทาง/ที่พัก');
+  if (code === 'A18') nextSteps.push('แท็บแนวปฏิบัติ 1 ก.ค. 69 ระบุหมวด A18 เฉพาะทีม GA เท่านั้น โปรดยืนยันกับ AFP/GA');
+  if (code === 'A19') nextSteps.push('ตรวจวงเงินขอใช้บริการหน่วยงานภายใน มช. ต้องไม่เกิน 50,000 บาท');
   return {
-    category: (code.startsWith('BV') ? 'BV' : code.startsWith('B') ? 'B' : 'unsure') as ClaimCategory,
+    category: (code.startsWith('BV') ? 'BV' : code.startsWith('B') ? 'B' : code.startsWith('A') ? 'A' : 'unsure') as ClaimCategory,
     code,
     candidates: unique,
     evidence,

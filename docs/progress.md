@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-03_
 
 ## In flight
+
+- **AFP Category A (A1–A19) in Knowledge, Claims Assistant & MCP (`feat/afp-category-a-knowledge-claims-mcp`, 2026-12-03).** Registered verified Category A (`หมวด A — ผ่านเงินยืมได้เลย`, A1–A19 except retired A10 → B9.2) from the official AFP Google Sheet (`หมวด A`, `แนวปฏิบัติ ใหม่ 1 ก.ค. 69`, `หมวด BV`) across: (1) `docs/knowledge/afp-category-a.md` + `docs/knowledge/afp-operational-circulars.md`, `afp-regulation-hierarchy.md`, `manifest/documents.yaml`, `manifest/router-index.yaml`, AFP/Claims Skills (`afp-operations-lookup`, `claims-case-expert`, `receipt-audit`) and rebuilt `plugins/step/`; (2) STeP Desktop Claims Assistant & Receipt Pre-check (`ClaimCategory` `'A'`, `parseExpenseCode` `A1–A9`/`A11–A19`, sub-category suggestions, `packetCategoryTotals` with 50,000 THB `A19` cap and no 10,000 THB cap or 3-day approval report requirement, `claim-interview` mapping food/lodging/travel/speaker to Category A, `claim-update`, cover sheet HTML, and full `en.ts`/`afp-evidence-en.ts`/`claim-interview-en.ts` translations); and (3) `gateway/mcp/tools/step-catalog.js` (`step_afp_check_category` supporting `A`, `A1–A19`, retired `A10`, `A19` limit, and Category A clearing forms without approval report).
 
 - **Desktop 0.6.50 release (2026-12-02).** Integrates #458, #459, #462, #463 and #464 with persistent chat audio feedback and general leave retrieval (#374). Store package version 1.6.50.0.
 

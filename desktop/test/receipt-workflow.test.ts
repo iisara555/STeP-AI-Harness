@@ -125,3 +125,40 @@ test('a suggested category shows its plain name beside the AFP code', () => {
     assert.notEqual(expenseCodeLabel(code), code, text);
   }
 });
+
+test('category A sub-categories A1-A19 are suggested with rates and special document notes', () => {
+  const snack = expenseCategorySuggestion('ค่าอาหารว่างและเครื่องดื่ม', 'จัดประชุมคณะทำงาน');
+  assert.equal(snack.category, 'A');
+  assert.equal(snack.code, 'A1');
+  assert.ok(snack.nextSteps.some(step => /50/.test(step)));
+
+  const hospitality = expenseCategorySuggestion('ค่าอาหารกลางวัน', 'เลี้ยงรับรองคณะดูงาน');
+  assert.equal(hospitality.code, 'A2');
+  assert.ok(hospitality.nextSteps.some(step => /FM-AF-019/.test(step)));
+
+  const speaker = expenseCategorySuggestion('ค่าตอบแทนวิทยากรบรรยาย 2 ชั่วโมง');
+  assert.equal(speaker.category, 'A');
+  assert.equal(speaker.code, 'A7');
+  assert.ok(speaker.nextSteps.some(step => /2,000/.test(step)));
+
+  const student = expenseCategorySuggestion('ค่าตอบแทนนักศึกษาปฏิบัติงาน');
+  assert.equal(student.code, 'A8');
+  assert.ok(student.nextSteps.some(step => /50/.test(step)));
+
+  const hotel = expenseCategorySuggestion('ค่าที่พักโรงแรม 2 คืน');
+  assert.equal(hotel.code, 'A9.1');
+  assert.ok(hotel.nextSteps.some(step => /Folio/.test(step)));
+
+  const flight = expenseCategorySuggestion('ค่าบัตรโดยสารเครื่องบินไปกลับกรุงเทพ');
+  assert.equal(flight.code, 'A9.2');
+  assert.ok(flight.nextSteps.some(step => /Boarding Pass/.test(step)));
+
+  const internal = expenseCategorySuggestion('ขอใช้บริการหน่วยงานภายใน มช. ทดสอบตัวอย่าง');
+  assert.equal(internal.category, 'A');
+  assert.equal(internal.code, 'A19');
+  assert.ok(internal.nextSteps.some(step => /50,000/.test(step)));
+
+  assert.equal(expenseCodeLabel('A1'), 'A1 · ค่าอาหารและเครื่องดื่มจัดประชุม/อบรม/กิจกรรม');
+  assert.equal(expenseCodeLabel('A7'), 'A7 · ค่าตอบแทนวิทยากร');
+  assert.equal(expenseCodeLabel('A19'), 'A19 · ขอใช้บริการหน่วยงานภายใน มช. (ไม่เกิน 50,000 บาท)');
+});

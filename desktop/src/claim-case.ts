@@ -185,7 +185,7 @@ export function claimUpdateRows(update: ClaimUpdate, translate: Translate = plai
 
 /** The short marks a case shows in the list: its category code (none while unsure) and how many files it holds. */
 export function caseListMarks(item: PacketListItem) {
-  const short: Record<string, string> = { B: 'B', BV: 'BV', emergency: 'ฉุกเฉิน', other: 'อื่น' };
+  const short: Record<string, string> = { A: 'A', B: 'B', BV: 'BV', emergency: 'ฉุกเฉิน', other: 'อื่น' };
   return { category: (item.category && short[item.category]) || '', files: item.documentCount };
 }
 

@@ -105,8 +105,13 @@ test('paying with own money first follows QP-AF-003 4.3 and warns before paying'
   assert.ok(after.notes.some(note => /ห้ามจ่ายก่อนได้รับอนุมัติ/.test(note.text)));
 });
 
-test('expenses without registered rules or rates send the person to AFP instead of guessing', () => {
-  for (const expense of ['food', 'speaker', 'lodging', 'travel'] as const) {
+test('category A expenses (food, speaker, lodging, travel) resolve to Category A with registered rules and no 3-day report', () => {
+  for (const [expense, code] of [
+    ['food', 'A1'],
+    ['speaker', 'A7'],
+    ['lodging', 'A9.1'],
+    ['travel', 'A9'],
+  ] as const) {
     const summary = claimSummary(
       answerAll([
         ['expense', expense],
@@ -117,15 +122,37 @@ test('expenses without registered rules or rates send the person to AFP instead 
         ['date', '20 พ.ย. 2569'],
       ]),
     )!;
-    assert.equal(summary.category, 'other', expense);
+    assert.equal(summary.category, 'A', expense);
+    assert.equal(summary.code, code, expense);
     assert.equal(summary.finance, 'unknown');
-    assert.equal(summary.deadline, null, 'no category B deadline is invented');
-    assert.ok(
-      summary.notes.some(note => /AFP/.test(note.text)),
-      expense,
-    );
-    assert.ok(!summary.notes.some(note => /\d+ บาท\/มื้อ/.test(note.text)), 'no meal rate is made up');
+    assert.equal(summary.deadline, null, 'category A does not invent a category B approval report deadline');
+    assert.ok(summary.notes.length > 0, expense);
   }
+  const food = claimSummary(
+    answerAll([
+      ['expense', 'food'],
+      ['activity', 'meeting'],
+      ['paid', 'yes'],
+      ['funding', 'advance'],
+      ['amount', '500000'],
+      ['date', '20 พ.ย. 2569'],
+    ]),
+  )!;
+  assert.ok(food.notes.some(n => /ว่าง 50/.test(n.text) && /กลางวัน 150/.test(n.text)));
+
+  const speaker = claimSummary(
+    answerAll([
+      ['expense', 'speaker'],
+      ['activity', 'training'],
+      ['paid', 'yes'],
+      ['funding', 'advance'],
+      ['amount', '2000000'],
+      ['date', '20 พ.ย. 2569'],
+    ]),
+  )!;
+  assert.ok(!speaker.notes.some(n => /เกิน 10,000/.test(n.text)), 'category A has no 10,000-baht category cap');
+  assert.ok(speaker.notes.some(n => /2,000 บาท\/ชม\./.test(n.text)));
+
   const lodging = claimSummary(
     answerAll([
       ['expense', 'lodging'],
@@ -137,6 +164,20 @@ test('expenses without registered rules or rates send the person to AFP instead 
   )!;
   assert.ok(lodging.documents.includes('เอกสารยืนยันการเข้าพัก (Folio)'));
   assert.ok(!lodging.documents.includes('ใบเซ็นชื่อเข้าร่วม FM-AF-015'));
+
+  const unknownExpense = claimSummary(
+    answerAll([
+      ['expense', 'other'],
+      ['activity', 'none'],
+      ['paid', 'yes'],
+      ['funding', 'unsure'],
+      ['amount', 'unknown'],
+      ['date', '20 พ.ย. 2569'],
+    ]),
+  )!;
+  assert.equal(unknownExpense.category, 'unsure');
+  assert.ok(unknownExpense.notes.some(n => /AFP/.test(n.text)));
+
   const repair = claimSummary(
     answerAll([
       ['expense', 'urgent_repair'],
@@ -177,7 +218,7 @@ test('applying keeps a typed title, replaces the default one and fills category,
   assert.equal(applied.mode, 'awaiting-payment');
   assert.deepEqual(
     [applied.guidance.category, applied.guidance.finance, applied.guidance.activity, applied.guidance.speaker],
-    ['other', 'b_advance', 'training', 'yes'],
+    ['A', 'b_advance', 'training', 'yes'],
   );
   packet.title = 'อบรมผู้ประกอบการ รุ่น 3';
   assert.equal(applyClaimSummary(packet, summary).title, 'อบรมผู้ประกอบการ รุ่น 3');
@@ -203,4 +244,37 @@ test('the AI handoff carries answer labels only and reads fully in English', () 
     setLanguage('th');
   }
   for (const rule of Object.values(EXPENSE_TYPES)) for (const note of rule.notes) assert.ok(note.source, note.text);
+  // Check Category A English translations leave no Thai characters.
+  const speakerSummary = claimSummary(
+    answerAll([
+      ['expense', 'speaker'],
+      ['activity', 'training'],
+      ['paid', 'no'],
+      ['funding', 'advance'],
+      ['amount', '200000'],
+    ]),
+  )!;
+  setLanguage('en');
+  try {
+    for (const exp of ['food', 'lodging', 'travel', 'speaker'] as const) {
+      for (const note of EXPENSE_TYPES[exp].notes) {
+        assert.doesNotMatch(t(note.text), /[฀-๿]/, note.text);
+        assert.doesNotMatch(t(note.source), /[฀-๿]/, note.source);
+      }
+    }
+    const prompt = claimAiPrompt(
+      answerAll([
+        ['expense', 'speaker'],
+        ['activity', 'training'],
+        ['paid', 'no'],
+        ['funding', 'advance'],
+        ['amount', '200000'],
+      ]),
+      speakerSummary,
+      t,
+    );
+    assert.doesNotMatch(prompt, /[฀-๿]/);
+  } finally {
+    setLanguage('th');
+  }
 });

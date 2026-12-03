@@ -95,3 +95,19 @@ test('topic coverage rejects shared place names in an independent synthetic cata
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('AFP Category A questions retrieve afp-category-a without matching public Chiang Mai restaurants', async () => {
+  const knowledge = registered();
+  const overview = await knowledge.search('หมวด A มีอะไรบ้าง');
+  assert.ok(['afp-category-a', 'afp-operational-circulars'].includes(overview[0]?.id ?? ''), 'หมวด A มีอะไรบ้าง');
+  for (const [q, expectedMatch] of [
+    ['ค่าอาหารว่างจัดประชุมเบิกได้หัวละเท่าไร', /50 บาท/],
+    ['ค่าตอบแทนนักศึกษาฝึกงานได้วันละเท่าไร', /200 บาท/],
+    ['ขอใช้บริการหน่วยงานภายใน มช. เบิกได้ไม่เกินเท่าไร', /50,000 บาท/],
+  ] as const) {
+    const found = await knowledge.search(q);
+    assert.equal(found[0]?.id, 'afp-category-a', q);
+    assert.match(found[0].text, expectedMatch, q);
+  }
+  assert.deepEqual(await knowledge.search('แนะนำร้านอาหารในเชียงใหม่'), []);
+});
