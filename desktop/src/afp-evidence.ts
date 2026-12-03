@@ -126,7 +126,7 @@ type EvidenceItem = {
   id: string;
   label: string;
   reason: string;
-  source: 'qp-af-003' | 'qp-af-003-reserve' | 'afp-circular' | 'need-source';
+  source: 'qp-af-003' | 'qp-af-003-reserve' | 'afp-circular' | 'afp-circular-a' | 'need-source';
   kinds: MatchKind[];
 };
 export type EvidenceStatus = 'checked' | 'unchecked' | 'suggested' | 'missing';
@@ -177,61 +177,67 @@ export function evidenceChecklist(packet: ReceiptPacket): EvidenceResult[] {
       source: 'need-source',
       kinds: ['privacy_notice'],
     });
+  const isCatA = guidance.category === 'A';
   if (guidance.finance === 'b_advance')
     items.push(
       {
         id: 'loan',
         label: 'สัญญายืมเงิน FM-AF-001',
-        reason: 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด B',
-        source: 'afp-circular',
+        reason: isCatA ? 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด A' : 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด B',
+        source: isCatA ? 'afp-circular-a' : 'afp-circular',
         kinds: ['loan_agreement'],
       },
       {
         id: 'request',
         label: 'ใบขออนุมัติ / ขอเบิก FM-AF-002',
-        reason: 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด B',
-        source: 'afp-circular',
+        reason: isCatA ? 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด A' : 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด B',
+        source: isCatA ? 'afp-circular-a' : 'afp-circular',
         kinds: ['expense_request'],
       },
       {
         id: 'proposal',
         label: 'ข้อเสนอโครงการ FM-AF-003',
-        reason: 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด B',
-        source: 'afp-circular',
+        reason: isCatA ? 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด A' : 'แนวปฏิบัติ AFP ระบุสำหรับการยืมเงินหมวด B',
+        source: isCatA ? 'afp-circular-a' : 'afp-circular',
         kinds: ['project_proposal'],
       },
     );
-  if (guidance.finance === 'b_clearance')
+  if (guidance.finance === 'b_clearance') {
     items.push(
       {
         id: 'request',
         label: 'ใบขออนุมัติ / ขอเบิก FM-AF-002',
-        reason: 'แนวปฏิบัติ AFP ระบุสำหรับการเคลียร์เงินหมวด B',
-        source: 'afp-circular',
+        reason: isCatA ? 'แนวปฏิบัติ AFP ระบุสำหรับการเคลียร์เงินหมวด A' : 'แนวปฏิบัติ AFP ระบุสำหรับการเคลียร์เงินหมวด B',
+        source: isCatA ? 'afp-circular-a' : 'afp-circular',
         kinds: ['expense_request'],
       },
       {
         id: 'receipt',
         label: RECEIPT_EVIDENCE_LABEL,
         reason: 'ตรวจหลักฐานการรับเงินตามกรณี และเทียบต้นฉบับกับ AFP',
-        source: 'afp-circular',
+        source: isCatA ? 'afp-circular-a' : 'afp-circular',
         kinds: RECEIPT_EVIDENCE_KINDS,
       },
       {
         id: 'recipient',
         label: 'สำเนาบัตรผู้รับเงิน / ใบรับรองแทนใบเสร็จ FM-AF-035 หรือ FM-AF-036',
         reason: 'ตรวจทางเลือกและความจำเป็นตามกรณี โดยใช้ข้อมูลส่วนบุคคลเท่าที่จำเป็น',
-        source: 'afp-circular',
+        source: isCatA ? 'afp-circular-a' : 'afp-circular',
         kinds: ['id_copy', 'employee_certificate', 'executive_certificate'],
       },
-      {
+    );
+    if (!isCatA && guidance.category !== 'other')
+      items.push({
         id: 'approval',
         label: 'รายงานขอความเห็นชอบ',
-        reason: 'แนวปฏิบัติ AFP ระบุสำหรับการเคลียร์เงินหมวด B',
+        reason:
+          guidance.category === 'emergency'
+            ? 'แนวปฏิบัติ AFP หมวดฉุกเฉิน: รายงานภายใน 5 วันทำการ หลังได้รับความเห็นชอบจากหัวหน้าทีมก่อนดำเนินการ'
+            : 'แนวปฏิบัติ AFP ระบุสำหรับการเคลียร์เงินหมวด B',
         source: 'afp-circular',
         kinds: ['approval_report'],
-      },
-    );
+      });
+  }
   if (guidance.finance === 'reserve_approval')
     items.push(
       {
@@ -280,7 +286,7 @@ export function evidenceChecklist(packet: ReceiptPacket): EvidenceResult[] {
         kinds: ['id_copy', 'employee_certificate', 'executive_certificate'],
       },
     );
-  if (guidance.finance === 'reserve_claim' && guidance.category !== 'other')
+  if (guidance.finance === 'reserve_claim' && guidance.category !== 'A' && guidance.category !== 'other')
     items.push({
       id: 'approval',
       label: 'รายงานขอความเห็นชอบ',

@@ -258,7 +258,7 @@ export function receiptPacketCoverHtml(
   const guidanceHtml =
     context.activity || guidance.finance !== 'unknown' || guidance.category !== 'unsure' || guidance.extra.some(item => item.label.trim())
       ? `<h2>รายการตรวจตามบริบท</h2><p>หมวด: ${html(CLAIM_CATEGORY_LABELS[guidance.category])} · กิจกรรม: ${html(context.activity ? ACTIVITY_LABELS[context.activity] : 'ยังไม่แน่ใจ')} · กรณีการเงิน: ${html(FINANCE_LABELS[guidance.finance])}</p>
-       <ul>${checklist.map(item => `<li>${html(item.label)} — ${evidenceStatus[item.status]} (${item.source === 'need-source' ? 'ข้อเสนอ รอยืนยัน' : item.source === 'qp-af-003' ? 'QP-AF-003 ข้อ 4.2' : item.source === 'qp-af-003-reserve' ? 'QP-AF-003 ข้อ 4.3' : 'แนวปฏิบัติ AFP หมวด B'})</li>`).join('')}
+       <ul>${checklist.map(item => `<li>${html(item.label)} — ${evidenceStatus[item.status]} (${item.source === 'need-source' ? 'ข้อเสนอ รอยืนยัน' : item.source === 'qp-af-003' ? 'QP-AF-003 ข้อ 4.2' : item.source === 'qp-af-003-reserve' ? 'QP-AF-003 ข้อ 4.3' : item.source === 'afp-circular-a' ? 'แนวปฏิบัติ AFP หมวด A' : 'แนวปฏิบัติ AFP หมวด B'})</li>`).join('')}
        ${guidance.extra
          .filter(item => item.label.trim())
          .map(
@@ -273,7 +273,7 @@ export function receiptPacketCoverHtml(
     ? `<h2>ยอดรวมตามหมวดย่อย</h2><ul>${totals
         .map(
           total =>
-            `<li>${html(total.category === 'unsure' ? 'ยังไม่ระบุหมวด' : total.key === 'B?' ? 'หมวด B ยังไม่ระบุหมวดย่อย' : total.category === 'B' ? expenseCodeLabel(total.code) : CLAIM_CATEGORY_LABELS[total.category])} — ${total.receipts} ใบ ${formatSatang(total.total)} บาท${total.status === 'over' ? ' (เกินเพดาน 10,000 บาท)' : total.status === 'check' ? ' (รวมเกิน 10,000 บาท โปรดตรวจการแยก)' : total.status === 'unset' ? ' (ยังไม่ได้เทียบเพดาน)' : ''}${total.unreadable ? ` · อ่านยอดไม่ได้ ${total.unreadable} ใบ` : ''}</li>`,
+            `<li>${html(total.category === 'unsure' ? 'ยังไม่ระบุหมวด' : total.key === 'A?' ? 'หมวด A ยังไม่ระบุหมวดย่อย' : total.key === 'B?' ? 'หมวด B ยังไม่ระบุหมวดย่อย' : total.category === 'A' || total.category === 'B' ? expenseCodeLabel(total.code) : CLAIM_CATEGORY_LABELS[total.category])} — ${total.receipts} ใบ ${formatSatang(total.total)} บาท${total.status === 'over' ? ' (เกินเพดาน 10,000 บาท)' : total.status === 'over-a19' ? ' (เกินเพดานหมวด A19 50,000 บาท)' : total.status === 'category-a' ? ' (หมวด A ผ่านเงินยืมได้)' : total.status === 'check' ? ' (รวมเกิน 10,000 บาท โปรดตรวจการแยก)' : total.status === 'unset' ? ' (ยังไม่ได้เทียบเพดาน)' : ''}${total.unreadable ? ` · อ่านยอดไม่ได้ ${total.unreadable} ใบ` : ''}</li>`,
         )
         .join('')}</ul>`
     : '';

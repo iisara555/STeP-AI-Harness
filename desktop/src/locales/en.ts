@@ -3051,6 +3051,7 @@ export const en: Record<string, string> = {
   สลิปโอนเงิน: 'Transfer slip',
   ไม่แน่ใจประเภท: 'Type unclear',
   ยังไม่แน่ใจ: 'Not sure yet',
+  'หมวด A (ผ่านเงินยืมได้)': 'Category A (advance eligible)',
   'หมวด B (B1–B12)': 'Category B (B1–B12)',
   'หมวด BV ค่าพาหนะ': 'Category BV (vehicles)',
   หมวดฉุกเฉิน: 'Emergency category',
@@ -3112,6 +3113,62 @@ export const en: Record<string, string> = {
     'Clearing set: expense claim (FM-AF-002) + receipt or receipt voucher (FM-AF-014) + copy of the payee’s ID card or a receipt substitute certificate (FM-AF-035/036) + approval report',
   'ถ้าจ่ายเงินตัวเองไปก่อน (สำรองเงินจ่ายล่วงหน้า): ไม่ต้องแนบสัญญายืมเงิน (FM-AF-001) แต่แนบใบขออนุมัติสำรองจ่าย (FM-AF-002) และข้อเสนอโครงการ (FM-AF-003) ที่อนุมัติแล้วแทน ตาม QP-AF-003 ข้อ 4.3':
     'If you paid with your own money first (advance payment): no loan agreement (FM-AF-001); attach the approved advance-payment request (FM-AF-002) and project proposal (FM-AF-003) instead, per QP-AF-003 section 4.3',
+  'หมวด A ผ่านเงินยืมได้ ไม่ติดเพดาน 10,000 บาทต่อหมวด และไม่ต้องทำรายงานขอความเห็นชอบ 3 วันทำการ แต่ต้องตรวจอัตราเฉพาะรายการและข้อจำกัดทีมตามแนวปฏิบัติ AFP':
+    'Category A is advance-eligible with no 10,000-baht category cap and no 3-working-day approval report required, but check item rates and team restrictions under AFP guidance',
+  'ชุดเคลียร์เงินหมวด A: ใบขอเบิกค่าใช้จ่าย (FM-AF-002) + ใบเสร็จรับเงิน / ใบสำคัญรับเงิน (FM-AF-014) + สำเนาบัตรประชาชนผู้รับเงิน หรือใบรับรองแทนใบเสร็จ (FM-AF-035/036) + เอกสารประกอบตามหมวดย่อย':
+    'Category A clearing set: expense claim (FM-AF-002) + receipt or receipt voucher (FM-AF-014) + payee ID copy or receipt replacement certificate (FM-AF-035/036) + sub-category documents',
+  'หมวด A ผ่านเงินยืมได้และไม่ต้องทำรายงานขอความเห็นชอบ 3 วันทำการ แต่ต้องตรวจอัตราและเอกสารเฉพาะหมวดย่อย':
+    'Category A is advance-eligible and does not require a 3-working-day approval report; check the sub-category rates and supporting documents',
+  'เทียบอัตรา (ว่าง 50 / กลางวัน 150 / เย็น 400 บาท/คน/มื้อ) และแนบรายชื่อผู้เข้าร่วมประชุม':
+    'Check rates (snack 50 / lunch 150 / dinner 400 baht per person per meal) and attach the attendee list',
+  'แยกใบขออนุมัติจากกิจกรรมอื่น และแนบ FM-AF-019 (รายชื่อ+รูปถ่าย) พร้อมบันทึกข้อความขออนุมัติเลี้ยงรับรอง':
+    'File a separate approval request from other activities and attach FM-AF-019 (attendee list + photos) with a hospitality approval memo',
+  'เทียบอัตรา 300 บาท/คน และแนบรายชื่อผู้เข้าร่วมประชุมฝ่ายพร้อมลายมือชื่อ':
+    'Check the 300 baht/person rate and attach the signed team-meeting attendee list',
+  'เทียบอัตรา (ว่าง 50 ร้านในอาคาร / กลางวัน 60 บาท/คน/มื้อ) และแนบรายชื่อผู้เข้าร่วมพร้อมลายมือชื่อ':
+    'Check rates (snack 50 in-building shop / lunch 60 baht per person per meal) and attach the signed attendee list',
+  'แนบ FM-AF-014, CV, กำหนดการ, หนังสือเชิญ และหนังสือตอบรับ (บรรยาย 2,000 / ปฏิบัติการ 1,000 บาท/ชม.)':
+    'Attach FM-AF-014, CV, schedule, invitation letter and acceptance letter (lecture 2,000 / workshop 1,000 baht/hr)',
+  'แนบ FM-AF-014, สำเนาบัตรประชาชน (นศ.ปฏิบัติงาน 50 บาท/ชม. · ฝึกงาน ป.ตรี 200 / ปวส.-ปวช. 100 บาท/วัน)':
+    'Attach FM-AF-014 and ID copy (student assistant 50 baht/hr; bachelor intern 200 / vocational intern 100 baht/day)',
+  'เทียบเพดานที่พัก (1 คน 2,200 / 2 คน 2,400 / 3 คน 3,000 บาท/คืน) และแนบใบเสร็จพร้อม Folio เว้นแต่ใบเสร็จระบุครบ':
+    'Check lodging caps (1 person 2,200 / 2 people 2,400 / 3 people 3,000 baht/night) and attach the receipt with folio unless shown on receipt',
+  'แนบ Boarding Pass / Itinerary / E-Ticket สำหรับตั๋วเครื่องบิน หรือรูปถ่ายมิเตอร์ประกอบกรณีแท็กซี่':
+    'Attach Boarding Pass / Itinerary / E-Ticket for flights, or a meter photo for taxi claims',
+  'แนบ FM-AF-002 (ใบขอเบิก รายงานผล และหลักฐานการจ่ายเดินทาง); จ้างเหมารถตู้ตั้งแต่ 1 ก.ย. 2569 ใช้หมวด BV':
+    'Attach FM-AF-002 (claim, trip report and travel payment proof); van hire from 1 Sep 2026 uses category BV',
+  'หมวด A14 ใช้ได้เฉพาะทีมพัฒนาศักยภาพบุคลากร (HD) เป็นผู้ยืมเท่านั้น':
+    'Category A14 may only be advanced by the Human Development (HD) team',
+  'จ่ายเงินให้ผู้ประกอบการหรือผู้เข้าร่วมกิจกรรมโดยตรงเท่านั้น และแนบ FM-AF-014 + สำเนาบัตรประชาชนกรณีเดินทาง/ที่พัก':
+    'Pay entrepreneurs or participants directly only, and attach FM-AF-014 + ID copy for travel/lodging',
+  'แท็บแนวปฏิบัติ 1 ก.ค. 69 ระบุหมวด A18 เฉพาะทีม GA เท่านั้น โปรดยืนยันกับ AFP/GA':
+    'The 1 Jul 2026 guidance marks category A18 for the GA team only; confirm with AFP/GA',
+  'ตรวจวงเงินขอใช้บริการหน่วยงานภายใน มช. ต้องไม่เกิน 50,000 บาท':
+    'Verify the internal CMU service request limit does not exceed 50,000 baht',
+  'ค่าอาหารและเครื่องดื่มจัดประชุม/อบรม/กิจกรรม': 'Meeting, training and event meals and refreshments',
+  ค่าอาหารและเครื่องดื่มเลี้ยงรับรอง: 'Hospitality meals and refreshments',
+  'ค่าอาหารและเครื่องดื่มประชุมทีม/ฝ่าย': 'Team or division meeting meals and refreshments',
+  'ค่าอาหารและเครื่องดื่ม inhouse training': 'In-house training meals and refreshments',
+  ค่าลงทะเบียน: 'Registration fees',
+  'ค่าเงินรางวัล / Voucher': 'Prizes and vouchers',
+  ค่าตอบแทนกรรมการและนักศึกษา: 'Committee and student compensation',
+  ค่าใช้จ่ายเดินทางไปราชการ: 'Official travel expenses',
+  ค่าที่พักและภาษีที่พัก: 'Lodging and lodging tax',
+  ค่าพาหนะเดินทางไปราชการ: 'Official travel transportation',
+  ค่าธรรมเนียมจอดรถ: 'Parking fees',
+  ค่าเบี้ยเลี้ยง: 'Per diem allowances',
+  'ค่าธรรมเนียมคืน/เปลี่ยนบัตรโดยสาร': 'Ticket change or cancellation fees',
+  ค่าทางด่วน: 'Toll fees',
+  ค่าเบี้ยประกันเดินทาง: 'Travel insurance premiums',
+  ค่าไปรษณีย์: 'Postage and PO box',
+  'ค่าตรวจสอบรับรองระบบ ISO': 'ISO system audit and certification fees',
+  'ค่าสมาชิก/ค่าบำรุงประจำปี': 'Annual membership fees',
+  'ค่าสวัสดิการพนักงาน (เฉพาะทีม HD)': 'Employee welfare (HD team only)',
+  'ค่าสนับสนุนผู้ประกอบการ/ผู้เข้าร่วม': 'Entrepreneur and participant support',
+  'ค่าบริการอื่น ๆ / ค่าธรรมเนียมธนาคาร': 'Other services and bank fees',
+  'สินค้า INNO STORE / NSP Food Hall / ของที่ระลึก STeP': 'INNO STORE, NSP Food Hall and STeP souvenirs',
+  'ค่าสาธารณูปโภค (เฉพาะทีม GA)': 'Utilities and fleet fuel (GA team only)',
+  'ขอใช้บริการหน่วยงานภายใน มช. (ไม่เกิน 50,000 บาท)': 'Internal CMU services (up to 50,000 baht)',
   'กฎของหมวดนี้ยังไม่มีในระบบ ชุดเอกสารและกำหนดเวลาโปรดถาม AFP':
     'This category’s rules are not in the app yet; ask AFP for the documents and deadlines',
   'ครบแล้ว {0} ข้อ: {1}': '{0} complete: {1}',

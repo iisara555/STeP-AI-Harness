@@ -93,9 +93,9 @@ export type ReviewedReceipt = {
   code?: string;
 };
 
-/** Sub-category codes the receipt check can suggest (docs/knowledge/afp-operational-circulars.md section 3). */
+/** Sub-category codes the receipt check can suggest (docs/knowledge/afp-operational-circulars.md section 3; A10 retired -> B9.2). */
 export const parseExpenseCode = (value: unknown): string =>
-  typeof value === 'string' && /^(?:B(?:[1-9]|1[0-2])(?:\.[1-9])?|BV[12]?)$/.test(value) ? value : '';
+  typeof value === 'string' && /^(?:A(?:[1-9]|1[1-9])(?:\.[1-9])?|B(?:[1-9]|1[0-2])(?:\.[1-9])?|BV[12]?)$/.test(value) ? value : '';
 
 export const blankReceiptVoucher = (): ReceiptVoucher => ({
   date: '',
@@ -332,22 +332,24 @@ export const PAYMENT_PROOF_KINDS: readonly PacketDocumentKind[] = [
   'receipt_voucher',
 ];
 const CAP_SATANG = 1_000_000;
+const A19_CAP_SATANG = 5_000_000;
 export type CategoryTotal = {
   key: string;
-  category: Extract<ClaimCategory, 'B' | 'BV' | 'emergency' | 'unsure'>;
+  category: Extract<ClaimCategory, 'A' | 'B' | 'BV' | 'emergency' | 'unsure'>;
   code: string;
   receipts: number;
   unreadable: number;
   total: number;
   /** `unset`: receipts with no category yet, so their sum cannot be compared with a cap. */
-  status: 'within' | 'over' | 'check' | 'unset';
+  status: 'within' | 'over' | 'check' | 'unset' | 'category-a' | 'over-a19';
 };
 
 /**
  * AFP caps category B at 10,000 baht per sub-category summed over every item (circular section 3.1), BV per driver per
- * activity and the emergency category at 10,000 baht. Only receipts compared on the receipt check carry a category and
- * amount, so this sums those; a receipt without a sub-category is grouped apart and never called over the cap.
- * Receipts with no category on the receipt or the packet are still summed, so the total never disappears.
+ * activity and the emergency category at 10,000 baht, while category A goes through an advance without a 10,000-baht
+ * category cap (except item limits such as A19 <= 50,000 baht). Only receipts compared on the receipt check carry a
+ * category and amount, so this sums those; a receipt without a sub-category is grouped apart and never called over the
+ * cap. Receipts with no category on the receipt or the packet are still summed, so the total never disappears.
  */
 export function packetCategoryTotals(packet: ReceiptPacket): CategoryTotal[] {
   const packetCategory = parseClaimCategory(packet.guidance?.category);
@@ -357,11 +359,11 @@ export function packetCategoryTotals(packet: ReceiptPacket): CategoryTotal[] {
     if (!reviewed || !doc.pages.some(page => page.included && PAYMENT_PROOF_KINDS.includes(page.kind))) continue;
     const kept = parseClaimCategory(reviewed.category);
     const category = kept && kept !== 'unsure' ? kept : packetCategory || 'unsure';
-    if (category !== 'B' && category !== 'BV' && category !== 'emergency' && category !== 'unsure') continue;
+    if (category !== 'A' && category !== 'B' && category !== 'BV' && category !== 'emergency' && category !== 'unsure') continue;
     const code = parseExpenseCode(reviewed.code);
-    // B9.2 and B9.1 share the B9 cap; BV1 and BV2 are both BV.
-    const top = category === 'B' ? code.match(/^B\d+/)?.[0] || '' : '';
-    const key = category === 'B' ? top || 'B?' : category;
+    // B9.2 and B9.1 share the B9 cap; A9.x groups under A9; BV1 and BV2 are both BV.
+    const top = category === 'B' ? code.match(/^B\d+/)?.[0] || '' : category === 'A' ? code.match(/^A\d+/)?.[0] || '' : '';
+    const key = category === 'B' ? top || 'B?' : category === 'A' ? top || 'A?' : category;
     const group = groups.get(key) || { key, category, code: top, receipts: 0, unreadable: 0, total: 0, status: 'within' as const };
     const amount = moneySatang(reviewed.values.total);
     if (amount === null) group.unreadable++;
@@ -376,11 +378,15 @@ export function packetCategoryTotals(packet: ReceiptPacket): CategoryTotal[] {
       ...group,
       status: (group.category === 'unsure'
         ? 'unset'
-        : group.total > CAP_SATANG
-          ? group.key === 'B?' || group.category === 'BV'
-            ? 'check'
-            : 'over'
-          : 'within') as CategoryTotal['status'],
+        : group.category === 'A'
+          ? group.key === 'A19' && group.total > A19_CAP_SATANG
+            ? 'over-a19'
+            : 'category-a'
+          : group.total > CAP_SATANG
+            ? group.key === 'B?' || group.category === 'BV'
+              ? 'check'
+              : 'over'
+            : 'within') as CategoryTotal['status'],
     }))
     .sort((a, b) => a.key.localeCompare(b.key, 'en', { numeric: true }));
 }

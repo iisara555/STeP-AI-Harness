@@ -14,7 +14,7 @@ MCP Server กลางสำหรับเชื่อม STeP Desktop (`featu
 | ชื่อเครื่องมือ | หน้าที่ | แหล่งข้อมูล |
 | --- | --- | --- |
 | `step_mis_lookup` | ค้นหาเลขที่เอกสาร ISO (QM/QP/WI/FM/SD/Master List), REV ล่าสุด, วันที่บังคับใช้ และสถานะใช้อยู่/ยกเลิก | `docs/knowledge/mis-iso-document-register.md` |
-| `step_afp_check_category` | ตรวจเกณฑ์หมวดค่าใช้จ่าย AFP (`B1`–`B12`, `BV`, `BV1`, `BV2`, `ฉุกเฉิน`, `C`), เพดาน 10,000 บาท, กำหนดส่งรายงาน 3/5 วัน, แบบฟอร์มตามกรณียืม/เคลียร์/สำรองจ่าย และเหตุผล 5 ส่วนหมวด `BV` | `afp-operational-circulars.md`, `qp-af-003.md`, `afp-bv-travel-reason.md` |
+| `step_afp_check_category` | ตรวจเกณฑ์หมวดค่าใช้จ่าย AFP (`A`, `A1`–`A19` ผ่านเงินยืมได้เลย, `B1`–`B12`, `BV`, `BV1`, `BV2`, `ฉุกเฉิน`, `C`), อัตราอาหาร/วิทยากร/นักศึกษา/เดินทางหมวด A, เพดาน 10,000 / 50,000 บาท, กำหนดส่งรายงาน 3/5 วัน, แบบฟอร์มตามกรณียืม/เคลียร์/สำรองจ่าย และเหตุผล 5 ส่วนหมวด `BV` | `afp-category-a.md`, `afp-operational-circulars.md`, `qp-af-003.md`, `afp-bv-travel-reason.md` |
 | `step_doc_catalog` | ค้นหารายการเอกสารองค์กรที่ลงทะเบียนและเปิดอ่านได้ตามทีม/คำค้น (กรองเอกสาร `restricted` ออกเสมอ) | `manifest/documents.yaml` |
 
 ---

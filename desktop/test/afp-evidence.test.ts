@@ -299,6 +299,30 @@ test('packets saved before the category existed read their หมวด B financ
   const input = structuredClone(packet);
   input.guidance.category = 'BV';
   assert.equal(editReceiptPacket(packet, input, now).guidance.category, 'BV');
+  input.guidance.category = 'A';
+  assert.equal(editReceiptPacket(packet, input, now).guidance.category, 'A');
   input.guidance.category = 'C' as never;
   assert.throws(() => editReceiptPacket(packet, input, now), /INVALID_INPUT/);
+});
+
+test('category A clearing and reserve claims omit the 3-day approval report and cite AFP category A guidance', () => {
+  const packet = base();
+  packet.title = 'ประชุมวิชาการ หมวด A';
+  packet.guidance.category = 'A';
+  packet.guidance.finance = 'b_advance';
+  let list = evidenceChecklist(packet).filter(item => item.source === 'afp-circular-a');
+  assert.deepEqual(
+    list.map(item => item.id),
+    ['loan', 'request', 'proposal'],
+  );
+
+  packet.guidance.finance = 'b_clearance';
+  list = evidenceChecklist(packet);
+  assert.ok(!list.some(item => item.id === 'approval'));
+  assert.ok(list.some(item => item.source === 'afp-circular-a'));
+  assert.match(receiptPacketCoverHtml(packet, 1, 0, ''), /แนวปฏิบัติ AFP หมวด A/);
+
+  packet.guidance.finance = 'reserve_claim';
+  list = evidenceChecklist(packet);
+  assert.ok(!list.some(item => item.id === 'approval'));
 });

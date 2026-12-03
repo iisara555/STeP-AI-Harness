@@ -59,53 +59,56 @@ export const EXPENSE_TYPES = {
   food: {
     label: 'ค่าอาหาร อาหารว่าง หรือเลี้ยงรับรอง',
     short: 'ค่าอาหาร',
-    category: 'other',
-    code: '',
+    category: 'A',
+    code: 'A1',
     pattern: /อาหาร|ข้าวกล่อง|อาหารว่าง|coffee break|เลี้ยงรับรอง/i,
     notes: [
-      { text: 'อัตราค่าอาหารยังไม่มีในเอกสารที่ระบบมี โปรดถาม AFP', source: 'ยังไม่มีแหล่งในระบบ' },
       {
-        text: 'เลี้ยงรับรองใช้รายชื่อผู้เข้าร่วม FM-AF-019 และห้ามซื้อเครื่องดื่มที่ไม่เหมาะสม',
-        source: 'QP-AF-003 ข้อ 4.2 a, แนวปฏิบัติ AFP ข้อ 6',
+        text: 'หมวด A1–A4 ผ่านเงินยืมได้ ไม่ติดเพดาน 10,000 บาท (A1 ประชุม ว่าง 50 / กลางวัน 150 / เย็น 400 · A3 ประชุมทีม 300/คน · A4 inhouse ว่าง 50 / กลางวัน 60 บาท/คน)',
+        source: 'แนวปฏิบัติ AFP ข้อ 3.0 (A1–A4)',
+      },
+      {
+        text: 'เลี้ยงรับรอง (A2) ต้องแยกใบขออนุมัติจากกิจกรรมอื่น แนบรายชื่อ+รูปถ่าย FM-AF-019 และบันทึกข้อความ · ห้ามซื้อเครื่องดื่มที่ไม่เหมาะสม',
+        source: 'แนวปฏิบัติ AFP ข้อ 3.0 (A2), ข้อ 6',
       },
     ],
   },
   lodging: {
     label: 'ค่าที่พัก',
     short: 'ค่าที่พัก',
-    category: 'other',
-    code: '',
+    category: 'A',
+    code: 'A9.1',
     pattern: /ที่พัก|โรงแรม|hotel/i,
     notes: [
       {
-        text: 'พักเดี่ยวไม่เกิน 2,200 บาท พักคู่ไม่เกิน 2,400 บาท พัก 3 คนไม่เกิน 3,000 บาท ต่อคืนต่อห้อง แนบใบเสร็จพร้อม Folio',
-        source: 'สวัสดิการพนักงาน ข้อ 3.13.2',
+        text: 'หมวด A9.1: พักเดี่ยวไม่เกิน 2,200 บาท พักคู่ไม่เกิน 2,400 บาท พัก 3 คนไม่เกิน 3,000 บาท ต่อคืน แนบใบเสร็จพร้อม Folio (ต่างประเทศอ้างอิงเรทกระทรวงการคลัง โปรดถาม AFP)',
+        source: 'แนวปฏิบัติ AFP ข้อ 3.0 (A9.1), สวัสดิการพนักงาน ข้อ 3.13.2',
       },
     ],
   },
   travel: {
     label: 'ค่าเดินทาง ตั๋วเครื่องบิน หรือเบี้ยเลี้ยง',
     short: 'ค่าเดินทาง',
-    category: 'other',
-    code: '',
+    category: 'A',
+    code: 'A9',
     pattern: /เดินทาง|ตั๋ว|เครื่องบิน|แท็กซี่|เบี้ยเลี้ยง|ไมล์/,
     notes: [
       {
-        text: 'เบิกตามจ่ายจริง โดยสารเครื่องบินได้เมื่อเร่งด่วนหรือจำเป็น รถส่วนตัว 5 บาทต่อกิโลเมตรต้องขออนุมัติก่อน เบี้ยเลี้ยงต้องได้รับอนุมัติก่อน',
-        source: 'สวัสดิการพนักงาน ข้อ 3.13.1 และ 3.13.3',
+        text: 'หมวด A9.2–A9.7: ตั๋วเครื่องบินแนบ Boarding Pass/Itinerary/E-Ticket แท็กซี่ถ่ายรูปมิเตอร์ · เบี้ยเลี้ยงใน ปท. 7–12 ชม. 150 / 13–24 ชม. 300 บาท (ตปท. ผู้บริหาร 3,100 / พนักงาน 2,100 บาท/วัน); จ้างเหมารถตู้ตั้งแต่ 1 ก.ย. 69 ใช้ BV',
+        source: 'แนวปฏิบัติ AFP ข้อ 3.0 (A9.2–A9.7), สวัสดิการพนักงาน ข้อ 3.13.1 และ 3.13.3',
       },
     ],
   },
   speaker: {
     label: 'ค่าตอบแทนวิทยากร',
     short: 'ค่าวิทยากร',
-    category: 'other',
-    code: '',
+    category: 'A',
+    code: 'A7',
     pattern: /วิทยากร|ผู้บรรยาย/,
     notes: [
       {
-        text: 'ระบุเวลาและหน้าที่ของวิทยากรแต่ละคน เบิกได้ 1 คนต่อการบรรยาย 1 เรื่อง 50 นาทีขึ้นไปนับ 1 ชั่วโมง อัตรายังไม่มีในเอกสารที่ระบบมี โปรดถาม AFP',
-        source: 'แนวปฏิบัติ AFP ข้อ 5',
+        text: 'หมวด A7: บรรยาย 2,000 บาท/ชม. ปฏิบัติการ 1,000 บาท/ชม. (50 นาทีขึ้นไปนับ 1 ชม.) เบิกได้ 1 คน/เรื่อง แนบ FM-AF-014, CV, กำหนดการ, หนังสือเชิญ และตอบรับ · อัตราพิเศษขึ้นกับดุลยพินิจผู้อำนวยการ',
+        source: 'แนวปฏิบัติ AFP ข้อ 3.0 (A7) และข้อ 5',
       },
     ],
   },
@@ -428,7 +431,9 @@ export function answerLabel(id: QuestionId, answers: ClaimAnswers, translate: Tr
 /** "B10 · ค่าน้ำดื่ม" in the UI language, or why there is no code. */
 export function claimCategoryText(summary: Pick<ClaimSummary, 'expense' | 'code' | 'category'>, translate: Translate = plain) {
   if (summary.code) return `${summary.code} · ${translate(EXPENSE_TYPES[summary.expense].short)}`;
-  return translate(summary.category === 'emergency' ? 'หมวดฉุกเฉิน' : 'ยังไม่มีหมวดในระบบ');
+  return translate(
+    summary.category === 'emergency' ? 'หมวดฉุกเฉิน' : summary.category === 'A' ? 'หมวด A (ผ่านเงินยืมได้)' : 'ยังไม่มีหมวดในระบบ',
+  );
 }
 /** "เบิกค่าน้ำดื่ม" in the UI language. */
 export const claimTitle = (expense: ExpenseType, translate: Translate = plain) =>
@@ -462,7 +467,7 @@ export type ClaimSummary = {
 /** The result of a finished interview; the documents come from the same checklist the packet shows. */
 export function claimSummary(answers: ClaimAnswers, today = new Date()): ClaimSummary | null {
   if (nextQuestion(answers) || !answers.expense) return null;
-  const rule = EXPENSE_TYPES[answers.expense];
+  const rule: ExpenseRule = EXPENSE_TYPES[answers.expense];
   const finance = answers.funding && answers.funding !== 'unsure' ? FINANCE[`${answers.paid}:${answers.funding}`] : 'unknown';
   const activity = answers.activity && answers.activity !== 'none' ? answers.activity : 'auto';
   const probe = createReceiptPacket('00000000-0000-4000-8000-000000000000', today.toISOString());

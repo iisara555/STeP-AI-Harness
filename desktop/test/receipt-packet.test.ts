@@ -19,6 +19,7 @@ import {
   packetAssessment,
   packetCategoryConflicts,
   packetCategoryTotals,
+  parseExpenseCode,
   PACKET_LIMITS,
   type ReceiptPacket,
 } from '../src/receipt-packet';
@@ -470,3 +471,32 @@ test('deleting a case removes it and its app-owned file copies, never the origin
     await assert.rejects(packets.delete(packet.id), /PACKET_NOT_FOUND/);
     await assert.rejects(packets.delete('../elsewhere'), /INVALID_INPUT/);
   }));
+
+test('category A codes pass validation and A19 enforces the 50,000 baht limit while other A codes have no 10,000 cap', () => {
+  for (const valid of ['A1', 'A9.1', 'A14', 'A19']) assert.equal(parseExpenseCode(valid), valid);
+  for (const invalid of ['A0', 'A10', 'A20']) assert.equal(parseExpenseCode(invalid), '');
+
+  const packet: ReceiptPacket = createReceiptPacket(id, now);
+  packet.guidance.category = 'A';
+  const makeDoc = (n: number, total: string, code: string) => ({
+    id: `00000000-0000-4000-8000-00000000000${n}`,
+    name: `a${n}.pdf`,
+    extension: 'pdf' as const,
+    sha256: String(n),
+    bytes: 1,
+    reviewedReceipt: {
+      comparedAt: now,
+      values: { recipient: 'Synthetic', date: '27/10/2569', description: 'Synthetic', total },
+      category: 'A' as const,
+      code,
+    },
+    pages: [{ number: 1, kind: 'receipt' as const, included: true, checked: true }],
+  });
+  packet.documents = [makeDoc(1, '24,000.00', 'A7'), makeDoc(2, '55,000.00', 'A19')];
+  const totals = Object.fromEntries(packetCategoryTotals(packet).map(total => [total.key, total]));
+  assert.equal(totals.A7.status, 'category-a');
+  assert.equal(totals.A19.status, 'over-a19');
+  const cover = receiptPacketCoverHtml(packet, 1, 0, '');
+  assert.match(cover, /หมวด A ผ่านเงินยืมได้/);
+  assert.match(cover, /เกินเพดานหมวด A19 50,000 บาท/);
+});

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   applyClaimUpdate,
   caseContext,
+  caseListMarks,
   caseListStatus,
   claimUpdateRows,
   pendingClaimUpdate,
@@ -55,7 +56,8 @@ test('a proposal keeps only known fields and values from the fixed lists', () =>
     ),
     { title: 'เบิกค่าน้ำดื่ม ประชุม', category: 'B', finance: 'b_clearance', activity: 'meeting', mode: 'paid' },
   );
-  assert.equal(readClaimUpdate(JSON.stringify({ category: 'A', finance: 'approve', activity: 'auto' })), null);
+  assert.deepEqual(readClaimUpdate(JSON.stringify({ category: 'A', finance: 'b_advance' })), { category: 'A', finance: 'b_advance' });
+  assert.equal(readClaimUpdate(JSON.stringify({ category: 'Z', finance: 'approve', activity: 'auto' })), null);
   assert.equal(readClaimUpdate(JSON.stringify({ title: 'x'.repeat(201) })), null);
   assert.equal(readClaimUpdate('not json'), null);
   assert.equal(readClaimUpdate('[1]'), null);
@@ -98,4 +100,6 @@ test('the case list says the category and how much evidence a case holds', () =>
   const base = { id: 'a', title: 'x', revision: 1, updatedAt: '' };
   assert.equal(caseListStatus({ ...base, documentCount: 0 }), 'ยังไม่ระบุหมวด · ยังไม่มีหลักฐาน');
   assert.equal(caseListStatus({ ...base, documentCount: 3, category: 'B' }), 'หมวด B (B1–B12) · หลักฐาน 3 ไฟล์');
+  assert.equal(caseListStatus({ ...base, documentCount: 2, category: 'A' }), 'หมวด A (ผ่านเงินยืมได้) · หลักฐาน 2 ไฟล์');
+  assert.equal(caseListMarks({ ...base, documentCount: 2, category: 'A' }).category, 'A');
 });

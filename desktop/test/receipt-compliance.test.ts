@@ -179,3 +179,17 @@ test('a tax invoice carries the seller tax ID, its number and, when full, VAT sh
   const cash = complianceChecklist({ type: 'cash_bill', features: {}, values: { total: '107' }, category: 'B' });
   assert.ok(!cash.some(i => ['seller_tax_id', 'invoice_number', 'vat_separate'].includes(i.id)), 'cash bills are not tax invoices');
 });
+
+test('category A permits advances without a 10,000-baht category cap or 3-day approval report', () => {
+  const items = complianceChecklist({
+    ...cashBill,
+    values: { ...cashBill.values, total: '25,000.00' },
+    category: 'A',
+    today: new Date(2026, 9, 8),
+  });
+  assert.ok(!items.some(i => i.id === 'over_cap'));
+  assert.ok(!items.some(i => i.id === 'report_deadline'));
+  assert.ok(items.some(i => i.id === 'category_a_advance' && i.source === 'afp'));
+  assert.ok(items.some(i => i.id === 'clearing_set_a' && i.status === 'todo'));
+  assert.ok(items.some(i => i.id === 'reserve_set_a' && i.status === 'info'));
+});

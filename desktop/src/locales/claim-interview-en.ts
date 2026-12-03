@@ -15,25 +15,27 @@ export const claimInterviewEn: Record<string, string> = {
   'แนวปฏิบัติ AFP ข้อ 3 และ 4': 'AFP guidance 3 and 4',
   'ค่าอาหาร อาหารว่าง หรือเลี้ยงรับรอง': 'Meals, snacks or hospitality',
   ค่าอาหาร: 'Meals',
-  'อัตราค่าอาหารยังไม่มีในเอกสารที่ระบบมี โปรดถาม AFP': 'Meal rates are not in the documents the app has; ask AFP',
-  ยังไม่มีแหล่งในระบบ: 'No source in the app yet',
-  'เลี้ยงรับรองใช้รายชื่อผู้เข้าร่วม FM-AF-019 และห้ามซื้อเครื่องดื่มที่ไม่เหมาะสม':
-    'Hospitality needs the attendee list FM-AF-019, and inappropriate drinks are not allowed',
-  'QP-AF-003 ข้อ 4.2 a, แนวปฏิบัติ AFP ข้อ 6': 'QP-AF-003 section 4.2 a, AFP guidance 6',
+  'หมวด A1–A4 ผ่านเงินยืมได้ ไม่ติดเพดาน 10,000 บาท (A1 ประชุม ว่าง 50 / กลางวัน 150 / เย็น 400 · A3 ประชุมทีม 300/คน · A4 inhouse ว่าง 50 / กลางวัน 60 บาท/คน)':
+    'Categories A1–A4 are advance-eligible with no 10,000-baht category cap (A1 meeting: snack 50 / lunch 150 / dinner 400 · A3 team meeting: 300/person · A4 inhouse: snack 50 / lunch 60 baht/person)',
+  'แนวปฏิบัติ AFP ข้อ 3.0 (A1–A4)': 'AFP guidance 3.0 (A1–A4)',
+  'เลี้ยงรับรอง (A2) ต้องแยกใบขออนุมัติจากกิจกรรมอื่น แนบรายชื่อ+รูปถ่าย FM-AF-019 และบันทึกข้อความ · ห้ามซื้อเครื่องดื่มที่ไม่เหมาะสม':
+    'Hospitality (A2) requires a separate approval request from other activities, attendee list + photos FM-AF-019 and a memo; inappropriate drinks are not allowed',
+  'แนวปฏิบัติ AFP ข้อ 3.0 (A2), ข้อ 6': 'AFP guidance 3.0 (A2), section 6',
   ค่าที่พัก: 'Lodging',
-  'พักเดี่ยวไม่เกิน 2,200 บาท พักคู่ไม่เกิน 2,400 บาท พัก 3 คนไม่เกิน 3,000 บาท ต่อคืนต่อห้อง แนบใบเสร็จพร้อม Folio':
-    'Single up to 2,200, double up to 2,400, triple up to 3,000 baht per room per night; attach the receipt with the folio',
-  'สวัสดิการพนักงาน ข้อ 3.13.2': 'Staff welfare 3.13.2',
+  'หมวด A9.1: พักเดี่ยวไม่เกิน 2,200 บาท พักคู่ไม่เกิน 2,400 บาท พัก 3 คนไม่เกิน 3,000 บาท ต่อคืน แนบใบเสร็จพร้อม Folio (ต่างประเทศอ้างอิงเรทกระทรวงการคลัง โปรดถาม AFP)':
+    'Category A9.1: single up to 2,200, double up to 2,400, triple up to 3,000 baht per night; attach receipt with folio (foreign rates follow Ministry of Finance tables; ask AFP)',
+  'แนวปฏิบัติ AFP ข้อ 3.0 (A9.1), สวัสดิการพนักงาน ข้อ 3.13.2': 'AFP guidance 3.0 (A9.1), Staff welfare 3.13.2',
   'ค่าเดินทาง ตั๋วเครื่องบิน หรือเบี้ยเลี้ยง': 'Travel, flights or per diem',
   ค่าเดินทาง: 'Travel',
-  'เบิกตามจ่ายจริง โดยสารเครื่องบินได้เมื่อเร่งด่วนหรือจำเป็น รถส่วนตัว 5 บาทต่อกิโลเมตรต้องขออนุมัติก่อน เบี้ยเลี้ยงต้องได้รับอนุมัติก่อน':
-    'Claimed as actually paid; flights when urgent or necessary; a private car at 5 baht per km needs approval first; per diem needs approval first',
-  'สวัสดิการพนักงาน ข้อ 3.13.1 และ 3.13.3': 'Staff welfare 3.13.1 and 3.13.3',
+  'หมวด A9.2–A9.7: ตั๋วเครื่องบินแนบ Boarding Pass/Itinerary/E-Ticket แท็กซี่ถ่ายรูปมิเตอร์ · เบี้ยเลี้ยงใน ปท. 7–12 ชม. 150 / 13–24 ชม. 300 บาท (ตปท. ผู้บริหาร 3,100 / พนักงาน 2,100 บาท/วัน); จ้างเหมารถตู้ตั้งแต่ 1 ก.ย. 69 ใช้ BV':
+    'Categories A9.2–A9.7: flights need Boarding Pass/Itinerary/E-Ticket, taxis need a meter photo; domestic per diem 7–12h 150 / 13–24h 300 baht (foreign: executive 3,100 / staff 2,100 baht/day); van hire from 1 Sep 2026 uses BV',
+  'แนวปฏิบัติ AFP ข้อ 3.0 (A9.2–A9.7), สวัสดิการพนักงาน ข้อ 3.13.1 และ 3.13.3':
+    'AFP guidance 3.0 (A9.2–A9.7), Staff welfare 3.13.1 and 3.13.3',
   ค่าตอบแทนวิทยากร: 'Speaker fee',
   ค่าวิทยากร: 'Speaker fee',
-  'ระบุเวลาและหน้าที่ของวิทยากรแต่ละคน เบิกได้ 1 คนต่อการบรรยาย 1 เรื่อง 50 นาทีขึ้นไปนับ 1 ชั่วโมง อัตรายังไม่มีในเอกสารที่ระบบมี โปรดถาม AFP':
-    'State each speaker’s time and role; one speaker per talk; 50 minutes or more counts as 1 hour. Rates are not in the documents the app has; ask AFP',
-  'แนวปฏิบัติ AFP ข้อ 5': 'AFP guidance 5',
+  'หมวด A7: บรรยาย 2,000 บาท/ชม. ปฏิบัติการ 1,000 บาท/ชม. (50 นาทีขึ้นไปนับ 1 ชม.) เบิกได้ 1 คน/เรื่อง แนบ FM-AF-014, CV, กำหนดการ, หนังสือเชิญ และตอบรับ · อัตราพิเศษขึ้นกับดุลยพินิจผู้อำนวยการ':
+    'Category A7: lecture 2,000 baht/hr, workshop 1,000 baht/hr (50+ min counts as 1 hr), 1 speaker/topic; attach FM-AF-014, CV, schedule, invitation & acceptance; special rates at Director’s discretion',
+  'แนวปฏิบัติ AFP ข้อ 3.0 (A7) และข้อ 5': 'AFP guidance 3.0 (A7) and section 5',
   'ซ่อมด่วนที่รอไม่ได้ เช่น ยางรถรั่ว': 'Urgent repair that cannot wait, such as a flat tyre',
   ค่าซ่อมฉุกเฉิน: 'Emergency repair',
   'ต้องได้รับความเห็นชอบจากหัวหน้าทีมหรือผู้บริหารทีมก่อนดำเนินการ และเข้าเงื่อนไขครบ 3 ข้อ (เร่งด่วน ไม่ได้คาดการณ์ไว้ ทำตามเวลาปกติไม่ทัน)':
@@ -41,6 +43,7 @@ export const claimInterviewEn: Record<string, string> = {
   'แนวปฏิบัติ AFP ข้อ 3.2': 'AFP guidance 3.2',
   อย่างอื่น: 'Something else',
   ค่าใช้จ่ายอื่น: 'Other expense',
+  ยังไม่มีแหล่งในระบบ: 'No source in the app yet',
   ไม่ได้ใช้ในกิจกรรม: 'Not for an activity',
   เบิกค่าอะไร: 'What are you claiming?',
   'ประเภทค่าใช้จ่ายบอกหมวดและเพดานที่ใช้ เช่น ค่าน้ำดื่มเป็น B10 จ้างเหมารถเป็น BV':

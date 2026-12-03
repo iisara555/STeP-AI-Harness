@@ -325,8 +325,70 @@ test("STeP catalog tools query MIS register, AFP rules, and filter out restricte
     const catC = checkAfpCategory({ category: "C" });
     assert.equal(catC.advanceAllowed, false);
 
-    const unknown = checkAfpCategory({ category: "Z99" });
+    const unknown = await checkAfpCategory({ category: "Z99" });
     assert.equal(unknown.found, false);
+
+    const catA = checkAfpCategory({ category: "A" });
+    assert.equal(catA.found, true);
+    assert.equal(catA.advanceAllowed, true);
+    assert.equal(catA.approvalReportRequired, false);
+    assert.ok(catA.subCategories.includes("A1") && catA.subCategories.includes("A19"));
+    assert.ok(!catA.subCategories.includes("A10"));
+    assert.ok(!catA.forms.clearing.documents.some((d) => /รายงานขอความเห็นชอบ/.test(d)));
+
+    const a1 = checkAfpCategory({ category: "A1", fundingMode: "clearing" });
+    assert.equal(a1.found, true);
+    assert.equal(a1.baseCategory, "A1");
+    assert.ok(a1.rates.some((r) => /50/.test(r) && /150/.test(r) === false));
+    assert.ok(!a1.forms.clearing.documents.some((d) => /รายงานขอความเห็นชอบ/.test(d)));
+
+    const a91 = checkAfpCategory({ category: "A9.1" });
+    assert.equal(a91.found, true);
+    assert.equal(a91.baseCategory, "A9");
+    assert.ok(a91.rates.some((r) => /2,200/.test(r)));
+
+    const a10 = checkAfpCategory({ category: "A10" });
+    assert.equal(a10.found, true);
+    assert.equal(a10.retired, true);
+    assert.equal(a10.replacedBy, "B9.2");
+
+    const a14 = checkAfpCategory({ category: "A14" });
+    assert.ok(a14.restrictions.some((r) => /HD/.test(r)));
+    const a18 = checkAfpCategory({ category: "A18" });
+    assert.ok(a18.restrictions.some((r) => /GA/.test(r)));
+
+    const a19Ok = checkAfpCategory({ category: "A19", amountThb: 45_000 });
+    assert.equal(a19Ok.capThb, 50_000);
+    assert.equal(a19Ok.overCap, false);
+    const a19Over = checkAfpCategory({ category: "A19", amountThb: 55_000 });
+    assert.equal(a19Over.overCap, true);
+    assert.match(a19Over.overCapWarning, /50,000/);
+
+    const a7Rpc = await rpc(url, {
+      jsonrpc: "2.0",
+      id: 401,
+      method: "tools/call",
+      params: {
+        name: "step_afp_check_category",
+        arguments: { category: "A7", fundingMode: "advance" },
+      },
+    });
+    const a7Data = JSON.parse(a7Rpc.json.result.content[0].text);
+    assert.equal(a7Data.baseCategory, "A7");
+    assert.ok(a7Data.rates.some((r) => /2,000/.test(r)));
+    assert.ok(a7Data.forms.advance);
+
+    const a19Rpc = await rpc(url, {
+      jsonrpc: "2.0",
+      id: 402,
+      method: "tools/call",
+      params: {
+        name: "step_afp_check_category",
+        arguments: { category: "A19", amountThb: 55_000 },
+      },
+    });
+    const a19Data = JSON.parse(a19Rpc.json.result.content[0].text);
+    assert.equal(a19Data.overCap, true);
 
     const docRes = await rpc(url, {
       jsonrpc: "2.0",

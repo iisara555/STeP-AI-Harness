@@ -103,10 +103,11 @@ const THAI_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.�
 export const thaiDate = (date: Date) => `${date.getUTCDate()} ${THAI_SHORT[date.getUTCMonth()]} ${date.getUTCFullYear() + 543}`;
 
 /** The expense category the person will claim under; it decides which AFP rules apply. */
-export type ClaimCategory = 'unsure' | 'B' | 'BV' | 'emergency' | 'other';
+export type ClaimCategory = 'unsure' | 'A' | 'B' | 'BV' | 'emergency' | 'other';
 /** One list for the receipt check and the document packet, so both name a category the same way. */
 export const CLAIM_CATEGORY_LABELS: Record<ClaimCategory, string> = {
   unsure: 'ยังไม่แน่ใจ',
+  A: 'หมวด A (ผ่านเงินยืมได้)',
   B: 'หมวด B (B1–B12)',
   BV: 'หมวด BV ค่าพาหนะ',
   emergency: 'หมวดฉุกเฉิน',
@@ -355,6 +356,28 @@ export function complianceChecklist(input: {
         source: 'afp',
         text: 'ถ้าจ่ายเงินตัวเองไปก่อน (สำรองเงินจ่ายล่วงหน้า): ไม่ต้องแนบสัญญายืมเงิน (FM-AF-001) แต่แนบใบขออนุมัติสำรองจ่าย (FM-AF-002) และข้อเสนอโครงการ (FM-AF-003) ที่อนุมัติแล้วแทน ตาม QP-AF-003 ข้อ 4.3',
       });
+  }
+  if (category === 'A') {
+    items.push(
+      {
+        id: 'category_a_advance',
+        status: 'info',
+        source: 'afp',
+        text: 'หมวด A ผ่านเงินยืมได้ ไม่ติดเพดาน 10,000 บาทต่อหมวด และไม่ต้องทำรายงานขอความเห็นชอบ 3 วันทำการ แต่ต้องตรวจอัตราเฉพาะรายการและข้อจำกัดทีมตามแนวปฏิบัติ AFP',
+      },
+      {
+        id: 'clearing_set_a',
+        status: 'todo',
+        source: 'afp',
+        text: 'ชุดเคลียร์เงินหมวด A: ใบขอเบิกค่าใช้จ่าย (FM-AF-002) + ใบเสร็จรับเงิน / ใบสำคัญรับเงิน (FM-AF-014) + สำเนาบัตรประชาชนผู้รับเงิน หรือใบรับรองแทนใบเสร็จ (FM-AF-035/036) + เอกสารประกอบตามหมวดย่อย',
+      },
+      {
+        id: 'reserve_set_a',
+        status: 'info',
+        source: 'afp',
+        text: 'ถ้าจ่ายเงินตัวเองไปก่อน (สำรองเงินจ่ายล่วงหน้า): ไม่ต้องแนบสัญญายืมเงิน (FM-AF-001) แต่แนบใบขออนุมัติสำรองจ่าย (FM-AF-002) และข้อเสนอโครงการ (FM-AF-003) ที่อนุมัติแล้วแทน ตาม QP-AF-003 ข้อ 4.3',
+      },
+    );
   }
   if (category === 'other')
     items.push({
