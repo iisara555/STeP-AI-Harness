@@ -23,7 +23,7 @@ Phase 3 adds [context and memory controls](desktop-context-memory.md): `/memory`
 
 [Learning Inbox](desktop-learning.md) adds `/learn`, pending preference/procedure proposals, version history, disable and rollback. Background review defaults on in the next release; explicit employee opt-out and organization denial still win. Only confirmed lessons enter later tasks. Usage/correction metrics and paired Skill evaluation support review; measured live quality improvement remains unverified.
 
-Phase 5 adds [compatible/Copilot profiles, headless drafts, pre-send readiness, command/keybinding controls, on-demand local voice, governed Skill Packs and the LINE draft gateway](desktop-phase5.md). Live account/channel/hardware acceptance remains separate.
+Phase 5 adds compatible/Copilot profiles, headless drafts, pre-send readiness, command/keybinding controls, on-demand local voice, governed Skill Packs and the LINE draft gateway (`gateway/line/`). Live account/channel/hardware acceptance remains separate.
 
 Vault browser sign-in now follows the [Hermes-style workflow](desktop-vault-hermes.md): automatic saved-login/address fill, trusted save/OTP prompts, host TOTP, external manager adapters and card-fill consent. Enabled release defaults preserve managed denial. Coding tools retain their ordinary permissions unless IT explicitly enables `credentialStorage.blockHostExecution`; this is the same-OS-user host trust boundary, not a code sandbox. Existing stored credentials remain encrypted with the OS-wrapped key.
 
@@ -49,7 +49,7 @@ The six drafting tools use their registered Skills, source checks and working te
 
 TOR drafting asks for the depth appropriate to the task and selected example instead of a word or page target. For an OpenAI-compatible TOR request without an administrator-set output limit, the transport omits its usual 8,192-token default; Anthropic-compatible requests retain their required per-call setting. If a compatible transport or Gemini API reports an actual output-token stop and supplies partial text, the host rechecks privacy and continues from a masked, fenced copy within the same authorized task. A configured `modelLimits.maxOutputTokens` is honored without automatic continuation. Privacy blocks, unconfirmed sensitive content, empty, cancelled or obviously repeated continuations fail rather than becoming a completed proposal. Output still depends on model context, runtime and editable-document limits; continuation can require additional provider calls and usage. Synthetic tests do not establish the quality of a live model's TOR.
 
-Export opens the shared native workspace picker when no working folder exists, supports creating the selected folder, and resumes export. Cancel returns without changing the draft or settings. Folder choice is shared across concurrent requests and each document's export has one owner. See [document drafting review](document-drafting-review.md) for the source/template audit and rendering limits.
+Export opens the shared native workspace picker when no working folder exists, supports creating the selected folder, and resumes export. Cancel returns without changing the draft or settings. Folder choice is shared across concurrent requests and each document's export has one owner.
 
 Memos use a **1.5 cm-high** Garuda at the left of the first-page letterhead; external letters (including invitation/reply/coordination) use a **3 cm-high** Garuda centered on A4. Choose **No Garuda emblem** for another agency form. TORs, projects, minutes and generic drafts add no emblem automatically. The bundled graphic is offline and preserves its aspect ratio; export sends no additional document or image to AI. See [graphic provenance](third-party-notices/thai-garuda.md).
 
@@ -93,9 +93,7 @@ For Claude subscription chat, install Claude Code 2.1.268 or newer yourself, cho
 
 ## Verification
 
-See the [2026-10-06 security review](desktop-security-review.md) for corrected file/OCR boundaries, dependency audit evidence and the native-platform, signing, DNS and policy limits that remain before organizational rollout.
-
-Phase 6 adds [bounded clean-read transmission consent and a feature matrix](desktop-phase6.md). Employees can explicitly approve a source scope for one round and revoke it from the composer. When `checks.privacy` is on (it is off by default, see [organization checks](desktop-policy.md#organization-checks-checks)), privacy checks run on every result; new scopes, masking, document/MCP/command/write results and business actions retain their own gates. Administrators can disable the scoped choice with `transmissionConsent.allowRunScope=false`.
+Bounded clean-read transmission consent lets employees approve a source scope for one loop and revoke it from the composer. When `checks.privacy` is on (it is off by default, see [organization checks](desktop-policy.md#organization-checks-checks)), privacy checks run on every result; new scopes, masking, document/MCP/command/write results and business actions retain their own gates. Administrators can disable the scoped choice with `transmissionConsent.allowRunScope=false`.
 
 ```sh
 npm test
@@ -125,7 +123,7 @@ STEP_EVAL_APPROVE_LIVE=1 STEP_EVAL_PROVIDER=claude STEP_EVAL_API_KEY=... STEP_EV
 
 `STEP_EVAL_MODEL` picks a model and `STEP_EVAL_ONLY=TOR-SYN-01` limits scenarios. The rubric catches critical failures (invented budget split, approval claims, invented dates, audit guarantees) and obvious omissions; it is not a quality certificate.
 
-`npm run eval:features` runs the offline feature matrix without credentials or quota. Live mode requires `STEP_EVAL_MODE=live` plus explicit approval and named auth. Claude Code OAuth uses `STEP_EVAL_AUTH=subscription` and an explicitly authorized `STEP_EVAL_CLAUDE_PROFILE`; no credential is copied. See the [Phase 6 operator instructions](desktop-phase6.md) for executable/version checks, call limits, evidence labels and outstanding live acceptance.
+`npm run eval:features` runs the offline feature matrix without credentials or quota. Live mode requires `STEP_EVAL_MODE=live` plus explicit approval and named auth. Claude Code OAuth uses `STEP_EVAL_AUTH=subscription` and an explicitly authorized `STEP_EVAL_CLAUDE_PROFILE`; no credential is copied.
 
 ## Distribution
 
@@ -246,7 +244,7 @@ Anthropic ไม่มีตัวติดตั้ง `ant` สำหรับ
 โหมดนี้ใช้ Claude API workspace/usage ของ Claude Console ไม่ใช่โควตา Claude Pro/Max. การใช้แพ็กเกจ Pro/Max ภายในแอปเป็นการเชื่อมต่อแยก ("แพ็กเกจของคุณผ่าน Claude Code" เฉพาะเครื่อง Pilot) ดู [docs/claude-subscription.md](claude-subscription.md)
 ## Managed organization policy
 
-Desktop permissions and hooks are documented in [desktop-policy.md](desktop-policy.md). The OpenHarness adaptation roadmap and remaining phases are tracked in [openharness-parity.md](openharness-parity.md).
+Desktop permissions, hooks and adaptation controls are documented in [desktop-policy.md](desktop-policy.md).
 
 ## DOCX presentation controls
 

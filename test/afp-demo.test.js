@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { queryStepRouter } from '../src/cli/commands/ask.js';
 
 test('AFP Demo — Thai-first, routing, and human-authority smoke tests', async (t) => {
@@ -46,25 +45,5 @@ test('AFP Demo — Thai-first, routing, and human-authority smoke tests', async 
     assert.equal(result.scopeResult.status, 'BLOCK');
     assert.equal(result.scopeResult.inScope, false);
     assert.equal(result.scopeResult.authority, 'budget-allocation');
-  });
-
-  await t.test('AFP demo materials are Thai-first and source-aware', async () => {
-    const source = await readFile('docs/afp-demo-source-register.md', 'utf-8');
-    const concepts = await readFile('docs/afp-demo-concepts.md', 'utf-8');
-    const run = await readFile('docs/afp-demo-run-sheet.md', 'utf-8');
-    const start = await readFile('docs/afp-demo-start.md', 'utf-8');
-
-    assert.ok(source.includes('ทะเบียนแหล่งอ้างอิงสำหรับสาธิต AFP'));
-    assert.ok(source.includes('รอ AFP ยืนยัน'));
-    assert.ok(source.includes('พระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560'));
-    assert.ok(concepts.includes('สถานะ'));
-    assert.ok(concepts.includes('ผู้มีอำนาจตัดสิน'));
-    assert.ok(concepts.includes('กรณีที่ 4 — อธิบายเหตุผลที่เอกสารถูกตีกลับ'));
-    assert.ok(run.includes('Demo 1'));
-    assert.ok(run.includes('Demo 2'));
-    assert.ok(run.includes('Demo 3'));
-    assert.ok(run.includes('Demo 4'));
-    assert.ok(start.includes('ตอบภาษาไทยเป็นหลัก'));
-    assert.ok(start.includes('พร้อมสาธิต AFP — เลือก Demo 1–4'));
   });
 });

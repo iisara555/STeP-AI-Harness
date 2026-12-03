@@ -76,8 +76,6 @@ npm run desktop:start
 
 รายละเอียด packaging และข้อจำกัดของ Electron build อยู่ใน [Desktop development](desktop-development.md)
 
-ผลตรวจโครงสร้างและการทำงานพร้อมกัน: [Runtime refactor review](refactor-review.md)
-
 ## ความรู้ขององค์กรกับเอกสารพัฒนา
 
 ความรู้ขององค์กรที่ AI ใช้ตอบคำถามเรื่อง STeP อยู่ใน [`docs/knowledge/`](knowledge/README.md) เท่านั้น ส่วนเอกสารอื่นใน `docs/` เป็นคู่มือผู้ใช้หรือเอกสารพัฒนา harness ดูรายการทั้งหมดใน [แผนที่เอกสาร](README.md) เอกสารความรู้ใหม่ต้องวางใน `docs/knowledge/` และลงทะเบียนใน `manifest/documents.yaml` ห้ามวางเอกสารพัฒนาหรือผลทดสอบไว้ในโฟลเดอร์นั้น

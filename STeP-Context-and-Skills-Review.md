@@ -3,8 +3,7 @@
 ## สถานะเอกสารปัจจุบัน
 
 - **จัดทำเดิม:** 14 กันยายน 2569
-- **สถานะ:** Historical proposal / research input — ไม่ใช่ inventory ของ Harness ปัจจุบัน
-- **Current mapping as of 20 กันยายน 2569:** ดู [Legacy Proposal → Current Harness Mapping](docs/legacy-skill-mapping.md)
+- **สถานะ:** Historical proposal / research input — ไม่ใช่ inventory ของ Harness ปัจจุบัน (ตารางเทียบ `manifest/skills.yaml` รุ่นปัจจุบัน)
 - ชื่อ Skill ในรายงานนี้เป็นข้อเสนอ ณ เวลานั้น จึงห้ามใช้เป็นหลักฐานว่าไฟล์ Skill ปัจจุบันต้องมีชื่อเดียวกัน
 
 ทบทวนข้อมูลวันที่ 14 กันยายน 2569 • ข้อเสนอสำหรับปรับ STeP TeamAI Pilot Harness
