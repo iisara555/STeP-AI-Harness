@@ -1539,13 +1539,13 @@ Found while checking a slow, failed answer to "ผอ.วิน คือใค�
 ### Desktop ChatGPT and Gemini connection follow-up
 
 - Cancel pending ChatGPT OAuth attempts on synchronous or asynchronous browser failure and preserve a typed browser error. Reject malformed login links, user information, non-default ports and fragments before browser launch.
-- Record successful local ChatGPT account refresh and one bounded live generation. Retain Gemini's consumer-account restriction after verifying Google's explicit deprecation notice; protocol initialization is recorded separately from live account acceptance. See [connection evidence](docs/chatgpt-gemini-oauth-followup.md).
+- Record successful local ChatGPT account refresh and one bounded live generation. Retain Gemini's consumer-account restriction after verifying Google's explicit deprecation notice; protocol initialization is recorded separately from live account acceptance (historical `docs/chatgpt-gemini-oauth-followup.md`, later pruned in doc cleanup).
 
 ### Desktop Claude Code OAuth follow-up
 
 - Open a complete, validated official Claude authorization URL when piped CLI login does not launch the browser; cancel on browser failure and keep URLs/codes out of progress and diagnostics.
 - Preserve Golden post-generation error codes and label blocked runs as not graded. Keep the shared output Privacy Gate unchanged.
-- Record successful authorized account generation and 5/5 live/local feature groups. Formal Golden acceptance remains 0/3 pending output privacy review; separate offline content checks passed 14/14. See [OAuth follow-up](docs/claude-oauth-followup.md). No in-app subscription enablement, main merge or release is included.
+- Record successful authorized account generation and 5/5 live/local feature groups. Formal Golden acceptance remains 0/3 pending output privacy review; separate offline content checks passed 14/14 (historical `docs/claude-oauth-followup.md`, later pruned in doc cleanup). No in-app subscription enablement, main merge or release is included.
 
 ### Desktop OpenHarness adaptation — Phase 6
 

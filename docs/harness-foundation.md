@@ -1,6 +1,6 @@
 # STeP Organization AI Harness — Lightweight Foundation
 
-Desktop Phase 6 preserves Router/Authority/Privacy/ToolGate boundaries while replacing repeated clean-read transmission dialogs with explicitly selected, source-bound consent for one loop. This scope never approves a business action, execution or production change. The synthetic/live feature matrix separates generation quality from local governance evidence; see [Phase 6](desktop-phase6.md), [managed policy](desktop-policy.md) and [validation](../desktop/VALIDATION.md).
+Desktop Phase 6 preserves Router/Authority/Privacy/ToolGate boundaries while replacing repeated clean-read transmission dialogs with explicitly selected, source-bound consent for one loop. This scope never approves a business action, execution or production change. The synthetic/live feature matrix separates generation quality from local governance evidence; see [governed tool loop](desktop-tool-loop.md), [managed policy](desktop-policy.md) and [validation](../desktop/VALIDATION.md).
 
 เอกสารนี้กำหนดส่วนเสริมของ Harness ที่ใช้ร่วมกับ Organization Model 6 มิติเดิม โดย **ไม่เพิ่ม Dimension ใหม่** และไม่สร้าง Workflow Engine ใหม่
 
@@ -159,4 +159,4 @@ Context Efficiency เป็น implementation mechanism ภายใน Router/
 รายละเอียด: `docs/context-efficiency.md`
 ## Desktop governance extension
 
-The desktop host uses an administrator-managed policy, a shared Workbench permission gate and metadata-only hooks. See [desktop-policy.md](desktop-policy.md) for the schema and operational limits, and [openharness-parity.md](openharness-parity.md) for delivery status. These controls supplement the existing Router authority and Privacy gates.
+The desktop host uses an administrator-managed policy, a shared Workbench permission gate and metadata-only hooks. See [desktop-policy.md](desktop-policy.md) for the schema and operational limits. These controls supplement the existing Router authority and Privacy gates.

@@ -57,7 +57,7 @@ The composer offers four modes, in the same spirit as Claude Code and ChatGPT:
 
 ## Workbench permissions and approvals
 
-Phase 6 adds optional `transmissionConsent: { "allowRunScope": false }` to force one-time result consent. Omission permits an employee choice for bounded clean-read transmission within one loop (pre-checked in standard consent, see [pilot mode](#pilot-mode)); it never grants execution permission. See [scoped consent](desktop-phase6.md) for source, risk, destination and revocation boundaries.
+Phase 6 adds optional `transmissionConsent: { "allowRunScope": false }` to force one-time result consent. Omission permits an employee choice for bounded clean-read transmission within one loop (pre-checked in standard consent, see [pilot mode](#pilot-mode)); it never grants execution permission. See [the governed tool loop](desktop-tool-loop.md) for source, risk, destination and revocation boundaries.
 
 Native Google chat reads use one explicit approval for access plus AI handoff per employee request/tool loop,
 covering related read-only operations on one account. Every result remains privacy-reviewed, and writes still
