@@ -8,6 +8,8 @@ _Last updated: 2026-12-04_
 
 ## In flight
 
+- **Desktop 0.6.51 release (2026-12-04).** Owner asked for a release with longer drafts on "AI ขององค์กร" (#469: the gateway's per-model answer limit, 20-minute model steps) and AFP Category A in the claims assistant (#466). The web deploy on ik-node-01 goes with it (Webapp gateway `/v1/models` limits and the web document model).
+
 - **Long drafts: answer limit and time (`feat/longer-drafts-output-limits`, 2026-12-04).** A live 12-case drafting run through the organization AI gateway cut 12 answers at exactly 8,192 tokens, because an OpenAI-compatible request without a limit asks for 8,192. "AI ขององค์กร" now asks for the limit the gateway lists for the model in `/v1/models` (other services keep 8,192: a larger request can make a low-credit account refuse it). One model step and one compatible call may now take 20 minutes instead of 10, so a long TOR on a slow model is not stopped mid-answer. Needs the Webapp change that makes the gateway list `max_completion_tokens`. Waits on the owner: merge, then a Desktop release.
 
 - **Docs cleanup (`chore/docs-prune-outdated-md`, 2026-12-03).** Removed 32 outdated historical review/audit/prototype/demo Markdown docs (plus 9 companion prototype/audit JSON/HTML files in `docs/reviews/` and `docs/prototypes/receipt-review/`), cleaned dead references in `package.json`, `CHANGELOG.md`, `docs/`, `desktop/VALIDATION.md`, `STeP-Context-and-Skills-Review.md`, and `test/afp-demo.test.js`, and rebuilt `plugins/step/`.
