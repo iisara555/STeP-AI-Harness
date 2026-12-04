@@ -3830,6 +3830,8 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'ร่างยาวเช่น TOR ผ่าน AI ขององค์กรไม่ถูกตัดกลางคันที่ 8,192 token และแต่ละขั้นของ AI รอได้ถึง 20 นาที':
+    'Long drafts such as a TOR through the organization AI are no longer cut off at 8,192 tokens, and each AI step may take up to 20 minutes.',
   'แชตแสดงสถานะถอดเสียง เก็บบทถอดเสียงกับงานเดิม และให้เลือกไฟล์เพื่อลองใหม่เมื่อเกิดข้อผิดพลาด':
     'Chat shows transcription progress, keeps transcripts with their original task and lets you retry failed audio files.',
   'ถอดเสียงไทยในเครื่องด้วย Typhoon ASR และเปิดตรวจผังงาน Mermaid ที่มีวงเล็บในชื่อกล่องได้':

@@ -6,6 +6,10 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.51',
+    items: () => [t('ร่างยาวเช่น TOR ผ่าน AI ขององค์กรไม่ถูกตัดกลางคันที่ 8,192 token และแต่ละขั้นของ AI รอได้ถึง 20 นาที')],
+  },
+  {
     version: '0.6.50',
     items: () => [
       t('แชตแสดงสถานะถอดเสียง เก็บบทถอดเสียงกับงานเดิม และให้เลือกไฟล์เพื่อลองใหม่เมื่อเกิดข้อผิดพลาด'),
