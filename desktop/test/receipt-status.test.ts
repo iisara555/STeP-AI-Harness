@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultPolicy, parsePolicy } from '../electron/policy';
-import { receiptReadingMode, receiptGeminiConnection } from '../electron/receipt-status';
+import { receiptReader, receiptReadingMode, receiptGeminiConnection } from '../electron/receipt-status';
 import type { Connection } from '../src/types';
 
 test('receipt Gemini API selection is independent of chat and excludes unavailable or custom profiles', () => {
@@ -55,4 +55,36 @@ test('receipts go to the employee AI by default; local-only and the organization
     for (const provider of [undefined, 'gemini', 'openai', 'antigravity'])
       assert.deepEqual(receiptReadingMode(policy, provider), { vision: false, textOnly: false });
   }
+});
+
+test('the organization AI reads receipt pictures only when its gateway lists the model as taking images', () => {
+  const policy = defaultPolicy();
+  policy.receiptLocalOnly = false;
+  const organization = {
+    provider: 'compatible',
+    preset: 'organization',
+    model: 'step-chat',
+    models: [
+      { id: 'step-chat', label: 'step-chat', supportsVision: true },
+      { id: 'step-long', label: 'step-long', supportsVision: false },
+    ],
+  } as unknown as Connection;
+  assert.equal(receiptReader(organization), 'organization');
+  assert.deepEqual(receiptReadingMode(policy, receiptReader(organization)), { vision: true, textOnly: false });
+  for (const other of [
+    { ...organization, model: 'step-long' },
+    { ...organization, models: [{ id: 'step-chat', label: 'step-chat' }] },
+    { ...organization, models: undefined },
+    // Another OpenAI-compatible service saying the same is not the organization's gateway.
+    { ...organization, preset: 'openrouter' },
+  ] as Connection[]) {
+    assert.equal(receiptReader(other), 'compatible');
+    assert.deepEqual(receiptReadingMode(policy, receiptReader(other)), { vision: false, textOnly: true });
+  }
+  // The organization's policy still decides whether pictures may go at all.
+  policy.features.receiptVision = false;
+  assert.deepEqual(receiptReadingMode(policy, receiptReader(organization)), { vision: false, textOnly: true });
+  policy.features.receiptVision = true;
+  policy.receiptLocalOnly = true;
+  assert.deepEqual(receiptReadingMode(policy, receiptReader(organization)), { vision: false, textOnly: false });
 });

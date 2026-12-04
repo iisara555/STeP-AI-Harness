@@ -6,6 +6,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- ตรวจใบเสร็จด้วย "AI ขององค์กร": เมื่อ gateway บอกว่าโมเดลอ่านภาพได้ (ตอนนี้ Claude Haiku 5.5) หน้าตรวจใบเสร็จส่งภาพให้ AI อ่าน (ขอความยินยอมก่อนเหมือน AI อื่น) แทนการช่วยจัดข้อความ OCR อย่างเดียว ถ้าเปิด OCR ในเครื่องไว้ ระบบเทียบผลสองทางทีละช่องเหมือนเดิม
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
 - อัปเดตบน Windows ครั้งแรกหลังย้ายตัวอัปเดตไปโฟลเดอร์ `Tools` ไม่ขึ้นข้อความ "The batch file cannot be found." ตอนปิดหน้าต่างอีก ไฟล์ `Update-STeP-AI` เดิมที่หน้าแรกจะพาไปตัวอัปเดตใหม่ และถูกลบให้เองในการอัปเดตครั้งถัดไป
