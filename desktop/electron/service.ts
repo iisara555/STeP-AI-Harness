@@ -91,8 +91,9 @@ import {
 export { fence, section } from './prompt';
 export { RETRYABLE_CODES, RETRY_DELAYS_MS } from './retry';
 
-export const STEP_TIMEOUT_MS = 600_000;
-/** A step whose model turns keep completing may run this many step budgets in all (30 minutes by default). */
+/** One model step's budget. Long drafts (a TOR can run past 30,000 tokens) need more than ten minutes on slower models. */
+export const STEP_TIMEOUT_MS = 1_200_000;
+/** A step whose model turns keep completing may run this many step budgets in all (60 minutes by default). */
 export const STEP_PROGRESS_BUDGETS = 3;
 /** An answer turn longer than this share of the step timeout is not reviewed: its rewrite could time out. */
 export const REVIEW_TURN_SHARE = 0.5;
