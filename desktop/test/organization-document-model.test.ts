@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { Store } from '../electron/store';
 import { WorkService, type Harness } from '../electron/service';
-import { organizationDocumentModel } from '../electron/organization-ai-config';
+import {
+  ORGANIZATION_DOCUMENT_OUTPUT_TOKENS,
+  organizationDocumentModel,
+  organizationOutputLimit,
+} from '../electron/organization-ai-config';
 import { queryStepRouter, loadSkillContextMetadata, loadDocumentContextMetadata } from '../../src/modules/router/service.js';
 import { evaluatePrivacyGate } from '../../src/modules/privacy/index.js';
 
@@ -55,6 +59,7 @@ test('a letter drafted on AI ขององค์กร is written by the docum
     nextOutput: async () => null,
   };
   const used: string[] = [];
+  const limits: (number | undefined)[] = [];
   const service = new WorkService(
     store,
     harness,
@@ -63,6 +68,7 @@ test('a letter drafted on AI ขององค์กร is written by the docum
       adapter: {
         run: async (_prompt, connection) => {
           used.push(connection.model);
+          limits.push(connection.maxOutputTokens);
           return '<document_draft>เรื่อง ขอเชิญร่วมกิจกรรม\n\nเรียน ผู้รับสังเคราะห์</document_draft><document_review>ตรวจก่อนเสนอ</document_review>';
         },
       },
@@ -76,7 +82,17 @@ test('a letter drafted on AI ขององค์กร is written by the docum
     });
     assert.ok(used.length > 0);
     assert.deepEqual([...new Set(used)], ['step-long']);
+    // Its full answer allowance, not the transport's 8,192-token default.
+    assert.deepEqual([...new Set(limits)], [ORGANIZATION_DOCUMENT_OUTPUT_TOKENS]);
   } finally {
     store.close();
   }
+});
+
+test('the document model on AI ขององค์กร answers up to its own allowance unless an administrator set one', () => {
+  const long = { preset: 'organization', model: 'step-long' };
+  assert.equal(organizationOutputLimit(long), ORGANIZATION_DOCUMENT_OUTPUT_TOKENS);
+  assert.equal(organizationOutputLimit({ ...long, maxOutputTokens: 4096 }), undefined, 'an administrator limit is kept');
+  assert.equal(organizationOutputLimit({ ...long, model: 'step-chat' }), undefined);
+  assert.equal(organizationOutputLimit({ ...long, preset: 'openrouter' }), undefined);
 });

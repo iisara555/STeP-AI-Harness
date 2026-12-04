@@ -34,6 +34,12 @@ export const organizationAiBaseUrl = (config: OrganizationAiConfig) => config.ur
 
 /** The gateway model name for official documents (docs/organization-ai.md); used only when the gateway lists it. */
 export const ORGANIZATION_DOCUMENT_MODEL = 'step-long';
+/**
+ * The answer allowance asked of the organization's document model. Without it the compatible transport asks for its
+ * 8,192-token default, which cut long drafts (and a reasoning model's thinking counts toward it). The organization's
+ * AI gateway still caps every answer at the limit in its own settings file.
+ */
+export const ORGANIZATION_DOCUMENT_OUTPUT_TOKENS = 32_000;
 /** Skills whose output is an official document read outside the team: TOR, government letters, decision memos. */
 const OFFICIAL_DOCUMENT_SKILLS = new Set(['tor-government-writing', 'tor-review', 'thai-official-documents', 'decision-memo']);
 
@@ -49,4 +55,13 @@ export function organizationDocumentModel(
   if (!task.drafting && !(task.skill && OFFICIAL_DOCUMENT_SKILLS.has(task.skill))) return undefined;
   if (connection.model === ORGANIZATION_DOCUMENT_MODEL) return undefined;
   return connection.models?.some(m => m.id === ORGANIZATION_DOCUMENT_MODEL) ? ORGANIZATION_DOCUMENT_MODEL : undefined;
+}
+
+/**
+ * On "AI ขององค์กร", the document model answers up to ORGANIZATION_DOCUMENT_OUTPUT_TOKENS unless an administrator set
+ * modelLimits.maxOutputTokens for it.
+ */
+export function organizationOutputLimit(connection: { preset?: string; model: string; maxOutputTokens?: number }): number | undefined {
+  if (connection.preset !== 'organization' || connection.model !== ORGANIZATION_DOCUMENT_MODEL) return undefined;
+  return connection.maxOutputTokens === undefined ? ORGANIZATION_DOCUMENT_OUTPUT_TOKENS : undefined;
 }

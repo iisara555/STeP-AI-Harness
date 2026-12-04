@@ -73,7 +73,7 @@ import { highConfidenceSkill, prepareSkillSelection, shouldRunModelSkillSelectio
 import { parseDocumentOutput } from '../src/document-output';
 import { ThinkingLog } from '../src/thinking';
 import { missingTorSections } from './tor-coverage';
-import { organizationDocumentModel } from './organization-ai-config';
+import { organizationDocumentModel, organizationOutputLimit } from './organization-ai-config';
 import { GOOGLE_CHANGE_LIMIT, type GoogleChange } from '../src/google-changes';
 import { markdownDocument, documentText } from '../src/draft';
 import { documentTarget, patchContract, applyDocumentPatch } from './document-patch';
@@ -94,6 +94,8 @@ export { RETRYABLE_CODES, RETRY_DELAYS_MS } from './retry';
 export const STEP_TIMEOUT_MS = 600_000;
 /** A step whose model turns keep completing may run this many step budgets in all (30 minutes by default). */
 export const STEP_PROGRESS_BUDGETS = 3;
+/** Document drafting (a long TOR or project on a strong model) gets this many times the step timeout per model turn. */
+export const DOCUMENT_STEP_TIMEOUT_FACTOR = 2;
 /** An answer turn longer than this share of the step timeout is not reviewed: its rewrite could time out. */
 export const REVIEW_TURN_SHARE = 0.5;
 export const MAX_PARALLEL_RUNS = 3;
@@ -994,13 +996,24 @@ export class WorkService {
 
     // The model picked for this task overrides the connection default; empty means the provider default.
     const selectedConnection: Connection = { ...stored, model: session.model ?? stored.model };
-    let connection: Connection = { ...selectedConnection, ...(await this.harness.modelLimits?.(selectedConnection)) };
+    // The organization's document model gets its full answer allowance; a TOR still continues a truncated answer, as
+    // it does without a limit, because no administrator chose this one.
+    let hostOutputLimit = false;
+    const withOutputLimit = (limited: Connection): Connection => {
+      const maxOutputTokens = organizationOutputLimit(limited);
+      hostOutputLimit = maxOutputTokens !== undefined;
+      return hostOutputLimit ? { ...limited, maxOutputTokens } : limited;
+    };
+    let connection: Connection = withOutputLimit({
+      ...selectedConnection,
+      ...(await this.harness.modelLimits?.(selectedConnection)),
+    });
     // "AI ขององค์กร" moves official-document work to the organization's document model once the task is known.
     const useDocumentModel = async (drafting: boolean, skill: string | undefined) => {
       const model = organizationDocumentModel(connection, { chosenModel: session.model, drafting, skill });
       if (!model) return;
       const switched = { ...stored, model };
-      connection = { ...switched, ...(await this.harness.modelLimits?.(switched)) };
+      connection = withOutputLimit({ ...switched, ...(await this.harness.modelLimits?.(switched)) });
     };
     const recordUsage = (count: TokenCount, targetConnection = connection) => {
       if (options.longBudget) options.longBudget.tokens += count.total;
@@ -1077,10 +1090,15 @@ export class WorkService {
     // Each model step gets its own budget; high reasoning levels can take several minutes per step.
     // A model turn that completes is progress, so a long tool loop (an xhigh model reading Skills and references
     // turn after turn) restarts the budget for its next turn, up to STEP_PROGRESS_BUDGETS budgets per step.
+    // A document draft is one long answer, so each of its model turns gets a longer budget (20 minutes by default).
+    const turnTimeoutMs =
+      session.mode === 'draft' && documentTool(session.documentTool)
+        ? this.stepTimeoutMs * DOCUMENT_STEP_TIMEOUT_FACTOR
+        : this.stepTimeoutMs;
     let timedOut = false,
       timeout = setTimeout(() => {}, 0),
-      stepLimit = Date.now() + STEP_PROGRESS_BUDGETS * this.stepTimeoutMs;
-    const arm = (ms = this.stepTimeoutMs) => {
+      stepLimit = Date.now() + STEP_PROGRESS_BUDGETS * turnTimeoutMs;
+    const arm = (ms = turnTimeoutMs) => {
       clearTimeout(timeout);
       timeout = setTimeout(() => {
         timedOut = true;
@@ -1089,7 +1107,7 @@ export class WorkService {
     };
     const progressed = () => {
       const left = stepLimit - Date.now();
-      if (left > 0 && !controller.signal.aborted) arm(Math.min(this.stepTimeoutMs, left));
+      if (left > 0 && !controller.signal.aborted) arm(Math.min(turnTimeoutMs, left));
     };
     arm();
     // Each stage and the model's reasoning stay with the answer (src/thinking.ts). A quiet update is a routine wait
@@ -1641,7 +1659,7 @@ export class WorkService {
           break;
         }
         this.emit({ sessionId: id, type: 'step', index: planIndex(index), state: 'running' });
-        stepLimit = Date.now() + STEP_PROGRESS_BUDGETS * this.stepTimeoutMs;
+        stepLimit = Date.now() + STEP_PROGRESS_BUDGETS * turnTimeoutMs;
         arm();
         const stepStarted = Date.now();
         // Recompute against the finalized connection (useDocumentModel may have switched models after searchTurn).
@@ -2172,7 +2190,8 @@ export class WorkService {
         ) => {
           if (!search && !analysisImage) nextPrompt = await compactPrompt(nextPrompt);
           const originalPrompt = nextPrompt;
-          const continueTor = !search && !analysisImage && draftingTool?.id === 'tor' && connection.maxOutputTokens === undefined;
+          const continueTor =
+            !search && !analysisImage && draftingTool?.id === 'tor' && (connection.maxOutputTokens === undefined || hostOutputLimit);
           let reactiveRetried = false,
             retryCount = 0,
             partialTor = '';
@@ -2534,7 +2553,7 @@ export class WorkService {
             ...host,
             ...(directLookup ? { wrapUpNotice: DIRECT_LOOKUP_WRAP_UP } : {}),
             // The last step budget is for writing: past it, tools stop and the model answers from what it has read.
-            deadline: () => this.writeNowRequests.has(id) || Date.now() >= stepLimit - this.stepTimeoutMs,
+            deadline: () => this.writeNowRequests.has(id) || Date.now() >= stepLimit - turnTimeoutMs,
             finalTurn: reason =>
               activity(reason === 'deadline' ? tm('ใกล้หมดเวลา กำลังเขียนคำตอบจากที่อ่านมา') : tm('อ่านครบแล้ว กำลังเขียนคำตอบ')),
             checkpointReads: requests => this.store.saveResumeReads(id, { step: index, requests, at: new Date().toISOString() }),
@@ -2543,7 +2562,7 @@ export class WorkService {
               // A rewrite takes about as long as the answer did. When it would not fit in the turn's time or the step's,
               // the answer goes out as it is: a review must never turn a finished answer into a timeout.
               const answerMs = stepTrace.providerCalls!.filter(c => c.kind === 'answer').at(-1)?.ms || 0;
-              if (answerMs > this.stepTimeoutMs * REVIEW_TURN_SHARE || Date.now() + answerMs * 1.5 > stepLimit) return undefined;
+              if (answerMs > turnTimeoutMs * REVIEW_TURN_SHARE || Date.now() + answerMs * 1.5 > stepLimit) return undefined;
               const text = sanitizeModelOutput(masked(answer)) || answer;
               const found = qualityFeedback(
                 evaluateOutputQuality(text, {

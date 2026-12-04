@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-04_
 
 ## In flight
+
+- **Longer official-document drafts on "AI ขององค์กร" (`claude/org-document-output-limit`, 2026-12-04).** A 12-case doc test through the org gateway found drafts on `step-long` stopping at exactly 8,192 output tokens: the compatible transport's default, not the gateway's 32,000. The document model now asks for 32,000 unless an administrator set `modelLimits.maxOutputTokens`, and a TOR on it still continues a truncated answer. Each model turn of a document draft gets twice the step timeout (20 min per turn, up to 60 min per step). Owner asked for both (more time and a higher limit for TOR). Waits on the owner: merge and a release; a live TOR on the org gateway after release.
 
 - **Docs cleanup (`chore/docs-prune-outdated-md`, 2026-12-03).** Removed 32 outdated historical review/audit/prototype/demo Markdown docs (plus 9 companion prototype/audit JSON/HTML files in `docs/reviews/` and `docs/prototypes/receipt-review/`), cleaned dead references in `package.json`, `CHANGELOG.md`, `docs/`, `desktop/VALIDATION.md`, `STeP-Context-and-Skills-Review.md`, and `test/afp-demo.test.js`, and rebuilt `plugins/step/`.
 

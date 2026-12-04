@@ -511,6 +511,95 @@ test('a truncated targeted TOR revision continues without replacing unrelated ma
   }
 });
 
+test('TOR on the organization document model keeps continuing a truncated draft under its own answer allowance', async () => {
+  const { store, session, harness } = fixture();
+  store.put('connection', 'test', {
+    id: 'test',
+    preset: 'organization',
+    provider: 'openai',
+    protocol: 'openai',
+    mode: 'api',
+    model: 'step-chat',
+    models: [{ id: 'step-chat' }, { id: 'step-long' }],
+    ready: true,
+  });
+  const chunks = [
+    '<document_draft>\n# TOR สังเคราะห์\n\nข้อ ๑ ความเป็นมา',
+    '\n\nข้อ ๒ ผลส่งมอบ</document_draft><document_review>ตรวจก่อนเสนอ</document_review>',
+  ];
+  const seen: { model: string; limit?: number }[] = [];
+  let calls = 0;
+  const service = new WorkService(
+    store,
+    harness,
+    async () => ({
+      context: { cwd: root, env: {} },
+      adapter: {
+        run: async (_prompt, connection, context) => {
+          seen.push({ model: connection.model, limit: connection.maxOutputTokens });
+          const chunk = chunks[calls++];
+          context.emit(chunk);
+          if (calls < chunks.length) throw Object.assign(new Error('PROVIDER_OUTPUT_LIMIT'), { outputTruncated: true });
+          return chunk;
+        },
+      },
+    }),
+    () => {},
+  );
+  try {
+    const request = documentRequest('tor', { title: 'Synthetic TOR' }, 'service');
+    await service.run(session.id, request.text, request.sourceText, true, undefined, 'draft', undefined, [], { documentTool: 'tor' });
+    const done = store.session(session.id);
+    assert.equal(done.status, 'review', JSON.stringify(done.runs?.at(-1)));
+    assert.equal(calls, 2);
+    assert.deepEqual(seen, [
+      { model: 'step-long', limit: 32_000 },
+      { model: 'step-long', limit: 32_000 },
+    ]);
+    assert.match(done.proposals[0].text, /ข้อ ๒ ผลส่งมอบ/);
+  } finally {
+    store.close();
+  }
+});
+
+test('a document draft gets a longer model turn than a chat answer', async () => {
+  for (const mode of ['draft', 'chat'] as const) {
+    const { store, session, harness } = fixture();
+    const service = new WorkService(
+      store,
+      harness,
+      async () => ({
+        context: { cwd: root, env: {} },
+        adapter: {
+          run: async (_prompt, _connection, context) => {
+            // Longer than the step timeout, shorter than a drafting turn.
+            await new Promise((resolve, reject) => {
+              const wait = setTimeout(resolve, 600);
+              context.signal?.addEventListener('abort', () => (clearTimeout(wait), reject(new Error('aborted'))));
+            });
+            return mode === 'draft' ? envelope('เรื่อง ขอเชิญร่วมกิจกรรม\n\nเรียน ผู้รับสังเคราะห์') : 'คำตอบสังเคราะห์';
+          },
+        },
+      }),
+      () => {},
+      400,
+    );
+    try {
+      if (mode === 'draft')
+        await service.run(session.id, 'ช่วยร่างหนังสือเชิญ', '', true, undefined, 'draft', undefined, [], {
+          documentTool: 'letter',
+          documentVariant: 'invitation',
+        });
+      else await service.run(session.id, 'สรุปข้อความสังเคราะห์นี้ให้หน่อย', '', true);
+      const done = store.session(session.id);
+      if (mode === 'draft') assert.equal(done.status, 'review', JSON.stringify(done.runs?.at(-1)));
+      else assert.equal(done.runs?.at(-1)?.code, 'RUN_TIMEOUT', JSON.stringify(done.runs?.at(-1)));
+    } finally {
+      store.close();
+    }
+  }
+});
+
 test('TOR does not continue an explicit model limit, restricted output, empty truncation, cancellation or repeated text', async () => {
   for (const condition of [
     'configured',

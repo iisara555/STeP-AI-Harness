@@ -11,6 +11,8 @@ key ของ OpenRouter อยู่บน server เท่านั้น ไ�
   แล้วโหลดรายชื่อโมเดลจาก gateway (`step-chat`, `step-long` ฯลฯ) และทดสอบส่งข้อความหนึ่งครั้ง
 - งานเอกสารทางการ (ฟอร์มร่างเอกสาร หรือ Skill `tor-government-writing`, `tor-review`, `thai-official-documents`,
   `decision-memo`) ใช้โมเดล `step-long` ให้เอง เมื่อ gateway มีโมเดลชื่อนี้ ถ้าพนักงานเลือกโมเดลเองในงานนั้นจะใช้ตามที่เลือก
+  และขอคำตอบได้ยาวสุด 32,000 token ต่อครั้ง (gateway ยังจำกัดตามที่ตั้งไว้ของ `step-long`) แทนค่าเริ่มต้น 8,192 ของ transport
+  ถ้าผู้ดูแลระบบตั้ง `modelLimits.maxOutputTokens` ไว้จะใช้ค่านั้น TOR ที่ถูกตัดกลางคำตอบยังเขียนต่อให้เองเหมือนเดิม
 - ทุกคำขอส่ง Google ID token ของบัญชีนั้นแทน API key (`Authorization: Bearer …`) token ต่ออายุเองจาก refresh token ที่เก็บใน Vault
   เหมือนบริการ OCR ใบเสร็จขององค์กร ถ้าออกจากระบบ Google หรือถูกถอนสิทธิ์ แชตจะขอให้ลงชื่อใหม่
 - ใช้ transport แบบ OpenAI-compatible ตัวเดียวกับ preset อื่น จึงร่างข้อความได้ ยังไม่รองรับการค้นเว็บผ่านผู้ให้บริการ
