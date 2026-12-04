@@ -115,7 +115,7 @@ import { ReceiptOperations } from './receipt-operations';
 import { RECEIPT_VISION_PAGES, receiptVisionImages } from './receipt-image-input';
 import { decodeReceiptImage } from './receipt-image-decode';
 import { readReceiptVision } from './receipt-vision-recheck';
-import { isReceiptGeminiApi, receiptReadingMode } from './receipt-status';
+import { isReceiptGeminiApi, receiptReader, receiptReadingMode } from './receipt-status';
 import { combineUsage } from './usage';
 import { ReceiptCloudClient } from './receipt-cloud';
 import type { TokenCount } from './providers';
@@ -2158,7 +2158,7 @@ async function main() {
   });
   // The receipt last opened on the receipt page, kept so the vision model can read the same file.
   let lastReceipt: { name: string; path: string; extension: string; bytes: Buffer } | undefined;
-  const receiptVisionAllowed = (connection?: Connection) => receiptReadingMode(policyState.policy, connection?.provider).vision;
+  const receiptVisionAllowed = (connection?: Connection) => receiptReadingMode(policyState.policy, receiptReader(connection)).vision;
   const receiptPolicyGuard = (signal: AbortSignal) => {
     const currentPolicy = policyState.policy;
     return () => {
@@ -2169,6 +2169,22 @@ async function main() {
   async function receiptOcrStatus(input: { connectionId?: unknown; localOnly?: unknown }, rawStatus?: OcrStatus) {
     const connection =
       typeof input.connectionId === 'string' ? store.get<Connection>('connection', inputText(input.connectionId, 80)) : undefined;
+    // The organization's AI lists whether its model reads pictures (receiptReader); a list loaded by an older version
+    // of the app may predate that, so it is reloaded once.
+    if (
+      connection?.ready &&
+      connection.preset === ORGANIZATION_PRESET.id &&
+      connection.modelsVersion !== app.getVersion() &&
+      connection.models?.find(model => model.id === connection.model)?.supportsVision === undefined &&
+      !connecting.has(connection.id)
+    ) {
+      try {
+        await refreshModels(connection);
+        store.put('connection', connection.id, connection);
+      } catch {
+        /* Text only until the list loads. */
+      }
+    }
     const localOnly = policyState.policy.receiptLocalOnly !== false || input.localOnly === true;
     const cloud = !localOnly && policyState.policy.receiptCloud;
     const cloudAccounts =
@@ -2191,7 +2207,9 @@ async function main() {
       updateAvailable: managed && status.installed && !current,
       typhoonSupported: Boolean(typhoonBuild()),
       installing,
-      ...(localOnly ? { vision: false, textOnly: false } : receiptReadingMode(policyState.policy, cloud ? 'gemini' : connection?.provider)),
+      ...(localOnly
+        ? { vision: false, textOnly: false }
+        : receiptReadingMode(policyState.policy, cloud ? 'gemini' : receiptReader(connection))),
     };
   }
   /** Retain full-page context and inspect handwriting with source-resolution crops under the same consent. */
