@@ -1,4 +1,5 @@
 import { providerSessionKey } from './provider-session-key';
+import { ORGANIZATION_PRESET } from '../src/provider-presets';
 import { compatibleRun } from '../../src/modules/providers/compatible.js';
 import { providerUsage, type TokenCount } from '../../src/modules/providers/usage.js';
 import { combineUsage } from './usage';
@@ -291,7 +292,7 @@ async function runDirectHttpApi(
         baseUrl: options.baseUrl,
         protocol: options.protocol,
         model,
-        maxOutputTokens: connection.maxOutputTokens,
+        maxOutputTokens: compatibleOutputLimit({ ...connection, model }),
         promptCaching: options.promptCaching,
       },
       {
@@ -1529,6 +1530,19 @@ export async function compatibleModels(connection: Connection, key?: string, fet
   }
 }
 
+/**
+ * The answer length to ask an OpenAI-compatible service for. A limit the policy or the connection sets wins. The
+ * organization's AI gateway names each model's limit in /v1/models (kept on the connection's model list), so long drafts
+ * such as a TOR are not cut at the 8,192-token default. Other services keep that default: asking for more can make a
+ * low-credit account refuse the request.
+ */
+export function compatibleOutputLimit(connection: Pick<Connection, 'maxOutputTokens' | 'preset' | 'model' | 'models'>): number | undefined {
+  if (connection.maxOutputTokens) return connection.maxOutputTokens;
+  if (connection.preset !== ORGANIZATION_PRESET.id) return undefined;
+  const listed = connection.models?.find(m => m.id === connection.model)?.maxOutputTokens;
+  return Number.isSafeInteger(listed) && listed! >= 256 ? Math.min(listed!, 65_536) : undefined;
+}
+
 const MAX_COMPATIBLE_PROMPT_CHARS = 400_000;
 const SAFE_COMPATIBLE_PROMPT_CHARS = 360_000;
 
@@ -1551,7 +1565,7 @@ export class CompatibleAdapter implements ProviderAdapter {
           protocol: connection.protocol,
           model: connection.model,
           preset: connection.preset,
-          maxOutputTokens: connection.maxOutputTokens,
+          maxOutputTokens: compatibleOutputLimit(connection),
           promptCaching: connection.promptCaching,
           providerRouting: connection.providerRouting,
         },

@@ -161,7 +161,8 @@ export async function compatibleRun(
   // reads them is the service's answer: a refusal comes back as VISION_UNAVAILABLE, never as a silent text-only reply.
   const images = imageParts(context.images, protocol);
   const signal = AbortSignal.any([
-    AbortSignal.timeout(600_000),
+    // As long as one Desktop model step (STEP_TIMEOUT_MS): a long draft streams for many minutes.
+    AbortSignal.timeout(1_200_000),
     ...(context.signal ? [context.signal] : []),
   ]);
   signal.throwIfAborted();
