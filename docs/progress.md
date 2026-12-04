@@ -8,6 +8,7 @@ _Last updated: 2026-12-04_
 
 ## In flight
 
+- **Review fixes for #473/#474 (`claude/knowledge-date-whats-new`, 2026-12-04).** Settings showed an organization pack's `publishedAt` raw (full ISO UTC from the web editor) and `org-N` as the version; now "ชุดขององค์กร รุ่น N" with a Thai date. 0.6.52 what's-new lines shortened (owner's minimal rule) and no longer say organization AI must be in use (the feed needs only the organization Google sign-in). Ships with the next Desktop release.
 - **Desktop 0.6.52 release (2026-12-04).** Owner asked for a new release integrating receipt-picture vision on "AI ขององค์กร" (#472) and organization knowledge feed from `ik-node-01` (#473), paired with the live Web + Cloud Workspace + AI Gateway (`STEP_KNOWLEDGE_DATA_ROOT`) deployment on `ik-node-01`.
 
 - **Organization knowledge from the organization's server (`claude/desktop-org-knowledge-feed`, 2026-12-04).** The owner chose to edit Skills and knowledge from the web admin page and keep them on ik-node-01 instead of the public repository (knowledge first). Desktop's Knowledge Pack refresh now reads `<organizationAi.url>/v1/knowledge/manifest.json` with the organization Google ID token while the employee is signed in to "AI ขององค์กร" (token sent only to that origin, every file still SHA-256 checked); 404 keeps the public GitHub pack, other failures keep the installed pack. Needs the Webapp PRs that add the web editor and the gateway feed, then a Desktop release. Skills from the server come next.
