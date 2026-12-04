@@ -6,6 +6,8 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- คลังความรู้ STeP: เมื่อใช้ "AI ขององค์กร" และลงชื่อบัญชีองค์กรแล้ว Desktop ดึงคลังความรู้ที่ผู้ดูแลแก้จากหน้าเว็บบนเครื่ององค์กร (ตรวจ SHA-256 ทุกไฟล์) ถ้าองค์กรยังไม่ได้แก้คลังเองจะใช้ชุดเดิมจาก GitHub
+
 - ตรวจใบเสร็จด้วย "AI ขององค์กร": เมื่อ gateway บอกว่าโมเดลอ่านภาพได้ (ตอนนี้ Claude Haiku 5.5) หน้าตรวจใบเสร็จส่งภาพให้ AI อ่าน (ขอความยินยอมก่อนเหมือน AI อื่น) แทนการช่วยจัดข้อความ OCR อย่างเดียว ถ้าเปิด OCR ในเครื่องไว้ ระบบเทียบผลสองทางทีละช่องเหมือนเดิม
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้

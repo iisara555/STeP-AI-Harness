@@ -41,6 +41,12 @@ export type KnowledgePackManifest = {
   files: KnowledgePackFile[];
 };
 
+/**
+ * The organization's own knowledge feed (the AI gateway of "AI ขององค์กร", docs/organization-ai.md): its manifest
+ * address and the employee's organization sign-in, sent only to that gateway's origin.
+ */
+export type OrganizationKnowledgeSource = { manifestUrl: string; authorization: string };
+
 export type KnowledgePackMeta = {
   packVersion: string;
   publishedAt: string;
@@ -250,6 +256,7 @@ async function fetchBoundedBytes(
   allowLocalHttp: boolean,
   signal: AbortSignal,
   fetcher: typeof fetch,
+  authorization?: OrganizationKnowledgeSource,
 ): Promise<Buffer> {
   const initial = assertSafeUrl(targetUrl, allowLocalHttp);
   let current = initial;
@@ -257,9 +264,12 @@ async function fetchBoundedBytes(
     if (signal.aborted) throw new Error('CANCELLED');
     let response: Response;
     try {
+      // The organization's sign-in goes only to the organization's own gateway, never to a redirect elsewhere.
+      const signIn = authorization && current.origin === new URL(authorization.manifestUrl).origin;
       response = await fetcher(current, {
         redirect: 'manual',
         signal: AbortSignal.any([signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]),
+        ...(signIn ? { headers: { authorization: authorization.authorization } } : {}),
       });
     } catch {
       throw new Error(signal.aborted ? 'CANCELLED' : 'KNOWLEDGE_PACK_DOWNLOAD_FAILED');
@@ -275,7 +285,7 @@ async function fetchBoundedBytes(
     }
     if (!response.ok || !response.body) {
       await response.body?.cancel().catch(() => {});
-      throw new Error('KNOWLEDGE_PACK_DOWNLOAD_FAILED');
+      throw new Error(response.status === 404 && authorization ? 'KNOWLEDGE_PACK_NOT_FOUND' : 'KNOWLEDGE_PACK_DOWNLOAD_FAILED');
     }
     const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
@@ -339,7 +349,15 @@ export class KnowledgePackManager {
     private dir: string,
     private bundledRoot: string,
     private policy: () => Policy,
-    private options: { allowLocalHttp?: boolean; fetcher?: typeof fetch } = {},
+    private options: {
+      allowLocalHttp?: boolean;
+      fetcher?: typeof fetch;
+      /**
+       * Knowledge administrators publish on the organization's server, used instead of the public release while the
+       * employee is signed in to "AI ขององค์กร". Undefined = not configured or not signed in.
+       */
+      organization?: () => Promise<OrganizationKnowledgeSource | undefined>;
+    } = {},
   ) {}
 
   private currentDir() {
@@ -503,11 +521,28 @@ export class KnowledgePackManager {
     const allowLocal = Boolean(this.options.allowLocalHttp);
     const fetcher = options.fetcher || this.options.fetcher || fetch;
     const signal = options.signal || new AbortController().signal;
-    const targetManifestUrl = options.manifestUrl || this.manifestUrl();
+    let targetManifestUrl = options.manifestUrl || this.manifestUrl();
     let stage = '';
     try {
+      // A managed policy address wins; otherwise the organization's own feed, when signed in, before the public one.
+      const organization = options.manifestUrl || pol.knowledgePack?.manifestUrl ? undefined : await this.options.organization?.();
+      let source: OrganizationKnowledgeSource | undefined;
+      let manifestBytes: Buffer;
+      if (organization) {
+        assertSafeUrl(organization.manifestUrl, allowLocal);
+        try {
+          manifestBytes = await fetchBoundedBytes(organization.manifestUrl, MAX_MANIFEST_BYTES, allowLocal, signal, fetcher, organization);
+          targetManifestUrl = organization.manifestUrl;
+          source = organization;
+        } catch (error) {
+          // 404: the organization does not publish knowledge itself, so the public release stays the source.
+          if ((error as Error)?.message !== 'KNOWLEDGE_PACK_NOT_FOUND') throw error;
+          manifestBytes = await fetchBoundedBytes(targetManifestUrl, MAX_MANIFEST_BYTES, allowLocal, signal, fetcher);
+        }
+      } else {
+        manifestBytes = await fetchBoundedBytes(targetManifestUrl, MAX_MANIFEST_BYTES, allowLocal, signal, fetcher);
+      }
       const manifestOrigin = assertSafeUrl(targetManifestUrl, allowLocal).origin;
-      const manifestBytes = await fetchBoundedBytes(targetManifestUrl, MAX_MANIFEST_BYTES, allowLocal, signal, fetcher);
       const manifestDigest = sha256Hex(manifestBytes);
       if (pol.knowledgePack?.sha256 && manifestDigest !== pol.knowledgePack.sha256) throw new Error('KNOWLEDGE_PACK_CHECKSUM_FAILED');
 
@@ -546,7 +581,7 @@ export class KnowledgePackManager {
         if (signal.aborted) throw new Error('CANCELLED');
         const resolvedUrl = spec.url ? assertSafeUrl(spec.url, allowLocal) : new URL(spec.path, base);
         if (resolvedUrl.origin !== manifestOrigin) throw new Error('KNOWLEDGE_PACK_INVALID');
-        const bytes = await fetchBoundedBytes(resolvedUrl.toString(), MAX_FILE_BYTES, allowLocal, signal, fetcher);
+        const bytes = await fetchBoundedBytes(resolvedUrl.toString(), MAX_FILE_BYTES, allowLocal, signal, fetcher, source);
         if (bytes.length !== spec.bytes || sha256Hex(bytes) !== spec.sha256) throw new Error('KNOWLEDGE_PACK_CHECKSUM_FAILED');
         const dest = resolve(stage, spec.path);
         const rel = relative(stage, dest);

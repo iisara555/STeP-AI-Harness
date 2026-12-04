@@ -17,6 +17,18 @@ key ของ OpenRouter อยู่บน server เท่านั้น ไ�
 - โควตาหมดหรือเครดิตองค์กรหมด gateway ตอบ 429 `quota_exceeded` / `credit_balance_exhausted` Desktop แสดงเป็นโควตาหมด
   ไม่ใช่ปัญหาการลงชื่อ
 
+## คลังความรู้จากเครื่ององค์กร
+
+ผู้ดูแลแก้คลังความรู้ STeP ได้จากหน้าเว็บ (Webapp: การตั้งค่า → คลังความรู้ STeP) แต่ละรุ่นเก็บไว้บนเครื่ององค์กร ไม่ผ่าน repo สาธารณะ
+gateway จะส่งรุ่นที่ใช้อยู่ที่ `<url>/v1/knowledge/manifest.json` เป็น Knowledge Pack รูปแบบเดิม (ตั้ง `STEP_KNOWLEDGE_DATA_ROOT`
+ตาม `docs/ai-gateway.md` ของ Webapp)
+
+- เมื่อนโยบายมี `organizationAi` และพนักงานลงชื่อบัญชีองค์กรในแอปแล้ว การตรวจคลังความรู้ (ทุกวัน และเมื่อกดตรวจเอง) จะดึงจาก gateway นี้
+  โดยส่ง Google ID token แบบเดียวกับคำขอ AI token จะส่งไปที่ origin ของ gateway เท่านั้น และไฟล์ทุกไฟล์ยังตรวจ SHA-256 ตาม manifest
+- gateway ตอบ 404 (องค์กรยังไม่ได้แก้คลังเอง) จะใช้ Knowledge Pack สาธารณะจาก GitHub ตามเดิม ถ้าตอบผิดพลาดอื่นหรือติดต่อไม่ได้
+  จะคงรุ่นที่ติดตั้งไว้แล้ว ไม่สลับไปใช้ชุดสาธารณะที่อาจเก่ากว่า
+- ยังไม่ได้ลงชื่อ หรือนโยบายกำหนด `knowledgePack.manifestUrl` ไว้: ใช้ที่อยู่นั้นหรือชุดสาธารณะเหมือนเดิม
+
 ## ก่อนเปิดให้พนักงาน
 
 1. เจ้าของตั้ง OpenRouter และ deploy gateway ตาม `docs/ai-gateway.md` ของ Webapp (Tailscale Funnel เฉพาะ `/ai`)

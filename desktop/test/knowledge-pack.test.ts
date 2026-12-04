@@ -311,3 +311,106 @@ test('[P1-3] KnowledgePackManager blocks private IPs, incomplete manifests, reti
     await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });
+
+test('Knowledge the organization publishes on its own server is read with the organization sign-in, else the public pack', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'step-kpack-org-'));
+  const bundledRoot = join(work, 'bundled');
+  const orgRoot = join(work, 'org');
+  const publicRoot = join(work, 'public');
+  await createSampleRepo(bundledRoot, 'แนวปฏิบัติเบี้ยเลี้ยงชุดเดิม', '# ชุดเดิม\n\nอัตราเดิม 240 บาท\n');
+  await createSampleRepo(orgRoot, 'เบี้ยเลี้ยงจากเครื่ององค์กร', '# เครื่ององค์กร\n\nอัตราที่ผู้ดูแลแก้จากเว็บ 330 บาท\n');
+  await createSampleRepo(publicRoot, 'เบี้ยเลี้ยงจากชุดสาธารณะ', '# ชุดสาธารณะ\n\nอัตราชุดสาธารณะ 300 บาท\n');
+  const { readFile } = await import('node:fs/promises');
+
+  type Seen = { host: 'org' | 'public'; path: string; authorization?: string };
+  const seen: Seen[] = [];
+  let orgStatus = 200;
+  const serve = async (root: string, host: Seen['host'], manifestPath: string, packVersion: string) => {
+    const manifest = JSON.stringify(await buildKnowledgePackManifest(root, { packVersion }));
+    const server = createServer(async (req, res) => {
+      const path = (req.url || '/').split('?')[0];
+      seen.push({ host, path, authorization: req.headers.authorization });
+      if (host === 'org' && req.headers.authorization !== 'Bearer org-id-token') {
+        res.statusCode = 401;
+        return res.end();
+      }
+      if (host === 'org' && orgStatus !== 200) {
+        res.statusCode = orgStatus;
+        return res.end();
+      }
+      if (path === manifestPath) return res.end(manifest);
+      const rel = path.slice(manifestPath.lastIndexOf('/') + 1);
+      const body = await readFile(join(root, rel)).catch(() => undefined);
+      if (!body) {
+        res.statusCode = 404;
+        return res.end();
+      }
+      res.end(body);
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    return { server, origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
+  };
+  const org = await serve(orgRoot, 'org', '/ai/v1/knowledge/manifest.json', 'org-7');
+  const pub = await serve(publicRoot, 'public', '/releases/knowledge-pack-manifest.json', '2026.12.04-abc');
+  const publicUrl = 'https://github.com/iisara555/STeP-AI-Harness/releases/download/knowledge-latest/knowledge-pack-manifest.json';
+  // The public release address is answered by the local stand-in; every other address goes where it says.
+  const fetcher: typeof fetch = (input, init) => {
+    const url = String(input);
+    const release = 'https://github.com/iisara555/STeP-AI-Harness/releases/download/knowledge-latest/';
+    return fetch(url.startsWith(release) ? pub.origin + '/releases/' + url.slice(release.length) : url, init);
+  };
+  let organization: (() => Promise<{ manifestUrl: string; authorization: string } | undefined>) | undefined = async () => ({
+    manifestUrl: `${org.origin}/ai/v1/knowledge/manifest.json`,
+    authorization: 'Bearer org-id-token',
+  });
+  let policy = defaultPolicy();
+  const manager = (dir: string) =>
+    new KnowledgePackManager(join(work, dir), bundledRoot, () => policy, {
+      allowLocalHttp: true,
+      fetcher,
+      organization: () => organization?.() ?? Promise.resolve(undefined),
+    });
+  const titles = async (m: KnowledgePackManager) => (await m.overlayDocumentCatalog())?.map(d => d.title);
+  try {
+    // Signed in: the organization's server, every request with the sign-in, nothing from the public release.
+    const signedIn = manager('a');
+    assert.equal((await signedIn.refresh()).packVersion, 'org-7');
+    assert.deepEqual(await titles(signedIn), ['เบี้ยเลี้ยงจากเครื่ององค์กร']);
+    assert.ok(seen.length >= 3);
+    assert.ok(seen.every(s => s.host === 'org' && s.authorization === 'Bearer org-id-token'));
+    assert.equal((await signedIn.refresh()).updated, false);
+
+    // The organization's server is down: fails, and does not quietly switch to the older public release.
+    seen.length = 0;
+    orgStatus = 503;
+    await assert.rejects(signedIn.refresh(), /KNOWLEDGE_PACK_DOWNLOAD_FAILED/);
+    assert.ok(seen.every(s => s.host === 'org'));
+    assert.deepEqual(await titles(signedIn), ['เบี้ยเลี้ยงจากเครื่ององค์กร']);
+
+    // The organization does not publish knowledge (404): the public release, without the sign-in.
+    seen.length = 0;
+    orgStatus = 404;
+    const notManaged = manager('b');
+    assert.equal((await notManaged.refresh()).packVersion, '2026.12.04-abc');
+    assert.ok(seen.filter(s => s.host === 'public').every(s => s.authorization === undefined));
+
+    // Not signed in: the public release only.
+    seen.length = 0;
+    orgStatus = 200;
+    organization = undefined;
+    const signedOut = manager('c');
+    assert.deepEqual(await titles((await signedOut.refresh(), signedOut)), ['เบี้ยเลี้ยงจากชุดสาธารณะ']);
+    assert.ok(seen.every(s => s.host === 'public'));
+
+    // A managed policy address wins over the organization feed.
+    seen.length = 0;
+    organization = async () => ({ manifestUrl: `${org.origin}/ai/v1/knowledge/manifest.json`, authorization: 'Bearer org-id-token' });
+    policy = parsePolicy({ knowledgePack: { manifestUrl: publicUrl } }).policy;
+    const managed = manager('d');
+    await managed.refresh();
+    assert.ok(seen.every(s => s.host === 'public'));
+  } finally {
+    for (const s of [org.server, pub.server]) await new Promise<void>(resolve => s.close(() => resolve()));
+    await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});

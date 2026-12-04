@@ -85,6 +85,7 @@ import { Mcp } from './mcp';
 import { Sandbox } from './sandbox';
 import { adapter, closeClaudeSpares, listModels } from './providers';
 import { compatibleEndpoint, presetBaseUrl } from './preset-endpoint';
+import { organizationAiBaseUrl } from './organization-ai-config';
 import { LOCAL_PRESETS, localLimits } from './local-context';
 import { openRouterSignIn } from './openrouter-auth';
 import { ORGANIZATION_PRESET, PROVIDER_PRESETS, pickModel, presetFor } from '../src/provider-presets';
@@ -514,7 +515,21 @@ async function main() {
   function strictPrivacy(text: string, options?: any) {
     return privacy.evaluatePrivacyGate(vaultRedaction.mask(text, options?.credentialMetadata === true), options);
   }
-  const knowledgePack = new KnowledgePackManager(join(data, 'knowledge-pack'), root, () => policyState.policy);
+  const knowledgePack = new KnowledgePackManager(join(data, 'knowledge-pack'), root, () => policyState.policy, {
+    // Knowledge the organization's administrators publish on its own server (behind "AI ขององค์กร"), read with the
+    // employee's organization sign-in. Not signed in or not configured: the public Knowledge Pack, as before.
+    organization: async () => {
+      const policy = policyState.policy;
+      if (!policy.organizationAi || !policy.features.googleWorkspace || !policy.googleWorkspace) return undefined;
+      const account = organizationAccount();
+      if (!account) return undefined;
+      const token = await google.organizationIdentity(account.id, AbortSignal.timeout(30_000));
+      return {
+        manifestUrl: organizationAiBaseUrl(policy.organizationAi) + '/knowledge/manifest.json',
+        authorization: `Bearer ${token}`,
+      };
+    },
+  });
   loadQsRegister = () => {
     const activeBase = knowledgePack.activeRoot();
     const key = `${activeBase}:${knowledgePack.status().packVersion || 'bundled'}`;
