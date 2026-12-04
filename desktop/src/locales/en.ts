@@ -3830,6 +3830,10 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'หน้าตรวจใบเสร็จให้ "AI ขององค์กร" อ่านภาพใบเสร็จได้โดยตรงเมื่อโมเดลขององค์กรรับภาพ (และยังเทียบกับ OCR ในเครื่องได้เหมือนเดิม)':
+    'Receipt check lets the organization AI read receipt pictures directly when its gateway model supports vision (while still comparing against local OCR when enabled).',
+  'เมื่อใช้ "AI ขององค์กร" และลงชื่อบัญชีองค์กรแล้ว แอปจะดึงคลังความรู้ STeP ที่ผู้ดูแลอัปเดตจากหน้าเว็บบนเครื่ององค์กรให้อัตโนมัติ':
+    'When signed in to the organization AI, Desktop automatically pulls updates to STeP knowledge documents edited by administrators on the organization server.',
   'ร่าง TOR และเอกสารยาวบน AI ขององค์กรได้ครบขึ้น ขอความยาวคำตอบตามที่ระบบขององค์กรกำหนด และรอ AI ได้ 20 นาทีต่อขั้น':
     'Long TOR and document drafts on the organization AI finish more often: answers can be as long as the organization allows, and each AI step can take up to 20 minutes.',
   'ผู้ช่วยเบิกจ่ายและตรวจใบเสร็จรองรับค่าใช้จ่ายหมวด A (A1–A19) ที่ผ่านเงินยืมได้เลย':
