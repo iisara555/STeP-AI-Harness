@@ -678,7 +678,10 @@ export class ToolLoop {
           // Past the deadline nothing more runs. The model gets the refusal and one more chance to answer; a model that
           // still asks has its text kept if it wrote any, otherwise the tool-turn limit stands (no turns are burned).
           if (++refusals > FINAL_REFUSALS) {
-            const text = result.replace(/```step-tool[\s\S]*?(?:```|$)/g, '').trim();
+            const text = result
+              .replace(/```step-tool[\s\S]*?(?:```|$)/g, '')
+              .replace(/<(tool_use|tool_call)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, '')
+              .trim();
             if (text) return text;
             throw new Error('TOOL_TURN_LIMIT');
           }

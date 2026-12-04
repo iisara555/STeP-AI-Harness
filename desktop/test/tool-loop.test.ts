@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ToolLoop, TOOL_RULES, FAILED_TURNS, toolRemediationHint, type LoopHost } from '../electron/tool-loop';
 import { compact } from '../electron/compact';
 import { errorText } from '../src/messages';
-import { brokenRequests, loopRequests } from '../src/tools';
+import { brokenRequests, loopRequests, visibleStream } from '../src/tools';
 const request = (tool: string, input = '', args?: unknown) => '```step-tool\n' + JSON.stringify({ tool, input, args }) + '\n```';
 const signal = () => new AbortController().signal;
 test('agent file rules explain bounded search and exact staged patches with localized errors', () => {
@@ -850,4 +850,18 @@ test('TOOL_RULES exposes coding/tool-creation and direct google_workspace capabi
   const rows = JSON.parse(/<tool_results>\n([\s\S]+?)\n<\/tool_results>/.exec(prompts[1])![1]);
   assert.equal(rows[0].nextOffset, undefined);
   assert.equal(rows[0].text.length, 9000);
+});
+
+test('loopRequests and visibleStream handle XML <tool_use> and <tool_call> tags safely', () => {
+  const reply = '<tool_use> {"tool":"reference","input":"afp-category-a","args":{"action":"outline"}} </tool_use>';
+  assert.deepEqual(loopRequests(reply), [{ tool: 'reference', input: 'afp-category-a', args: { action: 'outline' } }]);
+  assert.equal(visibleStream('กำลังค้นหา...\n' + reply), 'กำลังค้นหา...');
+  assert.equal(visibleStream('กำลังค้นหา...\n<tool_use> {"tool":"reference"'), 'กำลังค้นหา...');
+
+  const callReply = '<tool_call>{"tool":"files","input":"notes.md"}</tool_call>';
+  assert.deepEqual(loopRequests(callReply), [{ tool: 'files', input: 'notes.md' }]);
+
+  const fencedExample = 'ตัวอย่าง:\n```xml\n<tool_use>{"tool":"reference","input":"x"}</tool_use>\n```';
+  assert.equal(loopRequests(fencedExample).length, 0);
+  assert.match(visibleStream(fencedExample), /<tool_use>/);
 });

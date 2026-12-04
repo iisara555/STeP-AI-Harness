@@ -105,12 +105,26 @@ function looseRequest(text: string) {
   const body = /^```(?:json)?\s*\n([\s\S]*?)\n?```$/.exec(cleaned)?.[1] ?? cleaned;
   return body.startsWith('{') && /"tool"\s*:/.test(body) ? [body] : [];
 }
-/** Parse explicit protocol fences, or a reply made of a single tool request. All arguments are still validated by the host. */
+/** Extract `<tool_use>...</tool_use>` and `<tool_call>...</tool_call>` payloads outside fenced code blocks. */
+function xmlToolRequests(text: string): string[] {
+  if (!text || (!/<tool_use\b/i.test(text) && !/<tool_call\b/i.test(text))) return [];
+  const bodies: string[] = [];
+  for (const [idx, segment] of text.split(/(```[\s\S]*?```)/g).entries()) {
+    if (idx % 2 === 1) continue;
+    for (const match of segment.matchAll(/<(tool_use|tool_call)\b[^>]*>\s*([\s\S]*?)\s*(?:<\/\1\s*>|$)/gi)) {
+      const body = match[2].trim();
+      if (body.startsWith('{')) bodies.push(body);
+    }
+  }
+  return bodies;
+}
+/** Parse explicit protocol fences, XML tool tags, or a reply made of a single tool request. All arguments are still validated by the host. */
 export function loopRequests(text: string): LoopRequest[] {
   const requests: LoopRequest[] = [];
   // A model may open the fence mid-sentence and end its reply without closing it; the last fence then runs to the end.
   const fenced = [...text.matchAll(/```step-tool[ \t]*\n([\s\S]*?)(?:```|$)/g)].map(match => match[1].trim());
-  for (const body of fenced.length ? fenced : looseRequest(text)) {
+  const candidates = fenced.length ? fenced : xmlToolRequests(text);
+  for (const body of candidates.length ? candidates : looseRequest(text)) {
     if (body.length > 250_000) continue;
     try {
       const { value: r, notes } = repairToolRequest(JSON.parse(body)) as { value: any; notes: string[] };
@@ -204,7 +218,8 @@ export function visibleStream(text: string) {
             .replace(/<document_patch>[\s\S]*?(?:<\/document_patch>|$)/gi, '')
             .replace(/<document_review>[\s\S]*?(?:<\/document_review>|$)/gi, '')
             .replace(/<\/?document_draft>/gi, '')
-            .replace(/<(?:\/?document_(?:draft|patch|review)|\/?think)[^>]*$/i, ''),
+            .replace(/<(tool_use|tool_call)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, '')
+            .replace(/<(?:\/?document_(?:draft|patch|review)|\/?think|\/?tool_(?:use|call))[^>]*$/i, ''),
     )
     .join('')
     .replace(/```(?:step-tool|json)?[ \t]*\n?\s*\{\s*"tool"\s*:[\s\S]*?(?:```|$)/g, '')
