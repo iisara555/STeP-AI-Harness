@@ -1105,7 +1105,7 @@ skills:
     domain: [governance, operations]
     process: [governance.meeting]
     path: skills/common/step-calendar-scheduler/SKILL.md
-    description: ลงนัดประชุมบนปฏิทินองค์กร calendar@step.cmu.ac.th ด้วยชื่อแบบ "(ตัวย่อ) หัวข้อ" จาก Sheet ตัวย่อพนักงาน ตรวจเวลาว่างเขตเวลาไทย และพรีวิวให้ยืนยันก่อนส่งคำเชิญผ่านเครื่องมือ Google ในแอป
+    description: ลงนัดประชุมบนปฏิทินองค์กร calendar@step.cmu.ac.th ด้วยชื่อแบบ "(ตัวย่อ) หัวข้อ" จากเอกสารชื่อย่อพนักงานในคลังความรู้ ตรวจเวลาว่างเขตเวลาไทย และพรีวิวให้ยืนยันก่อนส่งคำเชิญผ่านเครื่องมือ Google ในแอป
     governance:
       owner: ga
       reviewer: [qs, developer]
@@ -1116,7 +1116,7 @@ skills:
         stage: draft
     references:
       mandatory: [human-approval-rule, data-classification-rule]
-      optional: [naming-convention-rule]
+      optional: [naming-convention-rule, hr-personnel-welfare-2569, hr-service-channels]
 
   spreadsheet-work:
     owner: ga
