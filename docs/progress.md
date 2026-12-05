@@ -8,6 +8,8 @@ _Last updated: 2026-12-05_
 
 ## In flight
 
+- **Desktop 0.6.55 release (2026-12-05).** Ships long-chats phase 3 (chat notebook + exact reads of earlier turns, #481). Owner asked (2026-12-05) to deploy the long-chat work and continue with the remaining phases; the Webapp moves its pin to `desktop-v0.6.55` with its own notebook UI and `session_search` chat/chat_read.
+
 - **Long chats phase 3: chat notebook + exact reads of earlier turns (`claude/chat-notebook`, 2026-12-05).** Owner asked to continue with the remaining phases after 0–2. Each chat has a notebook (สมุดงาน, button beside the context gauge) of employee notes sent every turn as `<chat_notes>` (never summarized) and listing the STeP documents its answers used; `session_search` `args.action=chat|chat_read` reads this chat's own turns verbatim, and a summarized chat names the summarized turns (`Turns 1-N`); `task_state.earlierDocuments` lets the AI reopen documents by ID. Tests: `chat-notes.test.ts`, `session-history.test.ts`, long-chat eval probes, `chat-notes-smoke.mjs`. Merged after Desktop 0.6.53 was published (Webapp pin bump to 0.6.53 deployed separately); ships in 0.6.55 (0.6.54 went out first with the calendar routing). Webapp follows after its pin moves to 0.6.55.
 
 - **Desktop 0.6.54 release (2026-12-05).** Owner chose (2026-12-05, decision card) to release right away so the web picks up plain "นัดประชุม…" → `step-calendar-scheduler` (#483) and then moves its pin to `desktop-v0.6.54`. Also carries the chat notebook (phase 3) if it is merged before the release run.
