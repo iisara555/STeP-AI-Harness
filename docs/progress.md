@@ -8,6 +8,8 @@ _Last updated: 2026-12-05_
 
 ## In flight
 
+- **Skill Authoring Standard v3 (2026-12-05).** New Skills use v3. The standard, authoring Skill and checklist now agree on the required sections, conditional links directly from `SKILL.md`, and how to match instruction detail to task risk. Owner review is pending.
+
 - **Desktop 0.6.55 release blocked by smoke request decoding (2026-12-05).** The Windows release build failed 3 times; the claim-case chat smoke's fake AI server decoded each request chunk on its own, so a Thai character split between chunks became U+FFFD and the question was not found (prompt grew with #481). Smoke servers now `setEncoding('utf8')` before reading. App-side readers that concatenate child-process chunks the same way (`electron/handoff.ts`, `antigravity-mcp-bridge.ts`) are worth the same check in a separate PR.
 
 - **Desktop 0.6.55 release (2026-12-05).** Ships long-chats phase 3 (chat notebook + exact reads of earlier turns, #481). Owner asked (2026-12-05) to deploy the long-chat work and continue with the remaining phases; the Webapp moves its pin to `desktop-v0.6.55` with its own notebook UI and `session_search` chat/chat_read.

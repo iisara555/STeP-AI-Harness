@@ -1,10 +1,10 @@
 # STeP Skill Contract
 
-ใช้เป็น checklist ตอนสร้างหรือ review Skill ไม่จำเป็นต้องยัดทุกหัวข้อลง SKILL.md หากไม่มีประโยชน์ต่อ runtime
+ใช้เช็กลิสต์นี้ตอนสร้างหรือทบทวน Skill เก็บรายละเอียดการออกแบบที่ใช้เฉพาะบางกรณีไว้ในไฟล์อ้างอิง
 
-## Standard v2 runtime skeleton
+## โครง Skill Standard v3
 
-Skill ใหม่ต้องประกาศ `standardVersion: 2` และมีหัวข้อ `##` ครบ:
+Skill ใหม่ประกาศ `standardVersion: 3` และมีหัวข้อ `##` ครบ 13 หัวข้อ
 
 1. Purpose
 2. เมื่อควรใช้
@@ -15,8 +15,12 @@ Skill ใหม่ต้องประกาศ `standardVersion: 2` และ�
 7. Authority
 8. Handoff
 9. Guardrails
+10. Environment
+11. Pitfalls
+12. Verification
+13. Maintenance
 
-หัวข้อเหล่านี้เป็น runtime/review skeleton; รายละเอียด methodology, templates และตัวอย่างยาวให้ย้ายไป references/scripts/templates ตาม Progressive Disclosure
+ใน Maintenance ให้ใส่บรรทัด `อัปเดตล่าสุด: YYYY-MM-DD` และเงื่อนไขที่ต้องปรับ Skill
 
 ## Required design decisions
 
@@ -44,14 +48,14 @@ Skill ใหม่ต้องประกาศ `standardVersion: 2` และ�
 
 เพิ่ม authority/privacy/action cases เมื่อเกี่ยวข้อง
 
-Skill ใหม่เก็บเคสเหล่านี้ใน `evals/skills/<skill>.json` และต้องมีตัวอย่างคำตอบที่ดีใน `examples/` ของ Skill ซึ่ง `test/skill-evals.test.js` บังคับใน CI รายละเอียด: [eval-and-baseline.md](eval-and-baseline.md)
+Skill ใหม่เก็บเคสเหล่านี้ใน `evals/skills/<skill>.json` และมีตัวอย่างคำตอบที่ดีใน `examples/` ของ Skill ใช้คู่มือ eval ที่ลิงก์จากขั้น Baseline → Change → Eval ใน `SKILL.md` เมื่อต้องเขียนหรือทบทวนเคส
 
 ## Promotion rule
 
 `draft → pilot` ต้องมี:
 - registry + router integrity
 - dependency check
-- positive/negative/collision eval อย่างน้อย
+- eval ครบทั้ง `positive`, `antiTrigger`, `collision` และ `missingSource` ที่ผ่านการตรวจ routing
 - source/authority mapping
 - ไม่มี known critical safety issue
 
@@ -65,7 +69,8 @@ Core SKILL.md ควรอ่านง่ายและมีเฉพาะส
 - templates/
 - assets/
 
-ทุก local dependency ที่อ้างจาก SKILL.md ต้องมีไฟล์จริงและถูกแจกไปกับ package
+ตรวจว่าทุกไฟล์ที่ต้องใช้มีลิงก์ตรงจากขั้นตอนที่เกี่ยวข้องใน `SKILL.md` ระบุเงื่อนไขที่ต้องเปิด และถูกแจกไปกับ package
+
 ## Router consumer-scope rule
 
 - `teams.primary` = owner/primary operator
