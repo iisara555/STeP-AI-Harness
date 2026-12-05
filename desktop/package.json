@@ -35,6 +35,7 @@
     "eval:diagnostics": "tsx eval/diagnostics-summary.ts",
     "eval:long-task": "tsx eval/long-task-replay.ts",
     "eval:long-task:live": "tsx eval/long-task-live.ts",
+    "eval:long-chat": "tsx eval/long-chat-recall.ts",
     "eval:office": "tsx eval/office-usability.ts",
     "eval:skill-benefit": "node eval/office-skill-benefit/eval.mjs",
     "eval:harness-parity": "node eval/harness-parity/eval.mjs"

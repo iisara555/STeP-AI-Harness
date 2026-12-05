@@ -33,7 +33,10 @@ test('recent turns that fit stay word for word, not only the last two', async ()
     options(async () => 'Checkpoint', { budget: 12_000 }),
   );
   assert.equal(result.method, 'summary');
-  assert.deepEqual(conversationOf(result.prompt), recent);
+  // Every short recent turn stays word for word; earlier long turns may stay too while they fit the recent share.
+  const kept = conversationOf(result.prompt);
+  assert.deepEqual(kept.slice(-recent.length), recent);
+  assert.ok(kept.length < messages.length, 'earlier turns were summarized');
   // On a small budget the tail falls back to the last two turns, as before.
   const small = await compact(
     section(
