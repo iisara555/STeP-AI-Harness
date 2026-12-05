@@ -12,6 +12,8 @@ const draft = (await readFile(new URL('./fixtures/step-invitation.md', import.me
 const calls = [];
 const server = createServer(async (request, response) => {
   let body = '';
+  // Decoded as one stream: a Thai character split between two chunks would otherwise turn into U+FFFD.
+  request.setEncoding('utf8');
   for await (const chunk of request) body += chunk;
   if (request.method !== 'POST') return response.writeHead(404).end();
   const input = JSON.parse(body);

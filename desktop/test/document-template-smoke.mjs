@@ -16,6 +16,8 @@ const pendingHooks = [],
   pendingProviders = [];
 const server = createServer(async (req, res) => {
   let body = '';
+  // Decoded as one stream: a Thai character split between two chunks would otherwise turn into U+FFFD.
+  req.setEncoding('utf8');
   for await (const chunk of req) body += chunk;
   if (req.method === 'GET') return res.writeHead(404).end();
   if (req.url === '/hook') {
