@@ -6,6 +6,10 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.54',
+    items: () => [t('คำขอ "นัดประชุม…" ใช้ Skill นัดประชุมลงปฏิทินองค์กรให้เอง ถ้าจะลงปฏิทินส่วนตัวให้บอกว่า "ปฏิทินส่วนตัว"')],
+  },
+  {
     version: '0.6.53',
     items: () => [
       t(
