@@ -4,10 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 ## In flight
 
+- **Long chats remember like Claude (`claude/long-chat-memory`, 2026-12-05).** Owner asked why long web/Desktop chats forget and chose phases 0–2 of the plan. A 60-turn synthetic chat (`npm run eval:long-chat`, real WorkService/router/compact, scripted model whose summaries keep nothing) showed that once a chat passed the budget it was summarized on every turn (39 summary calls in 60 turns at 48k), after which only 4 of 7 early facts reached the model, and a per-turn memory section before the conversation left 31–43% of each request reusable by a prompt cache. Now: the last summary stands while it and newer turns fit (recent share 35%, cap 40k), the checkpoint holds up to 4,000 tokens, up to 40 earlier employee requests stay verbatim beside it, the summary sits just before the conversation, and the conversation leads the prompt with the per-turn parts (memory, routing, task_state, knowledge, request) after it. Result: 7/7 facts at every probe, 11 summary calls (6 with a 128k window), 70–74% reusable. Web gets it after its pin moves to the next Desktop release; the 128k window is Webapp's own PR. Waits on: owner review, release.
 - **Desktop 0.6.52 release (2026-12-04).** Owner asked for a new release integrating receipt-picture vision on "AI ขององค์กร" (#472) and organization knowledge feed from `ik-node-01` (#473), paired with the live Web + Cloud Workspace + AI Gateway (`STEP_KNOWLEDGE_DATA_ROOT`) deployment on `ik-node-01`.
 
 - **Organization knowledge from the organization's server (`claude/desktop-org-knowledge-feed`, 2026-12-04).** The owner chose to edit Skills and knowledge from the web admin page and keep them on ik-node-01 instead of the public repository (knowledge first). Desktop's Knowledge Pack refresh now reads `<organizationAi.url>/v1/knowledge/manifest.json` with the organization Google ID token while the employee is signed in to "AI ขององค์กร" (token sent only to that origin, every file still SHA-256 checked); 404 keeps the public GitHub pack, other failures keep the installed pack. Needs the Webapp PRs that add the web editor and the gateway feed, then a Desktop release. Skills from the server come next.

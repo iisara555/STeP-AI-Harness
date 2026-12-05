@@ -1983,19 +1983,17 @@ export class WorkService {
             plan: steps.map((s: any) => ({ id: s.id, skill: s.skill || s.skillId, description: s.description })),
             completedSteps: index,
           });
+        // What stays the same from turn to turn comes first (the conversation grows only at its end, and files are only
+        // added), and what changes each turn after it, so a provider's prompt cache reuses the conversation's start.
         let prompt = [
+          ...(!textOnly && !directLookup ? [section('conversation', JSON.stringify(history))] : []),
+          ...(!textOnly && (chat || fromConversation) ? [section('conversation_files', filesSection)] : []),
           extra?.text || '',
           section('routing_contract', JSON.stringify(contract)),
           section('task_state', taskState()),
-          ...(!textOnly && !directLookup ? [section('conversation', JSON.stringify(history))] : []),
           // A reference to earlier work ("หัวข้อ 2 หมายถึงอะไร") needs the draft it points at; a new task never sees it.
           ...(!textOnly ? [section('current_draft', target ? targetText : revising || (!chat && carriesPrevious) ? working : '')] : []),
-          ...(!textOnly
-            ? [
-                ...(chat || fromConversation ? [section('conversation_files', filesSection)] : []),
-                ...(!chat ? [section('source_document', attachments)] : []),
-              ]
-            : []),
+          ...(!textOnly && !chat ? [section('source_document', attachments)] : []),
           ...(known.length
             ? [
                 section('organization_knowledge', knowledgeText(given)),
