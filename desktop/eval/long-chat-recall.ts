@@ -88,7 +88,14 @@ type Call = { system: string; prompt: string };
 export type ScenarioResult = {
   name: string;
   budget: number;
-  probes: { turn: number; reached: string[]; missing: string[]; inputTokens: number }[];
+  probes: {
+    turn: number;
+    reached: string[];
+    missing: string[];
+    inputTokens: number;
+    keepsChatNote: boolean;
+    namesSummarizedTurns: boolean;
+  }[];
   summaryCalls: number;
   maxInputTokens: number;
   /** Share of each answering call's request that matches the previous answering call's start, averaged over turns 2–60. */
@@ -102,6 +109,8 @@ const sharedPrefix = (a: string, b: string) => {
   while (i < n && a.charCodeAt(i) === b.charCodeAt(i)) i++;
   return i;
 };
+
+export const CHAT_NOTE = 'สรุปท้ายคำตอบทุกครั้งเป็นข้อ ๆ ไม่เกิน 3 ข้อ';
 
 export async function runScenario(scenario: Scenario, turns = 60): Promise<ScenarioResult> {
   const [routing, boundary, privacy, catalog] = await Promise.all([
@@ -173,6 +182,8 @@ export async function runScenario(scenario: Scenario, turns = 60): Promise<Scena
     () => {},
   );
   const session = store.create('org', 'cc');
+  // The employee's note in the chat's notebook (สมุดงาน) reaches the model on every turn, summarized or not.
+  store.save({ ...store.session(session.id), chatNotes: [{ text: CHAT_NOTE, at: new Date(0).toISOString() }] });
   const statuses: Record<string, number> = {};
   for (turn = 1; turn <= turns; turn++) {
     await service.run(session.id, OPENING[turn] || followUp(turn), '', true, undefined, 'chat');
@@ -196,6 +207,9 @@ export async function runScenario(scenario: Scenario, turns = 60): Promise<Scena
       reached,
       missing: FACTS.map(f => f.id).filter(id => !reached.includes(id)),
       inputTokens: tokens(sent),
+      // Once summarized, the request names the summarized turns so the AI can read one word for word (chat_read).
+      keepsChatNote: sent.includes(CHAT_NOTE),
+      namesSummarizedTurns: /Turns 1-\d+ of this chat are summarized above/.test(sent),
     };
   });
   let shares = 0;

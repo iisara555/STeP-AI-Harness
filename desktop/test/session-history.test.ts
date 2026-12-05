@@ -8,7 +8,8 @@ import { ToolGate } from '../electron/tool-gate';
 import { Approvals } from '../electron/approvals';
 import { Questions } from '../electron/questions';
 import { defaultPolicy } from '../electron/policy';
-import { readHistory, searchHistory } from '../electron/session-history';
+import { readHistory, readThisChatTurn, searchHistory, searchThisChat } from '../electron/session-history';
+import { summarizedTurnsNote } from '../electron/compact';
 import { loopRequests } from '../src/tools';
 import { TOOL_RULES } from '../electron/tool-loop';
 import type { Harness } from '../electron/service';
@@ -132,4 +133,42 @@ test('the AI can call session_search through the tool protocol, and the prompt t
     0,
   );
   assert.match(TOOL_RULES, /session_search\(input=words/);
+});
+
+// Phase 3 of the long-chat plan: after a long chat is summarized, the AI reads an earlier turn of the same chat word for
+// word instead of guessing from the summary.
+test('this chat’s own turns can be searched and read verbatim, numbered as the summary names them', async () => {
+  const h = history();
+  const s = h.store.session(h.current);
+  s.messages.push(
+    { role: 'status', text: 'กำลังค้นเอกสาร', at: s.updatedAt },
+    { role: 'user', text: 'ค่าที่พักคืนละ 1,450 บาท พักโรงแรมในตัวเมือง', at: s.updatedAt },
+    { role: 'assistant', text: 'รับทราบ ' + 'ข'.repeat(7000), at: s.updatedAt, docSources: ['ระเบียบค่าเดินทาง'] },
+  );
+  h.store.put('session', s.id, s);
+  const found = searchThisChat(h.store, h.current, '1,450');
+  assert.equal(found.turns, 4, 'status lines are not turns');
+  assert.deepEqual(
+    found.results.map(r => [r.turn, r.role]),
+    [[3, 'user']],
+  );
+  assert.match(found.results[0].snippet, /1,450 บาท/);
+  assert.equal(searchThisChat(h.store, h.current, '').results[0].turn, 4, 'no words lists the newest turns');
+  const first = readThisChatTurn(h.store, h.current, '4');
+  assert.equal(first.text.length, 6000);
+  assert.equal(first.truncated, true);
+  assert.deepEqual(first.documents, ['ระเบียบค่าเดินทาง']);
+  const rest = readThisChatTurn(h.store, h.current, '4', first.nextOffset);
+  assert.equal(first.text + rest.text, s.messages.at(-1)!.text);
+  assert.equal(rest.truncated, undefined);
+  for (const bad of ['0', '5', 'x']) assert.throws(() => readThisChatTurn(h.store, h.current, bad), /TURN_NOT_FOUND/);
+  assert.throws(() => searchThisChat(h.store, h.current, '', 11), /INVALID_INPUT/);
+  assert.match(summarizedTurnsNote(12), /Turns 1-12 .*chat_read/);
+  assert.equal(summarizedTurnsNote(0), '');
+
+  const [request] = loopRequests(
+    '```step-tool\n' + JSON.stringify({ tool: 'session_search', input: '3', args: { action: 'chat_read' } }) + '\n```',
+  );
+  assert.equal(request.args?.action, 'chat_read');
+  assert.match(TOOL_RULES, /args\.action=chat_read with input=turn number/);
 });

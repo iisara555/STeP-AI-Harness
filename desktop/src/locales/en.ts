@@ -4112,4 +4112,16 @@ export const en: Record<string, string> = {
   แก้ชื่อช่วงเซลล์: 'Update named range',
   ลบชื่อช่วงเซลล์: 'Delete named range',
   ค้นหาและแทนที่ข้อความ: 'Find and replace',
+  'สิ่งที่ AI ต้องยึดตลอดแชตนี้ และเอกสารที่ใช้': 'What the AI keeps to for this whole chat, and the documents it used',
+  สมุดงาน: 'Notes',
+  สมุดงานของแชตนี้: 'Notes for this chat',
+  'AI เห็นบันทึกนี้ทุกครั้งที่ตอบในแชตนี้ แม้แชตยาวจนต้องย่อ':
+    'The AI sees these notes on every answer in this chat, even after a long chat is summarized.',
+  ลบบันทึก: 'Delete note',
+  'เช่น งบไม่เกิน 18,450 บาท ห้ามใช้คำว่า ด่วนที่สุด': 'For example: budget at most 18,450 baht; never use the word "urgent"',
+  บันทึกใหม่: 'New note',
+  'บันทึกไม่สำเร็จ ลองอีกครั้ง': 'Could not save. Try again.',
+  'เอกสาร STeP ที่ใช้ในแชตนี้': 'STeP documents used in this chat',
+  ข้อความเก่าในแชตนี้: 'Earlier messages in this chat',
+  เพิ่ม: 'Add',
 };

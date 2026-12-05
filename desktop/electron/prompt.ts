@@ -12,6 +12,7 @@ const SECTIONS = [
   'routing_contract',
   'conversation',
   'conversation_files',
+  'chat_notes',
   'current_draft',
   'source_document',
   'organization_knowledge',
