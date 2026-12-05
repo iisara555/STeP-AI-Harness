@@ -3830,6 +3830,8 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'ปรับมาตรฐานการเขียน Skill v3 สำหรับผู้ดูแลและนักพัฒนา ให้แต่ละขั้นมีเกณฑ์ตรวจผล และเปิดเอกสารอ้างอิงได้จากขั้นตอนที่ใช้':
+    'Skill authoring standard v3 gives administrators and developers a way to verify each step and open references directly from the step that uses them.',
   'แต่ละแชตมี "สมุดงาน" ใต้ช่องพิมพ์ จดสิ่งที่ AI ต้องยึดตลอดแชต และดูเอกสาร STeP ที่แชตนั้นใช้ แชตยาวที่ถูกย่อแล้ว AI เปิดอ่านข้อความเก่าตรงตัวได้':
     'Each chat has a notebook below the message box: note what the AI must keep to for the whole chat and see the STeP documents it used. In long, summarized chats the AI can reread earlier messages word for word.',
   'คำขอ "นัดประชุม…" ใช้ Skill นัดประชุมลงปฏิทินองค์กรให้เอง ถ้าจะลงปฏิทินส่วนตัวให้บอกว่า "ปฏิทินส่วนตัว"':
