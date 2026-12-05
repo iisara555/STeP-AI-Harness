@@ -116,6 +116,8 @@ export type CompactOptions = {
   budget?: number;
   maxPromptBytes?: number;
   reactive?: boolean;
+  /** The conversation is this chat from its first turn, so summarized turns can be named by number for chat_read. */
+  chatTurns?: boolean;
   signal: AbortSignal;
   summarize: (data: string) => Promise<string>;
   privacy: (text: string) => string;
@@ -144,6 +146,7 @@ const preview = (text: string, limit: number) =>
   text.length > limit ? text.slice(0, limit) + '\n[Compacted preview; full content remains in local session/tool cache.]' : text;
 
 const PROTECTED_TAGS = new Set([
+  'chat_notes',
   'routing_contract',
   'task_state',
   'current_message',
@@ -372,10 +375,16 @@ const SUMMARY_RESERVE = 8_000;
 export const USER_FACTS_TOKENS = 6_000;
 
 /** The summary goes just before the conversation it stands for, so both stay at the request's start turn after turn. */
-function placeSummary(items: Part[], text: string) {
+/** Points the AI at the exact words of the summarized turns (numbered as session_search args.action=chat_read reads them). */
+export const summarizedTurnsNote = (covered: number) =>
+  covered > 0
+    ? `Turns 1-${covered} of this chat are summarized above. When a detail you need from them is missing here and tools are available, read that turn's exact text with session_search args.action=chat_read (input=turn number) instead of guessing.`
+    : '';
+
+function placeSummary(items: Part[], text: string, covered = 0) {
   const rest = items.filter(part => part.tag !== 'context_summary');
   const at = rest.findIndex(part => part.tag === 'conversation');
-  const summary = { tag: 'context_summary', text };
+  const summary = { tag: 'context_summary', text: [text, summarizedTurnsNote(covered)].filter(Boolean).join('\n\n') };
   if (at < 0) return [...rest, summary];
   return [...rest.slice(0, at), summary, ...rest.slice(at)];
 }
@@ -486,7 +495,7 @@ export async function compact(prompt: string, options: CompactOptions): Promise<
         const facts = preserveUserFacts(earlier, shown, Math.min(USER_FACTS_TOKENS, Math.floor(roomForHistory / 4)));
         const context = [shown, facts ? options.privacy(facts) : ''].filter(Boolean).join('\n\n');
         const before = items;
-        items = placeSummary(items, context);
+        items = placeSummary(items, context, options.chatTurns ? reusable.covered : 0);
         trimmedConversation.text = JSON.stringify(messages.slice(reusable.covered));
         if (context && fits(build())) {
           cut = reusable.covered;
@@ -516,7 +525,7 @@ export async function compact(prompt: string, options: CompactOptions): Promise<
         const facts = preserveUserFacts(earlier, displaySummary, Math.min(USER_FACTS_TOKENS, Math.floor(roomForHistory / 4)));
         const context = [displaySummary, facts ? options.privacy(facts) : ''].filter(Boolean).join('\n\n');
         if (!context) throw new Error('CONTEXT_LIMIT');
-        items = placeSummary(items, context);
+        items = placeSummary(items, context, options.chatTurns ? earlier.length : 0);
         method = 'summary';
       }
 

@@ -11,6 +11,11 @@ for (const scenario of SCENARIOS) {
     const result = await runScenario(scenario);
     for (const probe of result.probes)
       assert.deepEqual(probe.missing, [], `turn ${probe.turn}: ${probe.reached.length}/${FACTS.length} early facts reached the model`);
+    assert.ok(
+      result.probes.every(probe => probe.keepsChatNote),
+      'the chat notebook reaches the model on every probed turn',
+    );
+    assert.ok(result.probes.at(-1)!.namesSummarizedTurns, 'a summarized chat tells the AI it can read earlier turns exactly');
     assert.ok(result.summaryCalls <= 15, `${result.summaryCalls} summary calls in 60 turns`);
     assert.ok(result.reusedShare >= 0.6, `${Math.round(result.reusedShare * 100)}% of each request reused`);
     assert.ok(result.maxInputTokens <= result.budget + 1000, `largest request ${result.maxInputTokens} tokens, budget ${result.budget}`);

@@ -58,6 +58,7 @@ import {
   Minus as StillMinus,
   Monitor as StillMonitor,
   Moon as StillMoon,
+  NotebookPen as StillNotebookPen,
   OctagonAlert as StillOctagonAlert,
   PanelLeft as StillPanelLeft,
   PanelRight as StillPanelRight,
@@ -236,6 +237,7 @@ export const Mic = /* @__PURE__ */ animated(StillMic, 'Mic', 'turn');
 export const Minus = /* @__PURE__ */ animated(StillMinus, 'Minus', 'pulse');
 export const Monitor = /* @__PURE__ */ animated(StillMonitor, 'Monitor', 'pulse');
 export const Moon = /* @__PURE__ */ animated(StillMoon, 'Moon', 'turn');
+export const NotebookPen = /* @__PURE__ */ animated(StillNotebookPen, 'NotebookPen', 'pulse');
 export const OctagonAlert = /* @__PURE__ */ animated(StillOctagonAlert, 'OctagonAlert', 'pulse');
 export const PanelLeft = /* @__PURE__ */ animated(StillPanelLeft, 'PanelLeft', 'left');
 export const PanelRight = /* @__PURE__ */ animated(StillPanelRight, 'PanelRight', 'right');

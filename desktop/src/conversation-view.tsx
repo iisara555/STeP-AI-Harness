@@ -30,6 +30,7 @@ import {
 import { ArtifactsList, type OpenedArtifact } from './artifacts-list';
 import { CLAUDE_CODE, connectionName, effortLabel, errorText, explainError } from './messages';
 import { ChatMarkdown, visibleAnswer } from './chat-markdown';
+import { ChatNotes } from './chat-notes';
 import { ContextWindowGauge } from './context-window-gauge';
 import { FeedbackButtons } from './feedback';
 import { GoogleChangesList } from './google-changes-list';
@@ -1613,6 +1614,16 @@ export function ConversationView({ v }: { v: AppView }) {
               <div className="composer-usage">
                 {workMode !== 'image' && (
                   <ContextWindowGauge session={session} connectionId={connection?.id} model={currentModel} onEvent={api.onEvent} />
+                )}
+                {session && session.messages.length > 0 && workMode !== 'image' && (
+                  <ChatNotes
+                    session={session}
+                    save={async notes => {
+                      const saved = await api.call('chatNotesSave', { id: session.id, notes });
+                      await refresh();
+                      return saved;
+                    }}
+                  />
                 )}
                 <InlineQuotaChip account={activeUsageAccount} activeModel={currentModel} onClick={() => setUsageOpen(true)} />
               </div>
