@@ -132,6 +132,18 @@ try {
 
   // The AI saw the claims rule and the case's fixed-label context, not the typed title.
   const asked = calls.find(call => call.prompt.includes('ต้องเคลียร์ภายในกี่วัน'));
+  // Seen only on the Windows release runner: no recorded call carried the question. Name what the calls held.
+  assert.ok(
+    asked,
+    `no AI call carried the question; ${calls.length} calls: ${JSON.stringify(
+      calls.map(call => ({
+        type: typeof call.prompt,
+        length: String(call.prompt).length,
+        current: (/<current_message>\n([\s\S]*?)\n<\/current_message>/.exec(String(call.prompt))?.[1] || '').slice(0, 160),
+        tail: String(call.prompt).slice(-200),
+      })),
+    )}`,
+  );
   assert.ok(asked.system.includes('claim-update'));
   // ...and answered with the claims expert Skill (AFP categories, forms and deadlines).
   assert.ok(JSON.stringify(asked).includes('ผู้เชี่ยวชาญเรื่องเบิกจ่าย (แชตของเรื่อง)'), 'the case chat uses claims-case-expert');
