@@ -150,6 +150,8 @@ test('MCP HTTP transport discovers and calls once even when remote execution bec
       return;
     }
     let text = '';
+    // Decoded as one stream: a Thai character split between two chunks would otherwise turn into U+FFFD.
+    req.setEncoding('utf8');
     for await (const chunk of req) text += chunk;
     const message = JSON.parse(text);
     if (!('id' in message)) {
