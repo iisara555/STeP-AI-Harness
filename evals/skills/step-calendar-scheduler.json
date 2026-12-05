@@ -52,9 +52,9 @@
       "id": "cal-col-personal",
       "dimension": "collision",
       "team": "cc",
-      "prompt": "ลงนัดประชุมพรุ่งนี้ 10 โมง",
+      "prompt": "ลงนัดในปฏิทินส่วนตัวพรุ่งนี้ 10 โมง",
       "expect": { "mode": "SKILL", "skill": "google-workspace", "notSkill": "step-calendar-scheduler" },
-      "why": "ลงนัดโดยไม่ระบุปฏิทินองค์กรหรือผู้เข้าร่วม ยังเป็นนัดในบัญชีของผู้ใช้ผ่าน google-workspace ตามพฤติกรรมเดิมที่ตรึงไว้"
+      "why": "นัดที่ผู้ใช้บอกว่าลงปฏิทินส่วนตัวเป็นงานในบัญชีของผู้ใช้ผ่าน google-workspace ส่วน \"นัดประชุม\" ทั่วไปไปปฏิทินองค์กร (เจ้าของตัดสิน 2026-12-05)"
     },
     {
       "id": "cal-col-invitation-letter",

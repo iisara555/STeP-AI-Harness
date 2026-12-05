@@ -103,8 +103,7 @@ export const QUALIFIED_INTENT_RULES = [
     ],
   },
   // Booking on the organization calendar (calendar@step.cmu.ac.th), finding a
-  // shared free slot or moving/cancelling a meeting. A plain "ลงนัดประชุม"
-  // stays a personal google-workspace request; an official invitation letter
+  // shared free slot or moving/cancelling a meeting. An official invitation letter
   // or minutes stay with their writing Skills.
   {
     intent: 'calendar-scheduling',
@@ -114,6 +113,18 @@ export const QUALIFIED_INTENT_RULES = [
       'เลื่อนนัด', 'เลื่อนประชุม', 'ยกเลิกนัด', 'ยกเลิกประชุม', 'find a free slot', 'reschedule',
     ],
     none: ['หนังสือ', 'บันทึกข้อความ', 'รายงานการประชุม', 'สรุปการประชุม', 'สรุปประชุม'],
+  },
+  // A plain "นัดประชุม…" is work, so it goes on the organization calendar too
+  // (owner 2026-12-05). Looking at one's own meetings, a personal calendar, or a
+  // personal appointment without "ประชุม" stays with google-workspace.
+  {
+    intent: 'calendar-scheduling',
+    any: ['นัดประชุม', 'นัดคุยงาน', 'schedule a meeting', 'book a meeting'],
+    none: [
+      'หนังสือ', 'บันทึกข้อความ', 'รายงานการประชุม', 'สรุปการประชุม', 'สรุปประชุม', 'สรุปนัด',
+      'ปฏิทินส่วนตัว', 'ปฏิทินของฉัน', 'ปฏิทินของผม', 'ปฏิทินของหนู', 'ปฏิทินตัวเอง', 'นัดส่วนตัว', 'primary',
+      'มีนัดประชุม', 'ดูนัด', 'เช็กนัด', 'เช็คนัด', 'ตรวจนัด', 'นัดประชุมอะไร', 'นัดประชุมไหม', 'นัดประชุมกี่',
+    ],
   },
   // Native Google work needs both a named service and an operation. A passing
   // mention of Google, or an attached local Office file, keeps its own routing.
