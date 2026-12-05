@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { t } from './i18n';
 import { NotebookPen, X } from './icons';
 import type { ChatNote, Session } from './types';
@@ -26,6 +26,13 @@ export function ChatNotes({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Escape closes the panel wherever focus is (a disabled button drops focus to the page after a note is added).
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [open]);
   const notes = session.chatNotes || [];
   const documents = chatDocuments(session);
   const write = async (next: string[]) => {
@@ -62,14 +69,7 @@ export function ChatNotes({
       {open && (
         <>
           <div className="menu-backdrop" onClick={() => setOpen(false)} />
-          <section
-            className="chat-notes-panel"
-            role="dialog"
-            aria-label={t('สมุดงานของแชตนี้')}
-            onKeyDown={e => {
-              if (e.key === 'Escape') setOpen(false);
-            }}
-          >
+          <section className="chat-notes-panel" role="dialog" aria-label={t('สมุดงานของแชตนี้')}>
             <p className="chat-notes-hint">{t('AI เห็นบันทึกนี้ทุกครั้งที่ตอบในแชตนี้ แม้แชตยาวจนต้องย่อ')}</p>
             {notes.length > 0 && (
               <ul className="chat-notes-list">
