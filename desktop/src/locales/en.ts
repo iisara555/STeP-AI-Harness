@@ -3830,6 +3830,8 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'คำขอ "นัดประชุม…" ใช้ Skill นัดประชุมลงปฏิทินองค์กรให้เอง ถ้าจะลงปฏิทินส่วนตัวให้บอกว่า "ปฏิทินส่วนตัว"':
+    '"Book a meeting…" requests now use the organization calendar Skill automatically; say "personal calendar" to book on your own calendar.',
   'แชตยาว ๆ จำเรื่องที่คุยไว้ตอนต้นได้ดีขึ้น: ย่อบทสนทนาเฉพาะเมื่อเต็มจริง เก็บคำขอเดิมของคุณไว้ตรงตัว และตอบเร็วขึ้นกับ AI ที่ใช้ prompt cache':
     'Long chats remember what was agreed early on: the chat is summarized only when it is really full, your earlier requests are kept word for word, and answers come faster from AI that caches prompts.',
   'Skill ฉบับร่าง "นัดประชุมลงปฏิทินองค์กร" ลงนัดบนปฏิทิน calendar@step.cmu.ac.th พร้อมพรีวิวให้ยืนยันก่อนส่งคำเชิญ':
