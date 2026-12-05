@@ -1487,6 +1487,29 @@ skills:
       escalate: {}
       human_only: {}
 
+  - name: step-calendar-scheduler
+    cluster: governance-operations
+    domain: governance
+    processId: governance.meeting
+    teams:
+      primary: [ga]
+      consumers: [cc, afp, imo, sit, mi, piti, qs]
+    description: ลงนัดประชุมและเชิญพนักงานบนปฏิทินองค์กร calendar@step.cmu.ac.th หาเวลาว่างของผู้เข้าร่วม ตั้งชื่อนัด "(ตัวย่อ) หัวข้อ" และพรีวิวให้ยืนยันก่อนส่งคำเชิญ; ไม่ใช้ดูนัดของตัวเอง สรุปบันทึกประชุม หรือจองห้องประชุม
+    intent: [calendar-scheduling]
+    triggers: [ปฏิทินองค์กร, ลงปฏิทินองค์กร, ลงนัดปฏิทินองค์กร, ปฏิทินกลาง, calendar@step, calendar@step.cmu.ac.th, หาเวลาว่าง, หาเวลาว่างของ, หาเวลาประชุม, หาเวลาที่ทุกคนว่าง, หาช่วงเวลาว่าง, เวลาว่างตรงกัน, เชิญเข้าประชุม, ส่งคำเชิญประชุม, เชิญพนักงานประชุม, นัดประชุมทีม, นัดประชุมกับ, เลื่อนนัดประชุม, เลื่อนนัด, เลื่อนประชุม, ยกเลิกนัดประชุม, ยกเลิกนัด, ยกเลิกประชุม, ตัวย่อพนักงาน, find a free slot, free slot, book a meeting, schedule a meeting, reschedule meeting, cancel meeting, invite staff]
+    paths: ["**/step-calendar-scheduler/**"]
+    fileTypes: []
+    requires: [meeting_time, attendees]
+    scope:
+      allow:
+        - ตีความคำขอนัด หาตัวย่อและอีเมลจากเอกสารชื่อย่อพนักงานในคลังความรู้ และตรวจเวลาว่างเท่าที่ปฏิทินแชร์ไว้
+        - สร้างนัดบน calendar@step.cmu.ac.th หลังผู้ใช้ยืนยันพรีวิวและหน้าต่างยืนยันของแอป
+      escalate:
+        org_wide_or_external_invite:
+          skill: data-privacy-compliance
+          description: เชิญทั้งองค์กร เกิน 20 คน หรือมีผู้เข้าร่วมภายนอกที่ต้องตรวจข้อมูลก่อนส่งคำเชิญ
+      human_only: {}
+
   - name: spreadsheet-work
     cluster: governance-operations
     domain: operations

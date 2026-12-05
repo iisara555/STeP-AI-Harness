@@ -1099,6 +1099,25 @@ skills:
       mandatory: [human-approval-rule, data-classification-rule]
       optional: []
 
+  step-calendar-scheduler:
+    owner: ga
+    version: 0.1.0
+    domain: [governance, operations]
+    process: [governance.meeting]
+    path: skills/common/step-calendar-scheduler/SKILL.md
+    description: ลงนัดประชุมบนปฏิทินองค์กร calendar@step.cmu.ac.th ด้วยชื่อแบบ "(ตัวย่อ) หัวข้อ" จากเอกสารชื่อย่อพนักงานในคลังความรู้ ตรวจเวลาว่างเขตเวลาไทย และพรีวิวให้ยืนยันก่อนส่งคำเชิญผ่านเครื่องมือ Google ในแอป
+    governance:
+      owner: ga
+      reviewer: [qs, developer]
+      approvedBy: []
+      reviewedAt: "2026-12-04"
+      reviewCycle: { months: 6 }
+      lifecycle:
+        stage: draft
+    references:
+      mandatory: [human-approval-rule, data-classification-rule]
+      optional: [naming-convention-rule, hr-personnel-welfare-2569, hr-service-channels]
+
   spreadsheet-work:
     owner: ga
     version: 1.0.0
