@@ -102,6 +102,19 @@ export const QUALIFIED_INTENT_RULES = [
       ['ไทย', 'อังกฤษ', 'thai', 'english'],
     ],
   },
+  // Booking on the organization calendar (calendar@step.cmu.ac.th), finding a
+  // shared free slot or moving/cancelling a meeting. A plain "ลงนัดประชุม"
+  // stays a personal google-workspace request; an official invitation letter
+  // or minutes stay with their writing Skills.
+  {
+    intent: 'calendar-scheduling',
+    any: [
+      'ปฏิทินองค์กร', 'ปฏิทินกลาง', 'calendar@step', 'หาเวลาว่าง', 'หาเวลาที่ทุกคนว่าง', 'หาช่วงเวลาว่าง',
+      'เวลาว่างตรงกัน', 'หาเวลาประชุม', 'ส่งคำเชิญประชุม', 'เชิญเข้าประชุม', 'นัดประชุมทีม', 'นัดประชุมกับ',
+      'เลื่อนนัด', 'เลื่อนประชุม', 'ยกเลิกนัด', 'ยกเลิกประชุม', 'find a free slot', 'reschedule',
+    ],
+    none: ['หนังสือ', 'บันทึกข้อความ', 'รายงานการประชุม', 'สรุปการประชุม', 'สรุปประชุม'],
+  },
   // Native Google work needs both a named service and an operation. A passing
   // mention of Google, or an attached local Office file, keeps its own routing.
   {
@@ -289,6 +302,7 @@ export const QUALIFIED_INTENT_RULES = [
 ];
 
 function matchesQualifiedIntent(lower, rule) {
+  if (rule.none?.some((term) => lower.includes(term))) return false;
   if (rule.any?.some((term) => lower.includes(term))) return true;
   if (rule.allAny) return rule.allAny.every((group) => group.some((term) => lower.includes(term)));
   return false;
