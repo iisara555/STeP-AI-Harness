@@ -8,9 +8,8 @@ const routing: any = await import('../../src/modules/router/service.js');
 
 type Case = { q: string; doc: string | string[]; earlier?: string };
 
-// Keyword search on 2026-11-01: 15 of 38 paraphrases, 7 of 8 follow-ups; 16 and 8 on 2026-11-02 (split question words, topic change). The misses below are what A1 (pick a document from the table of contents
-// when keywords find nothing), S1 and A6 (semantic search) must lift; raise the floors when they do, never lower them.
-const PARAPHRASE_FLOOR = 16;
+// Search terms and evidence headings lifted the existing staff paraphrase corpus from 16/38 to 38/38.
+const PARAPHRASE_FLOOR = 38;
 const FOLLOW_UP_FLOOR = 8;
 
 async function measure(cases: Case[]) {
@@ -34,6 +33,23 @@ test('questions worded differently from the documents still find them (paraphras
   const { paraphrases } = await suite();
   const { score, misses } = await measure(paraphrases);
   assert.ok(score >= PARAPHRASE_FLOOR, `${score}/${paraphrases.length} below ${PARAPHRASE_FLOOR}:\n${misses.join('\n')}`);
+});
+
+test('current expense codes and discontinued facilities retrieve the supporting passage', async () => {
+  const knowledge = new OrganizationKnowledge(resolve('..'), routing.loadDocumentCatalog);
+  for (const { question, document, evidence } of [
+    { question: 'A19 ไม่เกินเท่าไหร่', document: 'afp-category-a', evidence: '50,000' },
+    { question: 'หมวด A10 ยกเลิกหรือยัง', document: 'afp-category-a', evidence: 'B9.2' },
+    {
+      question: 'FABLAB ยังเปิดให้ใช้เครื่องพิมพ์สามมิติหรือเปล่า',
+      document: 'step-facility-equipment-inventory-2020',
+      evidence: 'ไม่มีบริการแล้ว',
+    },
+  ]) {
+    const [hit] = await knowledge.search(question);
+    assert.equal(hit?.id, document, question);
+    assert.ok(hit.text.includes(evidence), question);
+  }
 });
 
 test('follow-up questions in a chat find the document of the new question (follow-up floor)', async () => {

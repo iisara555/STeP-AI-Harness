@@ -11,56 +11,12 @@
  * each manifest entry keeps its canonical `path` and sets an explicit `url` pointing at the flat release asset.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { lstat, mkdir, readFile, realpath, writeFile, copyFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadDocumentCatalog } from '../src/modules/router/metadata.js';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const UNREADABLE = new Set(['not-provided', 'superseded', 'archived', 'withdrawn', 'restricted', 'unregistered']);
-
-function stripYamlScalar(raw) {
-  const s = raw.trim();
-  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) return s.slice(1, -1).trim();
-  return s;
-}
-
-function parseReadableKnowledgePaths(yamlText) {
-  const paths = new Set();
-  let current = null;
-  const finish = () => {
-    if (
-      current &&
-      current.title &&
-      current.path &&
-      current.sensitivity !== 'restricted' &&
-      !UNREADABLE.has(current.status || '') &&
-      /^docs\/knowledge\/[a-zA-Z0-9._/-]+\.md$/.test(current.path)
-    ) {
-      paths.add(current.path);
-    }
-  };
-  for (const line of yamlText.split(/\r?\n/)) {
-    const key = /^  ([a-z0-9_-]+):\s*$/.exec(line);
-    if (key) {
-      finish();
-      current = { id: key[1], title: '', path: '', status: '', sensitivity: '' };
-      continue;
-    }
-    if (!current) continue;
-    const m = /^    (title|path|index|status|sensitivity):\s*(.+)/.exec(line);
-    if (!m) continue;
-    const [, field, rawVal] = m;
-    const val = stripYamlScalar(rawVal);
-    if (field === 'index') {
-      if (!current.path) current.path = val;
-    } else {
-      current[field] = val;
-    }
-  }
-  finish();
-  return [...paths].sort();
-}
-
+const ROOT = await realpath(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 const sha256 = buf => createHash('sha256').update(buf).digest('hex');
 // Version-prefix flat release assets so uploading a new release never overwrites files referenced by the previous live manifest.
 const flatAssetName = (relPath, version) => `${version}__${relPath.replace(/\//g, '__')}`;
@@ -85,13 +41,18 @@ if (flatAssets && !baseUrl) {
 
 const yamlRel = 'manifest/documents.yaml';
 const yamlBytes = await readFile(join(ROOT, yamlRel));
-const docPaths = parseReadableKnowledgePaths(yamlBytes.toString('utf8'));
+const catalog = await loadDocumentCatalog();
+const docPaths = [...new Set(catalog.map(document => document.path).filter(path => path.startsWith('docs/knowledge/')))].sort();
 const files = [];
 
 for (const rel of docPaths) {
-  const full = resolve(ROOT, rel);
-  const check = relative(ROOT, full);
-  if (isAbsolute(check) || check.startsWith('..')) continue;
+  const full = join(ROOT, rel);
+  if (!/^docs\/knowledge\/[a-zA-Z0-9._/-]+\.md$/.test(rel) || rel.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw new Error(`Invalid registered Knowledge Pack path: ${rel}`);
+  }
+  if (!(await lstat(full)).isFile() || (await realpath(full)) !== full) {
+    throw new Error(`Knowledge Pack document must be a regular file: ${rel}`);
+  }
   const bytes = await readFile(full);
   files.push({
     path: rel,

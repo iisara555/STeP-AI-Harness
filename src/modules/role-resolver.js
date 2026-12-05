@@ -111,6 +111,9 @@ export async function resolveRoleFiles(roleId) {
   // 3. Resolve safe docs
   const safeDocs = [
     'knowledge/step-context.md',
+    'knowledge/step-public-profile.md',
+    'knowledge/step-executive-board.md',
+    'knowledge/project-code-scheme.md',
     'knowledge/receipt-buyer-identity.md',
     'roles-and-ownership.md',
     'knowledge-policy.md',
@@ -123,6 +126,7 @@ export async function resolveRoleFiles(roleId) {
     'knowledge/cc-iso-document-register.md',
     'knowledge/afp-operational-circulars.md',
     'knowledge/afp-category-a.md',
+    'knowledge/afp-bv-travel-reason.md',
     'third-party-methods.md',
     'document-coauthoring.md',
     'google-workspace-connector.md',
@@ -447,6 +451,9 @@ export async function resolveTeamFiles(teamCode) {
   // 3. Resolve safe docs
   const safeDocs = [
     'knowledge/step-context.md',
+    'knowledge/step-public-profile.md',
+    'knowledge/step-executive-board.md',
+    'knowledge/project-code-scheme.md',
     'knowledge/receipt-buyer-identity.md',
     'roles-and-ownership.md',
     'knowledge-policy.md',
@@ -459,6 +466,7 @@ export async function resolveTeamFiles(teamCode) {
     'knowledge/cc-iso-document-register.md',
     'knowledge/afp-operational-circulars.md',
     'knowledge/afp-category-a.md',
+    'knowledge/afp-bv-travel-reason.md',
     'third-party-methods.md',
     'document-coauthoring.md',
     'google-workspace-connector.md',
