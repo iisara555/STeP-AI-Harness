@@ -3830,6 +3830,10 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'แชตยาว ๆ จำเรื่องที่คุยไว้ตอนต้นได้ดีขึ้น: ย่อบทสนทนาเฉพาะเมื่อเต็มจริง เก็บคำขอเดิมของคุณไว้ตรงตัว และตอบเร็วขึ้นกับ AI ที่ใช้ prompt cache':
+    'Long chats remember what was agreed early on: the chat is summarized only when it is really full, your earlier requests are kept word for word, and answers come faster from AI that caches prompts.',
+  'Skill ฉบับร่าง "นัดประชุมลงปฏิทินองค์กร" ลงนัดบนปฏิทิน calendar@step.cmu.ac.th พร้อมพรีวิวให้ยืนยันก่อนส่งคำเชิญ':
+    'Draft Skill "Book a meeting on the organization calendar" books events on calendar@step.cmu.ac.th and shows a preview to confirm before invitations are sent.',
   'หน้าตรวจใบเสร็จให้ "AI ขององค์กร" อ่านภาพใบเสร็จได้โดยตรงเมื่อโมเดลขององค์กรรับภาพ (และยังเทียบกับ OCR ในเครื่องได้เหมือนเดิม)':
     'Receipt check lets the organization AI read receipt pictures directly when its gateway model supports vision (while still comparing against local OCR when enabled).',
   'เมื่อใช้ "AI ขององค์กร" และลงชื่อบัญชีองค์กรแล้ว แอปจะดึงคลังความรู้ STeP ที่ผู้ดูแลอัปเดตจากหน้าเว็บบนเครื่ององค์กรให้อัตโนมัติ':
