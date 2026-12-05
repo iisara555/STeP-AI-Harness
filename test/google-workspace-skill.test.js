@@ -65,10 +65,26 @@ test('Forms and Apps Script account operations route to the native Workspace Ski
     'เช็ก Gmail ล่าสุด',
     'เปิด Google Sheet นี้หน่อย https://docs.google.com/spreadsheets/d/abc',
     'ดึงไฟล์จาก Google Drive',
-    'ลงนัดประชุมพรุ่งนี้ 10 โมง',
+    'ลงนัดพรุ่งนี้ 10 โมง',
+    'ลงนัดประชุมในปฏิทินส่วนตัวพรุ่งนี้ 10 โมง',
   ]) {
     const routed = await queryStepRouter(prompt, { team: 'cc', cluster: '' });
     assert.equal(routed.routingContract?.skill, 'google-workspace', prompt);
+  }
+});
+
+test('a plain meeting booking goes to the organization calendar Skill', async () => {
+  for (const prompt of [
+    'ลงนัดประชุมพรุ่งนี้ 10 โมง',
+    'นัดประชุมเรื่องงบโครงการวันจันทร์ 10 โมงถึงเที่ยง',
+    'ช่วยนัดประชุม TA กับ TB วันศุกร์บ่ายสอง',
+  ]) {
+    const routed = await queryStepRouter(prompt, { team: 'ga', cluster: '' });
+    assert.equal(routed.routingContract?.skill, 'step-calendar-scheduler', prompt);
+  }
+  for (const prompt of ['ดูนัดประชุมพรุ่งนี้', 'พรุ่งนี้มีนัดประชุมอะไรบ้าง', 'สรุปการประชุมเมื่อวาน']) {
+    const routed = await queryStepRouter(prompt, { team: 'ga', cluster: '' });
+    assert.notEqual(routed.routingContract?.skill, 'step-calendar-scheduler', prompt);
   }
 });
 

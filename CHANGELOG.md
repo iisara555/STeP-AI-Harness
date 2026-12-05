@@ -7,6 +7,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 ## Unreleased
 
 - สมุดงานของแชต: ปุ่ม "สมุดงาน" ใต้ช่องพิมพ์ จดสิ่งที่ AI ต้องยึดตลอดแชตนั้น (เช่น งบ ข้อห้าม) AI เห็นทุกครั้งที่ตอบแม้แชตยาวจนต้องย่อ และแสดงเอกสาร STeP ที่แชตนั้นใช้ เมื่อแชตถูกย่อแล้ว AI เปิดอ่านข้อความเก่าในแชตเดียวกันแบบตรงตัวได้ (`session_search` action `chat` / `chat_read`) และรู้ว่าคำตอบก่อนหน้าใช้เอกสารใด จึงเปิดเอกสารนั้นซ้ำได้แทนการเดา
+- คำขอ "นัดประชุม…" ทั่วไปใช้ Skill นัดประชุมลงปฏิทินองค์กร (calendar@step.cmu.ac.th) แล้ว นัดในปฏิทินส่วนตัวต้องบอกว่า "ปฏิทินส่วนตัว" ส่วนการดูนัดและนัดที่ไม่ใช่ประชุมยังใช้เครื่องมือ Google เดิม
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
 - อัปเดตบน Windows ครั้งแรกหลังย้ายตัวอัปเดตไปโฟลเดอร์ `Tools` ไม่ขึ้นข้อความ "The batch file cannot be found." ตอนปิดหน้าต่างอีก ไฟล์ `Update-STeP-AI` เดิมที่หน้าแรกจะพาไปตัวอัปเดตใหม่ และถูกลบให้เองในการอัปเดตครั้งถัดไป
