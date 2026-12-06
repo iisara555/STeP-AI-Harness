@@ -25,7 +25,7 @@ test('the live run asks through WorkService chat, runs the reference tool and re
   };
   const outcomes = await runKnowledge({
     root: resolve('..'),
-    cases: [{ q: 'คลอดลูกหยุดงานได้นานแค่ไหน', doc: 'hr-personnel-welfare-2569' }],
+    cases: [{ q: 'หลังมีลูกจะหายจากออฟฟิศไปได้เท่าไร', doc: 'hr-personnel-welfare-2569' }],
     live: { connection, context: { cwd: resolve('.'), env: {} } as any, run: run as any },
   });
   assert.equal(outcomes.length, 1);

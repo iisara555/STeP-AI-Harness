@@ -26,7 +26,7 @@ async function answerSystem(q: string) {
 test('a weak keyword match shows the whole document registry; a strong one narrows it to the matched documents', async () => {
   const routing: any = await import('../../src/modules/router/service.js');
   const knowledge = new OrganizationKnowledge(resolve('..'), routing.loadDocumentCatalog);
-  const weak = 'อยากตรวจคุณภาพอาหาร STeP มีเครื่องมือไหม';
+  const weak = 'มีอุปกรณ์อะไรให้วิเคราะห์ตัวอย่างอาหาร';
   const hits = await knowledge.search(weak);
   assert.ok(hits.length && hits[0].score < STRONG_MATCH, 'the food question has only a weak, wrong match');
   assert.ok(!hits.some(h => h.id === 'step-facility-equipment-inventory-2020'));

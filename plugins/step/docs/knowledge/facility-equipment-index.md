@@ -38,7 +38,7 @@
 - กระบวนการกำจัดแมลงและไข่แมลงในข้าวสารด้วยคลื่นความถี่วิทยุ
 - ห้องบรรจุแบบสะอาดและระบบบรรจุสุญญากาศ
 
-### INFRI (NSP Central Laboratory ในเอกสารเดิม) - หน้า 15-27
+### INFRI (NSP Central Laboratory) ห้องปฏิบัติการตรวจคุณภาพอาหาร - หน้า 15-27
 
 - 11 laboratory zones ครอบคลุม HPLC/GC-MS, AAS, ห้องเคมี, ห้องชั่งสาร, ห้องจุลชีววิทยา, ห้องบ่มเชื้อ, ห้องเตรียมอาหารเลี้ยงเชื้อ, ห้องเก็บตัวอย่าง และห้องล้าง
 - Chemical analysis 12 รายการ: HPLC, GC-MS, AAS, nitrogen analyzer, fiber analyzer, bomb calorimeter, fat analysis, chamber furnace, UV-Vis, rotary evaporator, pH meter และ conductivity meter
@@ -58,9 +58,9 @@
 - High-level instruments: confocal Raman, FTIR, UV-Vis-NIR และ XRF
 - Basic instruments: light microscope, UV fluorescence lamp, hydrostatic weighing, polariscope, Presidium Duo Tester, gem-size measure, refractometer, Chelsea filters และ dichroscope
 
-### The Brick FABLAB - หน้า 40-42 (ไม่มีบริการแล้ว)
+### The Brick FABLAB เครื่องพิมพ์สามมิติ (3D printing) - หน้า 40-42 (ไม่มีบริการแล้ว)
 
-- 3D printing: FDM, FlashForge Creator, SLA และ SLS
+- เครื่องพิมพ์ 3 มิติ (3D printing): FDM, FlashForge Creator, SLA และ SLS
 - Laser cutter สำหรับงานตัด แกะสลัก และเจาะตามวัสดุ/ขนาดที่เครื่องรองรับ
 - เก็บรายการนี้เพื่ออธิบายประวัติของเอกสารเท่านั้น ห้ามเสนอ FABLAB เป็นบริการปัจจุบันหรือรับคำขอจอง
 
