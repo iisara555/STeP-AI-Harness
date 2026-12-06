@@ -102,7 +102,7 @@ test('retrieval sees only the public turn; answering sees evidence and reviewed 
     events: RunEvent[] = [];
   const service = new WorkService(
     store,
-    harness,
+    { ...harness, documentCatalog: () => routing.loadDocumentCatalog(harness.root) },
     async (_connection, web = false) => ({
       adapter: {
         run: async (prompt, _c, context) => {
