@@ -3844,6 +3844,10 @@ export const en: Record<string, string> = {
     'Receipt check lets the organization AI read receipt pictures directly when its gateway model supports vision (while still comparing against local OCR when enabled).',
   'เมื่อใช้ "AI ขององค์กร" และลงชื่อบัญชีองค์กรแล้ว แอปจะดึงคลังความรู้ STeP ที่ผู้ดูแลอัปเดตจากหน้าเว็บบนเครื่ององค์กรให้อัตโนมัติ':
     'When signed in to the organization AI, Desktop automatically pulls updates to STeP knowledge documents edited by administrators on the organization server.',
+  'ตรวจใบเสร็จ: "AI ขององค์กร" อ่านภาพใบเสร็จได้เอง': 'Receipt check: the organization AI reads receipt pictures itself.',
+  'คลังความรู้ STeP อัปเดตจากผู้ดูแลขององค์กรเมื่อลงชื่อบัญชีองค์กร':
+    "STeP knowledge updates from your organization's administrators when you sign in to your organization account.",
+  'ชุดขององค์กร รุ่น {0} ({1} ฉบับ · เผยแพร่ {2})': 'Organization pack v{0} ({1} documents · published {2})',
   'ร่าง TOR และเอกสารยาวบน AI ขององค์กรได้ครบขึ้น ขอความยาวคำตอบตามที่ระบบขององค์กรกำหนด และรอ AI ได้ 20 นาทีต่อขั้น':
     'Long TOR and document drafts on the organization AI finish more often: answers can be as long as the organization allows, and each AI step can take up to 20 minutes.',
   'ผู้ช่วยเบิกจ่ายและตรวจใบเสร็จรองรับค่าใช้จ่ายหมวด A (A1–A19) ที่ผ่านเงินยืมได้เลย':
