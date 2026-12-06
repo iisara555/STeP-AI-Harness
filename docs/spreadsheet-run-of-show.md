@@ -6,9 +6,9 @@
 
 ## 1. Tool Resolution
 
-1. ถ้ามี capability `google-sheets` หรือเครื่องมือเขียน Google Sheets ที่เทียบเท่า ให้สร้าง Google Sheet
-2. ถ้าไม่มี ให้สร้าง XLSX ตาม schema เดียวกัน
-3. ถ้าทั้งสองแบบทำไม่ได้ ให้หยุดที่ Action step ส่งมอบตารางแบบ structured แล้วแจ้งว่า `waiting-tool`
+1. ยึดชนิดไฟล์ที่ผู้ใช้ขอ ถ้าขอ Excel หรือ `.xlsx` ให้สร้างไฟล์ `.xlsx` ด้วยเครื่องมือที่ทำได้จริง
+2. เมื่อผู้ใช้ไม่ระบุชนิด ให้เลือก Google Sheets ถ้ามีเครื่องมือและสิทธิ์เขียน หรือใช้ XLSX ตามโครงเดียวกัน
+3. ถ้าเครื่องมือสร้างชนิดไฟล์ที่เลือกไม่พร้อม ให้ส่งตารางแบบ structured แล้วแจ้งว่า `waiting-tool` เปลี่ยนชนิดไฟล์เมื่อผู้ใช้เลือก
 
 ห้ามบอกว่าสร้างชีตสำเร็จจนกว่าจะได้ file/sheet reference หรือ link จาก tool จริง
 
@@ -20,7 +20,11 @@
 - **กฎวันงาน:** ถ้าเป็นวันงานจริงและทีมกำลังเปิดชีตนี้ใช้อยู่ ห้ามปรับโครงสร้าง ลบคอลัมน์ หรือเรียงแถวใหม่ ให้สร้าง tab เวอร์ชันใหม่แทนเสมอ ตารางที่คนกำลังอ่านบนหน้างานเป็นเอกสารปฏิบัติการ ไม่ใช่ร่าง
 - การสร้างหรือแก้ชีตต้องไม่ข้าม Human Authority ของลำดับพิธีการ คำกล่าว และการจัดจ้าง
 
-## 3. Required Tabs
+## 3. โครง Workbook
+
+สำหรับงานใหม่ ใช้ 4 แท็บหลักด้านล่าง งานหลายเวทีเพิ่ม Sync Points และแยกแท็บคิวตามวันและเวทีได้ โดยระบุชื่อแท็บกับห้องไว้ใน Show Parameters ใช้ [โครง Sync Points](../skills/creative/event-run-of-show/templates/run-of-show-template.md#sync-points)
+
+หากทำสำเนา Workbook ของทีมผลิต ให้ใช้ [แม่แบบ Workbook ทีมผลิต](../skills/creative/event-run-of-show/templates/production-workbook-template.md) เก็บโครง แท็บ หัวตาราง และสูตรเดิม กรณีรูปแบบ 19 คอลัมน์ ให้ต่อท้ายด้วย `STeP / Client Lead` และ `Status / Basis` เมื่ออยู่ในขอบเขตที่ผู้ใช้ขอ ส่ง Setup, Cue Enums, Open Items หรือ Sync Points เพิ่มในแท็บที่ตกลง หรือเป็นเอกสารประกบหากรูปแบบรับไฟล์ตายตัว
 
 ### Tab 1 — Show Parameters
 
@@ -36,12 +40,13 @@
 | Show Caller | | USER_INPUT / รอยืนยัน | |
 | MC | | USER_INPUT / รอยืนยัน | |
 | AV Lead | | USER_INPUT / รอยืนยัน | |
+| Production readiness | | SOURCE_FACT / USER_INPUT | ใส่สถานะและผู้ยืนยันจอ สตรีม และเอกสารทีมผลิตที่งานใช้ แยกตามเวที |
 | Source Document | | SOURCE_FACT | |
 | Version | | ORGANIZATION_RULE | |
 | Timezone | | ORGANIZATION_RULE | |
 | Lane ที่ไม่ใช้ในงานนี้ | | ORGANIZATION_RULE | |
 
-`Basis` ต้องเป็นหนึ่งใน `SOURCE_FACT`, `DERIVED_FACT`, `USER_INPUT`, `PLANNING_ASSUMPTION` ค่าที่ยังไม่มีให้เขียน `รอยืนยัน` ห้ามเว้นว่าง
+`Basis` ใช้ป้ายที่เกี่ยวข้องจาก registry ของ STeP ค่าที่ยังไม่มีให้เขียน `รอยืนยัน` ในช่อง Value และลงผู้ติดตามไว้ใน Open Items
 
 ### Tab 2 — Run of Show
 
@@ -74,6 +79,7 @@
 25. Status
 26. Provenance
 27. Remark / Checklist
+28. Call
 
 กติกา:
 - เปิด Filter ที่ header
@@ -81,10 +87,11 @@
 - `Status` ใช้ค่ามาตรฐาน: ยืนยันแล้ว / รอยืนยัน / ร่าง / ยกเลิก
 - `Provenance` ใช้ได้เฉพาะ 6 label มาตรฐาน
 - ทุกแถวถือค่า `Block` ของตัวเอง **ห้าม merge cell และห้ามใช้ช่องว่างแทนคำว่าเหมือนแถวบน**
-- หนึ่งแถวคือหนึ่ง action
+- หนึ่งแถวคือหนึ่งจังหวะเรียกคิว ใช้ Call กับคิวที่ต้องสั่ง
 - `Lead` ว่างไม่ได้ ถ้ายังไม่รู้ตัวบุคคลให้ใส่บทบาทและตั้ง `Status = รอยืนยัน`
 - `Support` ใช้รูปแบบ `ชื่อ : งานย่อย` บรรทัดละคน
-- คอลัมน์ที่ไม่มีค่าเลยสักแถว ให้ลบออกจาก tab แล้วบันทึกไว้ที่ Show Parameters ว่า `ไม่ใช้ในงานนี้`
+- ระบุ lane ที่ยืนยันว่าไม่ใช้ใน Show Parameters ในแม่แบบ STeP จึงตัดคอลัมน์นั้นได้
+- เพิ่ม `Asset ID`, `Asset Status`, `Timer type`, `End action` และ `Colour` ตามงาน ใช้ [Lane Contract](../skills/creative/event-run-of-show/references/lane-contract.md)
 
 ### Tab 3 — Cue Enums
 
@@ -102,7 +109,7 @@
 
 - เวลาทุกค่าเป็นแบบ 24 ชั่วโมง `HH:MM` ช่วงเวลาใช้ `HH:MM–HH:MM`
 - `Cue Duration` คำนวณจาก `Cue Time` และติดป้าย `DERIVED_FACT`
-- `Timer` ต้องไม่เกิน `Cue Duration` ถ้าตั้งใจให้สั้นกว่าเพื่อกันเวลาผู้พูด ต้องเขียนเหตุผลใน `Remark`
+- `count-down` ต้องไม่เกิน `Cue Duration` ถ้าตั้งใจให้สั้นกว่าเพื่อกันเวลาผู้พูด ให้เขียนเหตุผลและผู้ส่งสัญญาณใน `Remark`
 - ทุก `Cue Time` ต้องอยู่ในกรอบ `Block Time`
 - ผลรวม `Cue Duration` ที่ไม่ตรงกับ `Block Duration` ให้บันทึกที่ Open Items **ห้ามแก้ `Block Duration` ที่ต้นทางระบุเงียบ ๆ**
 - วันที่แบบ พ.ศ. ให้แปลงเป็น `YYYY-MM-DD` แล้วเก็บค่าเดิมไว้ใน `Remark`
@@ -129,24 +136,25 @@
 
 ## 7. Completion Contract
 
-Action ถือว่า `completed` เมื่อมีอย่างใดอย่างหนึ่ง:
+Action ถือว่า `completed` เมื่อมีผลลัพธ์จริงตามชนิดไฟล์ที่เลือกและตรวจโครงตามแม่แบบของงานแล้ว
 
 ### Google Sheets
 - ได้ Sheet/File reference หรือ URL จาก tool เป็น HTTPS แบบ canonical ไม่มี credential, query หรือ fragment
-- มี 4 tabs ครบ
+- มีแท็บตามโครงที่เลือก รวม Sync Points เมื่อจำเป็น
 - schema ผ่าน
 - run state บันทึก output reference
 
 ### XLSX fallback
-- ได้ path ของไฟล์ XLSX จริงที่อยู่ภายใน `output` ของ workspace และไฟล์ไม่ว่าง
-- มี 4 sheets ครบ
-- schema ผ่าน
+- ได้ path หรือ file reference ของ XLSX ที่เปิดได้จาก workspace และไฟล์ไม่ว่าง ใช้ `output` เมื่อทำงานผ่าน Output Manager
+- ตรวจหัวตาราง เวลาที่คำนวณได้ สูตรและลิงก์ข้ามแท็บที่ได้รับผลกระทบตามโครงที่เลือก
 - run state บันทึก output path
 
 ถ้าไม่มี tool ทำไฟล์:
 - Action = `waiting-tool`
 - เก็บตาราง structured ไว้
 - ห้ามย้อนกลับไปทำ Skill steps ใหม่โดยไม่จำเป็น
+
+ยืนยันผลนำเข้า Timer เมื่อทดลองในโปรแกรมและรุ่นที่ทีมใช้แล้ว เก็บไฟล์นำเข้าแยกจาก Workbook ที่ทีมแก้ไขร่วมกัน
 
 ## 8. Suggested File Name
 

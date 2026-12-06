@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-06_
 
 ## In flight
+
+- **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 
 - **Skill Authoring Standard v3 (2026-12-05).** New Skills use v3. The standard, authoring Skill and checklist now agree on the required sections, conditional links directly from `SKILL.md`, and how to match instruction detail to task risk. Owner review is pending.
 
