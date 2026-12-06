@@ -693,12 +693,20 @@ export function SettingsPanel({
               {knowledgePack === null && !knowledgePackError
                 ? t('กำลังตรวจสถานะคลังความรู้…')
                 : knowledgePack?.source === 'pack'
-                  ? t(
-                      'ชุดอัปเดตล่าสุดรุ่น {0} ({1} ฉบับ · เผยแพร่ {2})',
-                      knowledgePack.packVersion || '',
-                      knowledgePack.documentCount || 0,
-                      knowledgePack.publishedAt || '',
-                    )
+                  ? /^org-\d+$/.test(knowledgePack.packVersion || '')
+                    ? // Published by the organization's administrators from the web (organization AI gateway).
+                      t(
+                        'ชุดขององค์กร รุ่น {0} ({1} ฉบับ · เผยแพร่ {2})',
+                        (knowledgePack.packVersion || '').slice(4),
+                        knowledgePack.documentCount || 0,
+                        knowledgePack.publishedAt ? shownDate(knowledgePack.publishedAt) : '',
+                      )
+                    : t(
+                        'ชุดอัปเดตล่าสุดรุ่น {0} ({1} ฉบับ · เผยแพร่ {2})',
+                        knowledgePack.packVersion || '',
+                        knowledgePack.documentCount || 0,
+                        knowledgePack.publishedAt ? shownDate(knowledgePack.publishedAt) : '',
+                      )
                   : t('ชุดติดมากับแอป')}
               {knowledgePack?.lastCheckedAt ? ` · ${t('ตรวจล่าสุด {0}', shownDate(knowledgePack.lastCheckedAt, true))}` : ''}
             </span>
