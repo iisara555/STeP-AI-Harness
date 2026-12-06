@@ -28,6 +28,8 @@ const previewFolder = join(tmpdir(), 'step-document-review');
 await mkdir(previewFolder, { recursive: true });
 const server = createServer(async (req, res) => {
   let body = '';
+  // Decoded as one stream: a Thai character split between two chunks would otherwise turn into U+FFFD.
+  req.setEncoding('utf8');
   for await (const chunk of req) body += chunk;
   if (req.method === 'GET') return res.writeHead(404).end();
   const parsed = JSON.parse(body);

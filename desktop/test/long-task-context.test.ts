@@ -43,7 +43,15 @@ test('committed summaries are reused for identical history and invalidated for c
   assert.equal(checkpoint?.covered, 18);
   await run();
   assert.equal(calls.length, first, 'no repeated summarizer provider calls');
+  // New turns that fit beside the committed summary keep it as it is: no summary call, the same request start.
   messages.push({ role: 'user', text: 'New request' }, { role: 'assistant', text: 'New result' });
+  await run();
+  assert.equal(calls.length, first, 'a short new turn reuses the summary');
+  // Turns that no longer fit are added to it, starting from the committed summary rather than the whole history.
+  messages.push(
+    { role: 'user', text: 'Long request ' + 'synthetic history '.repeat(250) },
+    { role: 'assistant', text: 'Long result ' + 'synthetic history '.repeat(250) },
+  );
   await run();
   assert.ok(calls.length > first);
   assert.match(calls[first], /Retained synthetic decisions/);

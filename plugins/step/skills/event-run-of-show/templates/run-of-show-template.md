@@ -1,8 +1,6 @@
 # แม่แบบ Run of Show
 
-คัดลอกตารางนี้แล้วลบ lane ที่งานนี้ไม่ใช้ออก อย่าเก็บคอลัมน์ว่างไว้
-
-ชื่อและค่าที่ปรากฏด้านล่างเป็นตัวอย่างสมมติ ไม่ใช่ข้อมูลของงานจริง
+คัดลอกโครงสำหรับงานใหม่ เลือก lane ตามงาน หากมี Workbook ของทีมผลิต ให้ใช้ [แม่แบบ Workbook](production-workbook-template.md)
 
 ## Show Parameters
 
@@ -15,6 +13,7 @@
 | Expected Pax | | SOURCE_FACT / รอยืนยัน | |
 | Doors Open | | SOURCE_FACT | |
 | Hard Stop | | SOURCE_FACT | เวลาที่ต้องจบแน่นอน |
+| Timezone | | SOURCE_FACT / USER_INPUT | ระบุเมื่อใช้เวลาเทียบข้ามเวที |
 | Show Caller | | USER_INPUT / รอยืนยัน | |
 | MC | | USER_INPUT / รอยืนยัน | |
 | AV Lead | | USER_INPUT / รอยืนยัน | |
@@ -22,16 +21,30 @@
 | Version | v01 | ORGANIZATION_RULE | |
 | Lane ที่ไม่ใช้ในงานนี้ | | ORGANIZATION_RULE | ระบุให้ชัดว่าลบคอลัมน์ไหนออกไปเพราะอะไร |
 
+### การเตรียมงานรายเวที
+
+| วัน / เวที | ชื่อแท็บหรือห้อง | Show Caller | AV Lead | สิ่งที่ต้องยืนยัน | ผู้ยืนยัน / กำหนดส่ง |
+| --- | --- | --- | --- | --- | --- |
+| | | รอยืนยัน | รอยืนยัน | จอ สตรีม Live Demo เอกสาร Talent sheet, Mic list และ Input list ตามที่งานใช้ | |
+
 ## Run of Show
 
-| Day | Date | Block No. | Block | Block Time | Block Duration (นาที) | Cue No. | Cue Time | Cue Duration (นาที) | Timer (นาที) | Cue | Format / Scene | Screen L | Screen Main | Screen R | Monitor | Sound | Light | Facilities (ของที่ต้องมี) | Set Change (สิ่งที่ต้องทำ) | Asset Link | Lead | Support | Zone / Room | Status | Provenance | Remark / Checklist |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Day 1 | 2026-05-23 | 2 | พิธีเปิด | 08:30–08:40 | 10 | | | | | | | | | | | | | | | | | | | | | แถวหัวข้อวาระ ถือเวลารวมของ block |
-| Day 1 | 2026-05-23 | 2 | พิธีเปิด | 08:30–08:40 | 10 | B02-C01 | 08:33–08:35 | 2 | | MC ขึ้นเวที กล่าวต้อนรับ แล้วนำเข้าสู่ช่วงพิธีเปิด | A | | Main | | | BG Music | ไฟเวทีเต็ม | ไมค์ลอย โพเดียม แฟ้มคำกล่าว | ยกโพเดียมขึ้นกลางเวที | | สมมติ ก. | สมมติ ข. : คิวไมค์ | ห้องประชุมใหญ่ | รอยืนยัน | PLANNING_ASSUMPTION | เวลา 2 นาทีเป็นค่าที่เสนอ ต้องยืนยันหลังซ้อม |
+| Day | Date | Block No. | Block | Block Time | Block Duration (นาที) | Cue No. | Cue Time | Cue Duration (นาที) | Timer (นาที) | Cue | Format / Scene | Screen L | Screen Main | Screen R | Monitor | Sound | Light | Facilities (ของที่ต้องมี) | Set Change (สิ่งที่ต้องทำ) | Asset Link | Lead | Support | Zone / Room | Status | Provenance | Remark / Checklist | Call |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+เพิ่ม `Asset ID`, `Asset Status`, `Timer type`, `End action` และ `Colour` เมื่อใช้จริงตาม [Lane Contract](../references/lane-contract.md) หากมีหลายเวที ให้ระบุเวทีใน `Zone / Room` หรือชื่อแท็บพร้อมตารางเทียบใน Setup
+
+## Sync Points
+
+ใช้เมื่องานมี [คิวข้ามเวที](../references/parallel-tracks.md)
+
+| ID | ชนิด | คิวส่ง (วัน / เวที / คิว) | คิวรับ (วัน / เวที / คิว) | เวลาที่ตกลง / ช่วงเผื่อ | สัญญาณหรือข้อมูลประกาศ | ผู้ส่ง / ผู้ตอบรับ | Status | Basis |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | | รอยืนยัน | |
 
 ## Cue Enums
 
-ดู `cue-enums-template.md`
+ดู [แม่แบบ Cue Enums](cue-enums-template.md)
 
 ## Open Items
 
@@ -42,7 +55,7 @@
 ## กติกาที่ห้ามลืม
 
 - ทุกแถวถือค่า `Block` ของตัวเอง ห้ามใช้ merged cell หรือช่องว่างแทนคำว่า "เหมือนแถวบน"
-- หนึ่งแถวคือหนึ่ง action ถ้าอ่านแล้วต้องทำสองอย่างพร้อมกัน ให้แยกแถว
+- หนึ่งแถวคือหนึ่งจังหวะเรียกคิว ใช้แถวเดียวเมื่อทุก lane เริ่มตามสัญญาณเดียวกัน แยกแถวเมื่อสัญญาณต่างกัน
 - `Lead` ว่างไม่ได้ ถ้ายังไม่รู้ว่าใคร ให้ใส่บทบาทและตั้ง `Status = รอยืนยัน`
 - `Support` เขียนเป็น `ชื่อ : งานย่อย` บรรทัดละคน
 - `Timer` ต้องไม่เกิน `Cue Duration` ถ้าสั้นกว่าโดยตั้งใจ ให้เขียนเหตุผลใน `Remark`

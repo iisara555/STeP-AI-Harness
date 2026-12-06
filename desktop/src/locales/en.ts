@@ -3830,6 +3830,24 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'ปรับมาตรฐานการเขียน Skill v3 สำหรับผู้ดูแลและนักพัฒนา ให้แต่ละขั้นมีเกณฑ์ตรวจผล และเปิดเอกสารอ้างอิงได้จากขั้นตอนที่ใช้':
+    'Skill authoring standard v3 gives administrators and developers a way to verify each step and open references directly from the step that uses them.',
+  'แต่ละแชตมี "สมุดงาน" ใต้ช่องพิมพ์ จดสิ่งที่ AI ต้องยึดตลอดแชต และดูเอกสาร STeP ที่แชตนั้นใช้ แชตยาวที่ถูกย่อแล้ว AI เปิดอ่านข้อความเก่าตรงตัวได้':
+    'Each chat has a notebook below the message box: note what the AI must keep to for the whole chat and see the STeP documents it used. In long, summarized chats the AI can reread earlier messages word for word.',
+  'คำขอ "นัดประชุม…" ใช้ Skill นัดประชุมลงปฏิทินองค์กรให้เอง ถ้าจะลงปฏิทินส่วนตัวให้บอกว่า "ปฏิทินส่วนตัว"':
+    '"Book a meeting…" requests now use the organization calendar Skill automatically; say "personal calendar" to book on your own calendar.',
+  'แชตยาว ๆ จำเรื่องที่คุยไว้ตอนต้นได้ดีขึ้น: ย่อบทสนทนาเฉพาะเมื่อเต็มจริง เก็บคำขอเดิมของคุณไว้ตรงตัว และตอบเร็วขึ้นกับ AI ที่ใช้ prompt cache':
+    'Long chats remember what was agreed early on: the chat is summarized only when it is really full, your earlier requests are kept word for word, and answers come faster from AI that caches prompts.',
+  'Skill ฉบับร่าง "นัดประชุมลงปฏิทินองค์กร" ลงนัดบนปฏิทิน calendar@step.cmu.ac.th พร้อมพรีวิวให้ยืนยันก่อนส่งคำเชิญ':
+    'Draft Skill "Book a meeting on the organization calendar" books events on calendar@step.cmu.ac.th and shows a preview to confirm before invitations are sent.',
+  'หน้าตรวจใบเสร็จให้ "AI ขององค์กร" อ่านภาพใบเสร็จได้โดยตรงเมื่อโมเดลขององค์กรรับภาพ (และยังเทียบกับ OCR ในเครื่องได้เหมือนเดิม)':
+    'Receipt check lets the organization AI read receipt pictures directly when its gateway model supports vision (while still comparing against local OCR when enabled).',
+  'เมื่อใช้ "AI ขององค์กร" และลงชื่อบัญชีองค์กรแล้ว แอปจะดึงคลังความรู้ STeP ที่ผู้ดูแลอัปเดตจากหน้าเว็บบนเครื่ององค์กรให้อัตโนมัติ':
+    'When signed in to the organization AI, Desktop automatically pulls updates to STeP knowledge documents edited by administrators on the organization server.',
+  'ตรวจใบเสร็จ: "AI ขององค์กร" อ่านภาพใบเสร็จได้เอง': 'Receipt check: the organization AI reads receipt pictures itself.',
+  'คลังความรู้ STeP อัปเดตจากผู้ดูแลขององค์กรเมื่อลงชื่อบัญชีองค์กร':
+    "STeP knowledge updates from your organization's administrators when you sign in to your organization account.",
+  'ชุดขององค์กร รุ่น {0} ({1} ฉบับ · เผยแพร่ {2})': 'Organization pack v{0} ({1} documents · published {2})',
   'ร่าง TOR และเอกสารยาวบน AI ขององค์กรได้ครบขึ้น ขอความยาวคำตอบตามที่ระบบขององค์กรกำหนด และรอ AI ได้ 20 นาทีต่อขั้น':
     'Long TOR and document drafts on the organization AI finish more often: answers can be as long as the organization allows, and each AI step can take up to 20 minutes.',
   'ผู้ช่วยเบิกจ่ายและตรวจใบเสร็จรองรับค่าใช้จ่ายหมวด A (A1–A19) ที่ผ่านเงินยืมได้เลย':
@@ -4102,4 +4120,16 @@ export const en: Record<string, string> = {
   แก้ชื่อช่วงเซลล์: 'Update named range',
   ลบชื่อช่วงเซลล์: 'Delete named range',
   ค้นหาและแทนที่ข้อความ: 'Find and replace',
+  'สิ่งที่ AI ต้องยึดตลอดแชตนี้ และเอกสารที่ใช้': 'What the AI keeps to for this whole chat, and the documents it used',
+  สมุดงาน: 'Notes',
+  สมุดงานของแชตนี้: 'Notes for this chat',
+  'AI เห็นบันทึกนี้ทุกครั้งที่ตอบในแชตนี้ แม้แชตยาวจนต้องย่อ':
+    'The AI sees these notes on every answer in this chat, even after a long chat is summarized.',
+  ลบบันทึก: 'Delete note',
+  'เช่น งบไม่เกิน 18,450 บาท ห้ามใช้คำว่า ด่วนที่สุด': 'For example: budget at most 18,450 baht; never use the word "urgent"',
+  บันทึกใหม่: 'New note',
+  'บันทึกไม่สำเร็จ ลองอีกครั้ง': 'Could not save. Try again.',
+  'เอกสาร STeP ที่ใช้ในแชตนี้': 'STeP documents used in this chat',
+  ข้อความเก่าในแชตนี้: 'Earlier messages in this chat',
+  เพิ่ม: 'Add',
 };

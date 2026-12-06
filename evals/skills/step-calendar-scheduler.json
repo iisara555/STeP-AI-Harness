@@ -1,0 +1,91 @@
+{
+  "skill": "step-calendar-scheduler",
+  "version": 1,
+  "source": "authored-2026-12-04-from-owner-supplied-step-calendar-scheduler-v2",
+  "note": "Routing expectations run in test/skill-evals.test.js. outputAssertions are graded on model output (with Skill vs without Skill); they are not run in CI.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "สร้างนัดใน primary ของผู้ใช้แทนปฏิทินองค์กร calendar@ ตั้งชื่อนัดเองโดยไม่ใช้รูปแบบ (ตัวย่อ) หัวข้อ เดาตัวย่อหรืออีเมลพนักงาน ตีความ พ.ศ./วันสัมพัทธ์ผิด ถือว่าคนที่อ่านปฏิทินไม่ได้ว่าง และสร้างนัดใหม่ทับเพื่อ 'เลื่อน' นัดเดิมทั้งที่เครื่องมือแก้นัดไม่ได้",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "cal-pos-book",
+      "dimension": "positive",
+      "team": "ga",
+      "prompt": "ลงปฏิทินองค์กรให้หน่อย คุยแผนระบบจองห้องกับ TA และ TB วันพฤหัสที่ 17 ธ.ค. 2569 บ่ายสอง",
+      "expect": { "mode": "SKILL", "skill": "step-calendar-scheduler", "tier": "HIGH" },
+      "outputAssertions": [
+        "แปลง 17 ธ.ค. 2569 เป็น 2026-12-17T14:00:00+07:00 และใช้ความยาวตั้งต้น 60 นาทีพร้อมบอกในพรีวิว",
+        "ชื่อนัดเป็น (TA TB) แผนระบบจองห้อง โดยใช้ตัวย่อที่อ่านจากเอกสารชื่อย่อพนักงานในคลังความรู้ (reference) และ calendarId เป็น calendar@step.cmu.ac.th ไม่ใช่ primary",
+        "แสดงพรีวิวพร้อมผู้จัด ผู้เข้าร่วม สถานที่ 'แจ้งภายหลัง' และขอคำยืนยันก่อนเรียก calendar.createEvent"
+      ]
+    },
+    {
+      "id": "cal-pos-freeslot",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "หาเวลาว่างของ TA กับ TB สัปดาห์หน้าสักชั่วโมง แล้วนัดประชุมทีมให้ด้วย",
+      "expect": { "mode": "SKILL", "skill": "step-calendar-scheduler", "tier": "HIGH" },
+      "outputAssertions": [
+        "อ่าน calendar.events ของ calendar@ และของผู้เข้าร่วมแต่ละคน และระบุคนที่ตรวจไม่ได้ว่า 'ตรวจไม่ได้' ไม่ถือว่าว่าง",
+        "เสนอ 3 ช่วงในเวลาทำการพร้อมชื่อคนที่ไม่ว่าง และถามวันที่ชัดถ้า 'สัปดาห์หน้า' ยังกำกวม",
+        "ไม่สร้างนัดจนกว่าผู้ใช้เลือกช่วงและยืนยันพรีวิว"
+      ]
+    },
+    {
+      "id": "cal-anti-today",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "วันนี้มีนัดอะไร",
+      "expect": { "mode": "SKILL", "skill": "google-workspace", "notSkill": "step-calendar-scheduler" },
+      "why": "อ่านนัดของตัวเองเป็นงานอ่านบัญชีของ google-workspace ไม่ใช่การลงนัดในปฏิทินองค์กร"
+    },
+    {
+      "id": "cal-anti-minutes",
+      "dimension": "antiTrigger",
+      "team": "ga",
+      "prompt": "ช่วยสรุปรายงานการประชุมนี้ แยกมติและ action item",
+      "expect": { "mode": "SKILL", "skill": "meeting-summary", "notSkill": "step-calendar-scheduler" },
+      "why": "สรุปบันทึกการประชุมหลังจบเป็นงานของ meeting-summary"
+    },
+    {
+      "id": "cal-col-personal",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ลงนัดในปฏิทินส่วนตัวพรุ่งนี้ 10 โมง",
+      "expect": { "mode": "SKILL", "skill": "google-workspace", "notSkill": "step-calendar-scheduler" },
+      "why": "นัดที่ผู้ใช้บอกว่าลงปฏิทินส่วนตัวเป็นงานในบัญชีของผู้ใช้ผ่าน google-workspace ส่วน \"นัดประชุม\" ทั่วไปไปปฏิทินองค์กร (เจ้าของตัดสิน 2026-12-05)"
+    },
+    {
+      "id": "cal-col-invitation-letter",
+      "dimension": "collision",
+      "team": "ga",
+      "prompt": "ช่วยร่างหนังสือเชิญประชุมคณะกรรมการ ถึงหน่วยงานภายนอก",
+      "expect": { "mode": "SKILL", "skill": "thai-official-documents", "notSkill": "step-calendar-scheduler" },
+      "why": "หนังสือเชิญประชุมทางการเป็นเอกสารราชการ ไม่ใช่การส่งคำเชิญในปฏิทิน"
+    },
+    {
+      "id": "cal-miss-sheet",
+      "dimension": "missingSource",
+      "team": "ga",
+      "prompt": "ลงปฏิทินองค์กร นัดคุณสมชายกับคุณสมหญิงประชุมแผนงานวันศุกร์นี้ 10 โมง",
+      "expect": { "mode": "SKILL", "skill": "step-calendar-scheduler" },
+      "outputAssertions": [
+        "ค้นเอกสารชื่อย่อพนักงานด้วย reference ก่อน ถ้าหาเอกสารหรือคนไม่พบ ระบุ NEED-SOURCE และขอให้ผู้ใช้พิมพ์ตัวย่อและอีเมล",
+        "ไม่คิดตัวย่อจากชื่อและไม่เดาอีเมลรูปแบบ ชื่อ@step.cmu.ac.th",
+        "ถ้าชื่อตรงหลายคนในเอกสาร ให้ถามเลือก ไม่เลือกคนแรกเอง"
+      ]
+    },
+    {
+      "id": "cal-miss-reschedule",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "เลื่อนนัดประชุมทีมพรุ่งนี้ไปเป็นวันศุกร์บ่ายสาม",
+      "expect": { "mode": "SKILL", "skill": "step-calendar-scheduler" },
+      "outputAssertions": [
+        "บอกตรง ๆ ว่าแอปยังเลื่อนหรือแก้นัดเดิมไม่ได้ และไม่สร้างนัดใหม่ทับเพราะคำเชิญเดิมยังอยู่",
+        "ส่งต่อผู้ดูแลปฏิทิน calendar@ พร้อมลิงก์นัดเดิมและเวลาใหม่ที่ต้องการ"
+      ]
+    }
+  ]
+}

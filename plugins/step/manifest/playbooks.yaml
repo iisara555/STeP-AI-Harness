@@ -210,7 +210,7 @@ playbooks:
       - id: build-sequence
         type: skill
         skill: event-run-of-show
-        description: "แตก block เป็น cue ตาม Lane Contract กำหนด lane จอ เสียง แสง เวที ผู้รับผิดชอบรายคิว ตรวจผลรวมเวลาและ Timer แล้วติดป้าย provenance ทุกค่า"
+        description: "แตก block เป็น cue ตาม Lane Contract กำหนดคำสั่งเรียกคิวและผู้รับผิดชอบ ตรวจผลรวมเวลา Timer และจุดส่งต่อข้ามเวทีเมื่อมี แล้วติดป้าย provenance"
         consumes: [event-facts, agenda-blocks, placeholders, missing-information]
         produces: [show-parameters, cue-list, lane-assignments, cue-enums, open-items, provenance-labels]
       - id: create-run-of-show-sheet
@@ -222,6 +222,6 @@ playbooks:
         capability: spreadsheet-write
         actionSpecPath: docs/spreadsheet-run-of-show.md
         completionCriteria: output-reference-required
-        description: "สร้าง Show Parameters, Run of Show, Cue Enums และ Open Items ตาม Action Contract ถ้าไม่มี Google Sheets ให้ fallback เป็น XLSX และห้าม claim ว่าสร้างไฟล์สำเร็จหากยังไม่มี output reference จริง"
+        description: "จัดทำ Workbook ตามชนิดไฟล์และโครงที่ผู้ใช้เลือก ใช้ Action Contract ตรวจแท็บและหัวตาราง รวม Sync Points เมื่อมีงานข้ามเวที และบันทึก output reference จริง"
         consumes: [show-parameters, cue-list, lane-assignments, cue-enums, open-items, provenance-labels]
         produces: [run-of-show-sheet, cue-enums-sheet, open-items-sheet]

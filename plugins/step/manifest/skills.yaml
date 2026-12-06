@@ -322,12 +322,12 @@ skills:
 
   event-run-of-show:
     owner: cc
-    version: 1.0.0
+    version: 1.1.0
     domain: [creative]
     process: [creative.event]
     service: [creative-marketing]
     path: skills/creative/event-run-of-show/SKILL.md
-    description: สร้างและตรวจ Run of Show หรือ Sequence เวที ระดับคิว พร้อม lane เวลา จอ เสียง แสง เวที และผู้รับผิดชอบรายคิว
+    description: สร้างและตรวจ Run of Show ระดับคิว พร้อมคำสั่ง Show Caller ผู้รับผิดชอบ และจุดส่งต่อข้ามเวที
     governance:
       owner: cc
       reviewer: [qs]
@@ -1098,6 +1098,25 @@ skills:
     references:
       mandatory: [human-approval-rule, data-classification-rule]
       optional: []
+
+  step-calendar-scheduler:
+    owner: ga
+    version: 0.1.0
+    domain: [governance, operations]
+    process: [governance.meeting]
+    path: skills/common/step-calendar-scheduler/SKILL.md
+    description: ลงนัดประชุมบนปฏิทินองค์กร calendar@step.cmu.ac.th ด้วยชื่อแบบ "(ตัวย่อ) หัวข้อ" จากเอกสารชื่อย่อพนักงานในคลังความรู้ ตรวจเวลาว่างเขตเวลาไทย และพรีวิวให้ยืนยันก่อนส่งคำเชิญผ่านเครื่องมือ Google ในแอป
+    governance:
+      owner: ga
+      reviewer: [qs, developer]
+      approvedBy: []
+      reviewedAt: "2026-12-04"
+      reviewCycle: { months: 6 }
+      lifecycle:
+        stage: draft
+    references:
+      mandatory: [human-approval-rule, data-classification-rule]
+      optional: [naming-convention-rule, hr-personnel-welfare-2569, hr-service-channels]
 
   spreadsheet-work:
     owner: ga
