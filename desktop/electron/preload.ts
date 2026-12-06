@@ -123,6 +123,7 @@ const allowed = new Set([
   'profileAvatarPick',
   'acknowledgeData',
   'consentDeclined',
+  'chatNotesSave',
   'messageFeedback',
   'workspace',
   'connection',

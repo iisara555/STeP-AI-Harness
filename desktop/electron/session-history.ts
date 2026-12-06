@@ -83,3 +83,55 @@ export function readHistory(store: Store, team: string, current: string, id: str
     ...(s.draft ? { draft: s.draft.slice(0, 2000), draftTruncated: s.draft.length > 2000 } : {}),
   };
 }
+
+// Phase 3 of the long-chat plan: once a long chat is summarized, the AI reads the exact words of an earlier turn of the
+// same chat instead of guessing from the summary. Turns are numbered from 1 over the employee's and the AI's messages,
+// the same numbering in search results and reads.
+const chatTurns = (s: Session) => s.messages.filter(m => m.role === 'user' || m.role === 'assistant');
+const TURN_TEXT = 6000;
+
+/** Turns of the current chat that contain any of the words (all turns when no words), newest first, at most `limit`. */
+export function searchThisChat(store: Store, current: string, query: string, limit = 8) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) throw new Error('INVALID_INPUT');
+  const s = store.session(current);
+  const words = clean(query)
+    .slice(0, 200)
+    .toLowerCase()
+    .split(' ')
+    .filter(w => w.length >= 2);
+  const turns = chatTurns(s);
+  const hits: { turn: number; role: string; at: string; snippet: string }[] = [];
+  for (let i = turns.length - 1; i >= 0 && hits.length < limit; i--) {
+    const text = clean(turns[i].text);
+    const lower = text.toLowerCase();
+    const at = words.length ? words.map(w => lower.indexOf(w)).find(x => x >= 0) : 0;
+    if (at === undefined) continue;
+    const start = Math.max(0, at - 80);
+    hits.push({
+      turn: i + 1,
+      role: turns[i].role,
+      at: turns[i].at,
+      snippet: (start ? '…' : '') + text.slice(start, at + 240) + (text.length > at + 240 ? '…' : ''),
+    });
+  }
+  return { turns: turns.length, results: hits };
+}
+
+/** The exact text of one turn of the current chat, from `offset`, at most 6,000 characters per read. */
+export function readThisChatTurn(store: Store, current: string, turn: string, offset = 0) {
+  const n = Number(String(turn).trim());
+  const turns = chatTurns(store.session(current));
+  if (!Number.isSafeInteger(n) || n < 1 || n > turns.length) throw new Error('TURN_NOT_FOUND');
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('INVALID_INPUT');
+  const m = turns[n - 1];
+  const text = m.text.slice(offset, offset + TURN_TEXT);
+  const next = offset + text.length;
+  return {
+    turn: n,
+    role: m.role,
+    at: m.at,
+    text,
+    ...(next < m.text.length ? { truncated: true, nextOffset: next } : {}),
+    ...(m.docSources?.length ? { documents: m.docSources } : {}),
+  };
+}

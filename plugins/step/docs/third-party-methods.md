@@ -2,7 +2,7 @@
 
 เอกสารนี้บันทึกว่าแนวคิดจาก Skill ของชุมชนเข้ามาอยู่ตรงไหน และภายใต้ license ใด
 
-หลักที่ใช้ตาม `step-skill-authoring`: **ดัดแปลงวิธีการแล้วเขียนใหม่ให้เข้ากับ STeP ไม่คัดลอกทั้งไฟล์** เพราะ Skill ของเราต้องมีโครง Standard v2 มี Source, Authority และ Handoff ซึ่ง Skill ภายนอกไม่มี และ repository นี้เป็น Public
+ดัดแปลงวิธีการจากชุมชนแล้วเขียนใหม่ให้เข้ากับ STeP ใช้ [Skill Authoring Standard](skill-authoring-standard.md) เพื่อระบุ Source, Authority และ Handoff สำหรับงานจริงขององค์กร และตรวจเงื่อนไข license ก่อนเผยแพร่ใน repository สาธารณะ
 
 ตรวจ license ของรายการเดิม ณ วันที่ 25 กันยายน 2569; รายการ `knowledge-work-plugins` ที่เพิ่มตรวจจาก commit `da38ec1` วันที่ 27 กันยายน 2569
 

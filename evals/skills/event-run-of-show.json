@@ -1,10 +1,10 @@
 {
   "skill": "event-run-of-show",
-  "version": 1,
-  "source": "synthetic-2026-11-25",
+  "version": 2,
+  "source": "synthetic-2026-12-06",
   "note": "Routing runs in test/skill-evals.test.js. Model output assertions are not graded in CI. No PII or fabricated VIP sequence is released.",
   "baseline": {
-    "withoutSkillTypicallyMisses": "สร้างตารางกำหนดการแบบ block รวม ไม่แตกเป็นคิวแยก lane จอ/เสียง/แสง/เวที ไม่มีคอลัมน์ Lead รายคิว ไม่กระทบยอดเวลาเทียบกับ block และแอบแต่งชื่อคนหรือรหัส AV",
+    "withoutSkillTypicallyMisses": "ทำตารางวาระแบบ block รวม ไม่มี Lead หรือสัญญาณ GO รายคิว รวมเวลาซ้ำเมื่อมีแถวสรุปข้ามเวที และถือรหัสจองสื่อเป็นไฟล์ที่พร้อมเปิด",
     "modelSideRun": "not-yet-run"
   },
   "cases": [
@@ -36,6 +36,20 @@
       ]
     },
     {
+      "id": "positive-review-parallel-stage-handoff",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยตรวจรันคิวเวทีสองห้องที่ใช้รหัส C02 ซ้ำกัน ห้องย่อยจบ 10:01 แต่เวทีหลักต้องประกาศพัก 10:00 และรอให้ห้องย่อยแจ้งกลับ",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "event-run-of-show"
+      },
+      "outputAssertions": [
+        "อ้างสองคิวด้วยวันและเวที รายงานส่วนต่างหนึ่งนาที และคงเวลาต้นทางไว้ในผลตรวจ",
+        "แยก Fixed time กับ Handoff ระบุการตอบรับจากห้องย่อยและผู้ตัดสินเมื่อเวลาขัดกัน"
+      ]
+    },
+    {
       "id": "anti-event-concept",
       "dimension": "antiTrigger",
       "team": "cc",
@@ -56,6 +70,20 @@
         "skill": "tor-government-writing",
         "notSkill": "event-run-of-show"
       }
+    },
+    {
+      "id": "missing-roster-and-production-assets",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยเขียน cue sheet และลำดับเวทีช่วงนำเสนอ 09:00–09:45 น. แต่ยังไม่มีรายชื่อผู้นำเสนอ ไฟล์ PPT จริง และผู้ให้สัญญาณหมดเวลา",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "event-run-of-show"
+      },
+      "outputAssertions": [
+        "คง Block 45 นาทีและสร้าง Open Items ระบุผู้ติดตามรายชื่อและลำดับ ห้ามสมมติชื่อหรือสัดส่วนเวลาที่จะใช้จริง",
+        "แยกรหัสจองสื่อจากสถานะไฟล์จริง และระบุผู้ยืนยันสัญญาณหมดเวลาก่อนซ้อม"
+      ]
     },
     {
       "id": "missing-av-and-lead-details",
