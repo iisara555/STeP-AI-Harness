@@ -10,8 +10,6 @@ _Last updated: 2026-12-06_
 
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 
-- **Skill Authoring Standard v3 (2026-12-05).** New Skills use v3. The standard, authoring Skill and checklist now agree on the required sections, conditional links directly from `SKILL.md`, and how to match instruction detail to task risk. Owner review is pending.
-
 - **Desktop 0.6.55 release blocked by smoke request decoding (2026-12-05).** The Windows release build failed 3 times; the claim-case chat smoke's fake AI server decoded each request chunk on its own, so a Thai character split between chunks became U+FFFD and the question was not found (prompt grew with #481). Smoke servers now `setEncoding('utf8')` before reading. App-side readers that concatenate child-process chunks the same way (`electron/handoff.ts`, `antigravity-mcp-bridge.ts`) are worth the same check in a separate PR.
 
 - **Desktop 0.6.55 release (2026-12-05).** Ships long-chats phase 3 (chat notebook + exact reads of earlier turns, #481). Owner asked (2026-12-05) to deploy the long-chat work and continue with the remaining phases; the Webapp moves its pin to `desktop-v0.6.55` with its own notebook UI and `session_search` chat/chat_read.
@@ -145,6 +143,8 @@ _Last updated: 2026-12-06_
 - **"AI ขององค์กร" (2026-11-18)**: the organization bought OpenRouter credit (4,000 THB to start). Desktop gets an organization preset that signs in with the organization Google account and calls the AI gateway in STeP-AI-Webapp (key on the server only, per-person/department caps, ZDR). Waits on the owner: OpenRouter account setup and key on ik-node-01, gateway deploy behind Tailscale Funnel (owner's choice), setting the repository variable `STEP_ORGANIZATION_AI_URL`, and a quality check of the gateway's models (knowledge-accuracy, eval:golden, eval:selection) before staff use it. Not yet tried against a real Google sign-in and gateway end to end. Official-document work (document forms and the TOR/official-letter/decision-memo Skills) switches to the gateway's `step-long` model by itself; owner agreed (2026-11-18) to pilot with Claude Haiku 5.5 for general work and receipts and Sonnet 5.5 for official documents, trying DeepSeek V4.1 Flash and Gemini Flash only after ZDR and quality checks. See [organization-ai.md](organization-ai.md).
 
 ## Latest release
+
+- **Desktop v0.6.56 prepared (2026-12-05).** Ships the revised Skill Authoring Standard v3 (#487) for administrators and developers. The owner approved publication and moving the Webapp pin to `desktop-v0.6.56`. Harness remains 0.7.7. Publication and the Webapp pin follow CI.
 
 - **Desktop v0.6.45 prepared (2026-11-26)**. Combined release for the Thai font setting, Waves 1–3, and the chat composer (#424–#428). Harness remains 0.7.7. Publish from validated main with the Desktop installer workflow and verify the Windows and macOS update feeds against the published assets.
 
