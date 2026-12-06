@@ -6,6 +6,12 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.56',
+    items: () => [
+      t('ปรับมาตรฐานการเขียน Skill v3 สำหรับผู้ดูแลและนักพัฒนา ให้แต่ละขั้นมีเกณฑ์ตรวจผล และเปิดเอกสารอ้างอิงได้จากขั้นตอนที่ใช้'),
+    ],
+  },
+  {
     version: '0.6.55',
     items: () => [
       t(

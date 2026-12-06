@@ -3830,6 +3830,8 @@ export const en: Record<string, string> = {
   อัปเดตคลังความรู้เป็นรุ่นล่าสุดแล้ว: 'Knowledge pack updated to the latest version',
   คลังความรู้เป็นรุ่นล่าสุดอยู่แล้ว: 'Knowledge pack is already up to date',
   กลับไปใช้คลังความรู้ชุดติดมากับแอปแล้ว: 'Reverted to the bundled knowledge pack',
+  'ปรับมาตรฐานการเขียน Skill v3 สำหรับผู้ดูแลและนักพัฒนา ให้แต่ละขั้นมีเกณฑ์ตรวจผล และเปิดเอกสารอ้างอิงได้จากขั้นตอนที่ใช้':
+    'Skill authoring standard v3 gives administrators and developers a way to verify each step and open references directly from the step that uses them.',
   'แต่ละแชตมี "สมุดงาน" ใต้ช่องพิมพ์ จดสิ่งที่ AI ต้องยึดตลอดแชต และดูเอกสาร STeP ที่แชตนั้นใช้ แชตยาวที่ถูกย่อแล้ว AI เปิดอ่านข้อความเก่าตรงตัวได้':
     'Each chat has a notebook below the message box: note what the AI must keep to for the whole chat and see the STeP documents it used. In long, summarized chats the AI can reread earlier messages word for word.',
   'คำขอ "นัดประชุม…" ใช้ Skill นัดประชุมลงปฏิทินองค์กรให้เอง ถ้าจะลงปฏิทินส่วนตัวให้บอกว่า "ปฏิทินส่วนตัว"':
@@ -3845,6 +3847,7 @@ export const en: Record<string, string> = {
   'ตรวจใบเสร็จ: "AI ขององค์กร" อ่านภาพใบเสร็จได้เอง': 'Receipt check: the organization AI reads receipt pictures itself.',
   'คลังความรู้ STeP อัปเดตจากผู้ดูแลขององค์กรเมื่อลงชื่อบัญชีองค์กร':
     "STeP knowledge updates from your organization's administrators when you sign in to your organization account.",
+  'ชุดขององค์กร รุ่น {0} ({1} ฉบับ · เผยแพร่ {2})': 'Organization pack v{0} ({1} documents · published {2})',
   'ร่าง TOR และเอกสารยาวบน AI ขององค์กรได้ครบขึ้น ขอความยาวคำตอบตามที่ระบบขององค์กรกำหนด และรอ AI ได้ 20 นาทีต่อขั้น':
     'Long TOR and document drafts on the organization AI finish more often: answers can be as long as the organization allows, and each AI step can take up to 20 minutes.',
   'ผู้ช่วยเบิกจ่ายและตรวจใบเสร็จรองรับค่าใช้จ่ายหมวด A (A1–A19) ที่ผ่านเงินยืมได้เลย':
