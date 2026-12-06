@@ -414,7 +414,7 @@ skills:
     teams:
       primary: [cc]
       consumers: [eic, crm, imo, nmco, ga]
-    description: สร้างและตรวจ Run of Show หรือ Sequence เวที ระดับคิว พร้อม lane เวลา จอ เสียง แสง เวที และ Lead รายคิว
+    description: สร้างและตรวจ Run of Show ระดับคิว พร้อมคำสั่ง Show Caller ผู้รับผิดชอบ และจุดส่งต่อข้ามเวที
     intent: [create, plan, review, check]
     triggers: [run of show, run-of-show, rundown, cue sheet, cue-to-cue, show flow, stage sequence, showtime, run through, run-through, show calling, รันคิว, รันทรู, คิวงาน, คิวเวที, คิวจอ, คิวเสียง, คิวไฟ, ลำดับเวที, ลำดับคิว, ลำดับพิธีการ, ลำดับพิธีเปิด, sequence เวที, ซีเควนซ์, กำหนดการเวที, สคริปต์เวที, บทพิธีกร, คิวพิธีกร, ไทม์ไลน์เวที, ซ้อมใหญ่, จับเวลาบนเวที, นาทีต่อนาที, ตารางคิว, ผังคิว]
     paths: ["**/run-of-show/**", "**/sequence/**", "**/rundown/**", "**/stage/**"]
@@ -424,6 +424,7 @@ skills:
       allow:
         - แตก agenda เป็น cue รายแถว พร้อม block time และ cue time สองระดับ
         - แยก lane เวลา จอ เสียง แสง เวที ของประกอบฉาก และผู้รับผิดชอบรายคิว
+        - ร่างคำสั่ง Show Caller ตรวจจุดส่งต่อข้ามเวที และตรวจความพร้อมของไฟล์สื่อ
         - ตรวจผลรวมเวลา คิวที่ไม่มี Lead lane ที่ประกาศแต่ไม่มีข้อมูล และ placeholder ที่ยังค้าง
         - เสนอรหัส Scene หรือ Format เป็นข้อเสนอที่ต้องให้ทีม AV ยืนยันก่อนใช้
       escalate:
