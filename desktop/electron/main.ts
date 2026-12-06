@@ -2948,6 +2948,16 @@ async function main() {
         if (permissionMode() === 'plan') throw new Error('PLAN_READ_ONLY');
         await memories.remove(inputText(input.id, 60));
         return true;
+      case 'chatNotesSave': {
+        // The employee's notes for one chat (สมุดงาน): at most 20, each up to 500 characters; a kept note keeps its time.
+        const s = store.session(inputText(input.id, 60));
+        if (!Array.isArray(input.notes) || input.notes.length > 20) throw new Error('INVALID_INPUT');
+        const now = new Date().toISOString();
+        const texts: string[] = input.notes.map((n: unknown) => (typeof n === 'string' ? n.trim().slice(0, 500) : ''));
+        s.chatNotes = [...new Set(texts.filter(Boolean))].map(text => ({ text, at: s.chatNotes?.find(n => n.text === text)?.at || now }));
+        store.save(s);
+        return s.chatNotes;
+      }
       case 'messageFeedback': {
         // Rates one answer. "Needs fixing" with a note and "remember" ticked saves it as a memory for similar requests;
         // without the remember choice (older callers) the note becomes a proposal the person confirms later.

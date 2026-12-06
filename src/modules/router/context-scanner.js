@@ -102,6 +102,30 @@ export const QUALIFIED_INTENT_RULES = [
       ['ไทย', 'อังกฤษ', 'thai', 'english'],
     ],
   },
+  // Booking on the organization calendar (calendar@step.cmu.ac.th), finding a
+  // shared free slot or moving/cancelling a meeting. An official invitation letter
+  // or minutes stay with their writing Skills.
+  {
+    intent: 'calendar-scheduling',
+    any: [
+      'ปฏิทินองค์กร', 'ปฏิทินกลาง', 'calendar@step', 'หาเวลาว่าง', 'หาเวลาที่ทุกคนว่าง', 'หาช่วงเวลาว่าง',
+      'เวลาว่างตรงกัน', 'หาเวลาประชุม', 'ส่งคำเชิญประชุม', 'เชิญเข้าประชุม', 'นัดประชุมทีม', 'นัดประชุมกับ',
+      'เลื่อนนัด', 'เลื่อนประชุม', 'ยกเลิกนัด', 'ยกเลิกประชุม', 'find a free slot', 'reschedule',
+    ],
+    none: ['หนังสือ', 'บันทึกข้อความ', 'รายงานการประชุม', 'สรุปการประชุม', 'สรุปประชุม'],
+  },
+  // A plain "นัดประชุม…" is work, so it goes on the organization calendar too
+  // (owner 2026-12-05). Looking at one's own meetings, a personal calendar, or a
+  // personal appointment without "ประชุม" stays with google-workspace.
+  {
+    intent: 'calendar-scheduling',
+    any: ['นัดประชุม', 'นัดคุยงาน', 'schedule a meeting', 'book a meeting'],
+    none: [
+      'หนังสือ', 'บันทึกข้อความ', 'รายงานการประชุม', 'สรุปการประชุม', 'สรุปประชุม', 'สรุปนัด',
+      'ปฏิทินส่วนตัว', 'ปฏิทินของฉัน', 'ปฏิทินของผม', 'ปฏิทินของหนู', 'ปฏิทินตัวเอง', 'นัดส่วนตัว', 'primary',
+      'มีนัดประชุม', 'ดูนัด', 'เช็กนัด', 'เช็คนัด', 'ตรวจนัด', 'นัดประชุมอะไร', 'นัดประชุมไหม', 'นัดประชุมกี่',
+    ],
+  },
   // Native Google work needs both a named service and an operation. A passing
   // mention of Google, or an attached local Office file, keeps its own routing.
   {
@@ -289,6 +313,7 @@ export const QUALIFIED_INTENT_RULES = [
 ];
 
 function matchesQualifiedIntent(lower, rule) {
+  if (rule.none?.some((term) => lower.includes(term))) return false;
   if (rule.any?.some((term) => lower.includes(term))) return true;
   if (rule.allAny) return rule.allAny.every((group) => group.some((term) => lower.includes(term)));
   return false;

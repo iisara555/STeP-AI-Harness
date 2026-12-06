@@ -280,6 +280,9 @@ try {
   await donutChart.locator('g.chart-slice-row').first().hover();
   await expect(donutChart.locator('.chat-chart-tooltip')).toContainText('SMEs');
   await expect(donutChart.locator('.chart-center-total')).toContainText('%');
+  // Move the pointer off the chart first: focusing can scroll the page, which puts the resting pointer over another
+  // slice or row, and its hover would then win over the focused slice (seen on the Windows release runner).
+  await page.mouse.move(0, 0);
   await donutChart.locator('g.chart-slice').nth(1).focus();
   await expect(donutChart.locator('.chat-chart-tooltip')).toContainText('Startup');
 

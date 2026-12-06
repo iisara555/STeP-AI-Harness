@@ -3,8 +3,8 @@ import { estimateTextTokens } from '../../src/modules/context-budget/index.js';
 export type HistoryTurn = { role: string; text: string; files?: string[] };
 export const tokens = (text: string): number => estimateTextTokens(text).estimatedTokens;
 export const CHECKPOINT_FORMAT = 2;
-export const CHECKPOINT_TOKENS = 1800;
-const SUMMARY_INPUT_TOKENS = 6000;
+export const CHECKPOINT_TOKENS = 4000;
+const SUMMARY_INPUT_TOKENS = 12_000;
 const MAX_BATCHES = 12;
 // Each batch leaves room for the previous checkpoint and its JSON envelope.
 const BATCH_TOKENS = SUMMARY_INPUT_TOKENS - CHECKPOINT_TOKENS - 64;
@@ -116,6 +116,9 @@ export function recentPreview(turns: HistoryTurn[], budget: number) {
   });
 }
 
+/** Most earlier requests from the employee kept verbatim beside a summary. */
+const MAX_KEPT_REQUESTS = 40;
+
 const REQUIREMENT = /^\s*(?:[-*•]\s*)?(?:ข้อกำหนด|เงื่อนไข|ห้าม|ต้อง|ให้ใช้|ยึด|แก้เฉพาะ|do not\b|must\b|required\b|only\b|use\b)/i;
 
 export function preserveUserFacts(turns: HistoryTurn[], summary: string, limit: number) {
@@ -155,7 +158,7 @@ export function preserveUserFacts(turns: HistoryTurn[], summary: string, limit: 
     if (selected.length) sections.push(label + '\n- ' + [selected[0], ...selected.slice(1).reverse()].join('\n- '));
   }
 
-  // Spread any remaining budget fairly across distinct substantive user requests (first + up to 5 recent),
+  // Spread any remaining budget fairly across distinct substantive user requests (all of them up to MAX_KEPT_REQUESTS),
   // mirroring agy's CaptureUserRequests so short follow-ups do not shrink a detailed initial instruction.
   const requirementSet = new Set(requirements);
   const rawRequests = new Set<string>();
@@ -168,7 +171,10 @@ export function preserveUserFacts(turns: HistoryTurn[], summary: string, limit: 
   }
   if (rawRequests.size) {
     const requests = [...rawRequests];
-    const picked = requests.length <= 6 ? requests : [requests[0], ...requests.slice(-5)];
+    // Every distinct request while there are few; a long chat keeps its opening requests (where goals, figures and
+    // standing instructions are usually given) and its recent ones.
+    const picked =
+      requests.length <= MAX_KEPT_REQUESTS ? requests : [...requests.slice(0, 10), ...requests.slice(-(MAX_KEPT_REQUESTS - 10))];
     const label = 'Earlier user requests (verbatim excerpts; apply later changes):';
     const remaining = limit - tokens(sections.join('\n\n') + (sections.length ? '\n\n' : '') + label + '\n- ');
     if (remaining > 32) {

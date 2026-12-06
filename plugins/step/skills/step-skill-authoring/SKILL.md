@@ -1,12 +1,10 @@
 ---
 name: step-skill-authoring
-description: ใช้เมื่อผู้ใช้ต้องการสร้าง ปรับ หรือยกระดับ Skill ของ STeP AI Harness ให้เข้ากับบริบทองค์กร; ตรวจก่อนว่าโจทย์ควรเป็น Skill, Playbook, Rule, Registry/Source หรือ Action และไม่ใช้เพื่ออนุมัติ Skill เข้าสู่ Pilot โดยไม่มีการทดสอบและหลักฐาน
+description: ใช้เมื่อผู้ใช้ขอสร้าง ปรับแก้ หรือยกระดับ Skill (SKILL.md) ของ STeP AI Harness หรือต้องการตัดสินว่าโจทย์ควรเป็น Skill, Playbook, Rule, Registry/Source หรือ Action งานนำ Skill เข้าสู่ Pilot ใช้ skill-to-pilot และงานเขียน SOP ใช้ sop-authoring
 standardVersion: 3
 ---
 
 # STeP Skill Authoring
-
-Skill นี้เป็นมาตรฐานกลางสำหรับออกแบบหรือปรับ Skill ของ STeP AI Harness โดยยึด **ของที่มีอยู่จริงใน repo ก่อน** และไม่สร้าง Skill ใหม่เพียงเพราะมีคำขอใหม่หนึ่งครั้ง
 
 > **Create the smallest reusable capability that solves repeated work.**
 
@@ -18,7 +16,7 @@ Skill นี้เป็นมาตรฐานกลางสำหรับ�
 
 - ต้องสร้าง Skill ใหม่หรือปรับ Skill เดิมอย่างมีนัยสำคัญ
 - ต้องตัดสินว่าโจทย์ควรเป็น Skill, Playbook, Rule, Registry หรือ Action
-- ต้องยกระดับ legacy Skill ให้เป็น Standard v2 หรือ v3
+- ต้องยกระดับ Skill เดิมเป็น Standard v3
 
 **Anti-trigger:**
 - ต้องการนำ Skill เข้าสู่ Pilot จริง → Playbook `skill-to-pilot`
@@ -38,7 +36,7 @@ Skill นี้เป็นมาตรฐานกลางสำหรับ�
 ## Source
 
 - `../../manifest/skills.yaml`, `../../manifest/router-index.yaml` และ registry อื่นใน `manifest/` เป็น source of truth
-- มาตรฐานการเขียน: [../../docs/skill-authoring-standard.md](../../docs/skill-authoring-standard.md) และ [skill-contract.md](references/skill-contract.md)
+- ข้อกำหนดกลางสำหรับสร้างและทบทวน Skill อยู่ใน [มาตรฐาน Skill Authoring](../../docs/skill-authoring-standard.md)
 - **ห้ามคาดเดาจำนวน Skill, team id, process id หรือ source status จากความจำ**
 
 ## Workflow
@@ -88,14 +86,15 @@ Skill ใหม่หรือ Skill ที่ปรับอย่างมี�
 11. **Context Budget** — อะไรอยู่ Core และอะไรย้ายไป references/scripts/templates/assets
 12. **Lifecycle** — draft → pilot → approved → deprecated
 
-รายละเอียดมาตรฐาน: [skill-contract.md](references/skill-contract.md)
+เมื่อร่างหรือตรวจ Skill Contract ให้ใช้ [เช็กลิสต์ Skill Contract](references/skill-contract.md)
 
 ### 4. Trigger Metadata & Standard v3
 
-Skill ใหม่ต้องใช้ frontmatter:
+Skill ใหม่ใช้ frontmatter ชุดนี้
+
 - `name`
 - `description`
-- `standardVersion: 3` (v2 ยังผ่าน validator แต่ Skill ใหม่ควรเป็น v3)
+- `standardVersion: 3`
 
 และต้องมี section ระดับ `##` ครบ 9 หัวข้อของ v2:
 
@@ -110,7 +109,7 @@ Skill ใหม่ต้องใช้ frontmatter:
 - `Verification` — หลักฐานที่ต้องมีก่อนบอกว่างานเสร็จ (ผลคำสั่ง ผลทดสอบ หรือการอ่านผลกลับมาตรวจ) ตาม `../../rules/learning-and-verification.md`
 - `Maintenance` — บรรทัด `อัปเดตล่าสุด: YYYY-MM-DD` และเมื่อไรต้องแก้ Skill นี้
 
-Legacy Skill ที่ยังไม่มี `standardVersion` ให้ migrate แบบ incremental เมื่อมีการแก้เชิงสาระหรือเป็นกลุ่มความเสี่ยงสูง ไม่ต้องแก้ทั้ง repository พร้อมกัน
+Skill v2 เดิมยังใช้ได้ ให้ยกเป็น v3 เมื่อแก้เนื้อหาที่มีผลต่อการทำงาน
 
 `description` ต้องบอกให้ชัด:
 - **เมื่อไรควร Trigger** ด้วยคำที่ผู้ใช้พูดจริง
@@ -119,16 +118,18 @@ Legacy Skill ที่ยังไม่มี `standardVersion` ให้ migra
 
 description บอกเงื่อนไข ไม่สรุปขั้นตอนการทำงาน เพราะ AI อาจทำตามบทสรุปแทนการเปิด Skill และอย่าใช้ description ที่กว้าง เช่น “ช่วยงานโครงการ” หรือ “จัดการเอกสาร”
 
-ตอนเขียนหรือตัดแต่งเนื้อหา อ่าน [writing-for-the-agent.md](references/writing-for-the-agent.md): เกณฑ์ว่าเสร็จของแต่ละขั้น ตัวชี้ที่บอกว่าเปิดเมื่อไร และการตัดประโยคที่ไม่เปลี่ยนพฤติกรรม
+ตอนเขียนหรือตัดแต่งเนื้อหา ให้ใช้ [คู่มือการเขียนสำหรับ Agent](references/writing-for-the-agent.md) เพื่อกำหนดเกณฑ์ว่าเสร็จของแต่ละขั้น ระบุว่าเปิดไฟล์เมื่อไร ปรับความละเอียดของคำสั่งตามความเสี่ยง และตัดประโยคที่ไม่เปลี่ยนพฤติกรรม
 
 ### 5. Progressive Disclosure
 
 `SKILL.md` เก็บเฉพาะ routing contract + core workflow + guardrails ที่ต้องใช้เกือบทุกครั้ง
 
-ย้ายรายละเอียดที่ยาวหรือเฉพาะกรณีไป:
-- `references/` — วิธีอ้างอิง/ความรู้รายละเอียด
-- `scripts/` — งาน deterministic ที่ควรรันซ้ำ
+ลิงก์ทรัพยากรที่ต้องใช้ตรงจากขั้นตอนที่เกี่ยวข้องใน `SKILL.md` เพียงชั้นเดียว พร้อมบอกว่าเปิดหรือรันเมื่อไร
+
+- `references/` — วิธีอ้างอิงหรือข้อมูลสำหรับกรณีเฉพาะ
+- `scripts/` — ขั้นตอนที่ต้องทำซ้ำและได้ผลเดียวกันเมื่อใช้ข้อมูลเดียวกัน
 - `templates/` หรือ `assets/` — แม่แบบ/ทรัพยากร
+- `examples/` — ตัวอย่างคำตอบที่ดี ลิงก์จาก `Output`
 
 ห้ามฝังกฎที่เปลี่ยนได้ เช่น ราคา เพดาน อัตรา แบบฟอร์ม revision หรือ current policy ไว้เป็น truth ถาวรใน SKILL.md; ให้ resolve จาก Controlled Source
 
@@ -145,7 +146,7 @@ Skill ใหม่ต้องมีครบก่อน merge (test ใน CI 
 - `evals/skills/<skill>.json` ที่มีเคส positive, antiTrigger, collision และ missingSource พร้อม `outputAssertions` และสิ่งที่คำตอบแบบไม่มี Skill พลาด
 - โฟลเดอร์ `examples/` ที่มีตัวอย่างคำตอบที่ดีพร้อมเหตุผล และเชื่อมจากหัวข้อ Output
 
-รูปแบบไฟล์ eval วิธีเขียน assertion ที่แยกได้ การเทียบกับ baseline และกติกาของรายการหนี้ `legacyWithoutEvals`: [eval-and-baseline.md](references/eval-and-baseline.md)
+เมื่อเขียนหรือตรวจ eval ให้ใช้ [คู่มือ eval และ baseline](references/eval-and-baseline.md) เพื่อเลือกรูปแบบเคส เขียน assertion ที่ตรวจได้ และดูเงื่อนไขของ `legacyWithoutEvals`
 
 ## Output
 
@@ -208,7 +209,8 @@ AI ช่วยได้: จัดประเภทความต้องก
 | `build-claude-plugin.mjs --check` แจ้งว่า plugin ไม่เป็นรุ่นล่าสุด | รัน `node scripts/build-claude-plugin.mjs` แล้ว commit โฟลเดอร์ `plugins/step` ที่สร้างใหม่ |
 | Router เลือก Skill ผิดตัวหรือชนกับ Skill เดิม | เพิ่ม anti-trigger ใน description และเคส `collision` ใน eval แล้วปรับ `../../manifest/router-index.yaml` |
 | description เล่าขั้นตอนแทนเงื่อนไข | เขียนใหม่ให้บอกเมื่อไรควรใช้และไม่ควรใช้ AI จะได้เปิด Skill แทนการทำตามบทสรุป |
-| ลิงก์ไปไฟล์ใน `references/` ที่ไม่มีอยู่จริง | `validate_repo.py` ตรวจให้ สร้างไฟล์หรือแก้ลิงก์ก่อน commit |
+| ลิงก์ปลายทางไม่มีไฟล์ | แก้ลิงก์หรือเพิ่มไฟล์ แล้วตรวจด้วย `validate_repo.py` |
+| ต้องเปิดไฟล์อ้างอิงหลายทอดกว่าจะพบทรัพยากรที่ต้องใช้ | ย้ายลิงก์มาไว้ในขั้นตอนที่เกี่ยวข้องใน `SKILL.md` แล้วบอกว่าเปิดเมื่อไร |
 
 ## Verification
 
@@ -218,12 +220,13 @@ AI ช่วยได้: จัดประเภทความต้องก
 2. `npm test` ที่ root ผ่าน รวม test ของ Skill authoring และ eval routing
 3. `node scripts/build-claude-plugin.mjs --check` ขึ้น `plugins/step is up to date`
 4. เคส eval ครบ positive, antiTrigger, collision และ missingSource
+5. เปิดทรัพยากรที่ต้องใช้ได้จากลิงก์ใน `SKILL.md` โดยตรงและรู้ว่าเปิดเมื่อไร
 
 แนบคำสั่งและผลลัพธ์ไว้ใน pull request หรือรายงาน ถ้ารันไม่ได้ให้บอกตรง ๆ ว่ายังไม่ได้ตรวจอะไร
 
 ## Maintenance
 
-อัปเดตล่าสุด: 2026-10-16
+อัปเดตล่าสุด: 2026-12-05
 
 - เจ้าของ: `ai-admin` ตาม `../../manifest/skills.yaml`
 - แก้ Skill นี้ทันทีเมื่อมาตรฐาน validator หรือคำสั่งใน Environment เปลี่ยน แล้วเปลี่ยนวันที่ข้างบน
