@@ -36,6 +36,8 @@ standardVersion: 3
 
 ## Workflow
 
+เมื่อบรีฟกำกวมหรือเป็นสื่อที่มีข้อความบนภาพ เปิด [Stakeholder interrogation and copy readiness](../../../docs/methods/creative/stakeholder-interrogation.md) ปิดเฉพาะช่องว่างสำคัญ แยก Headline / Supporting text / CTA จาก Caption พร้อมสถานะตามหลักฐาน ถ้า copy ยังไม่อนุมัติให้ระบุว่ายังไม่พร้อมผลิตขั้นสุดท้าย คง DS69, Decision Path และ FM-CC-010 เดิม หากเปิดไฟล์เสริมไม่ได้ ใช้ workflow เดิมและระบุข้อจำกัดเมื่อมีผลต่อคำตอบ
+
 ดำเนินงานตามกรอบใน `references/brief-specification-guide.md` และแม่แบบ `templates/designer-brief-template.md`:
 1. **Extract Objective & Deliverables:** ดึงเป้าหมาย ผู้รับสาร Key message ช่องทาง ภาษา วันใช้งานจริง และขนาด/จำนวน/Format ของแต่ละ Deliverable (ห้ามเดา; ขาดให้เขียน `ยังไม่ระบุ`)
 2. **Categorize (DS69):** จัดหมวดงานตาม DS69 (`Consult`, `Print`, `Digital`, `Info / Content`, `Video / Motion`, `Branding`, `Adaptation`, `Illustration / 3D`, `Event / Exhibition / Interior`) โดยแยก Deliverable หากมีหลายประเภท
@@ -91,7 +93,7 @@ standardVersion: 3
 
 ## Maintenance
 
-อัปเดตล่าสุด: 2026-11-25
+อัปเดตล่าสุด: 2026-12-07
 
 - เจ้าของเนื้อหา: ทีม CC (`manifest/skills.yaml`, stage `pilot`)
 - แก้ Skill นี้เมื่อหมวดงาน DS69, ทะเบียน `docs/knowledge/cc-iso-document-register.md`, หรือขั้นตอนรับบรีฟของทีม CC เปลี่ยน แล้วอัปเดตวันที่ข้างต้นทันที

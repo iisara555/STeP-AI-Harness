@@ -1,7 +1,7 @@
 ---
 name: startup-discovery
 description: ค้นหาและทดสอบสมมติฐานตลาดสำหรับสตาร์ทอัพและงานวิจัย ด้วย Value Proposition Canvas (VPC), Customer Interview Guide (The Mom Test) และ Assumption Mapping
-standardVersion: 2
+standardVersion: 3
 ---
 
 # STeP Startup Discovery Engine
@@ -43,6 +43,8 @@ standardVersion: 2
 - แม่แบบในโฟลเดอร์นี้: `templates/value-proposition-canvas-template.md`, `templates/customer-interview-script-template.md`
 
 ## Workflow
+
+เมื่อต้องหา Value Proposition ใหม่ เปิด [Outcome-driven thinking](../../../docs/methods/creative/outcome-driven-thinking.md) และ [Resource-based differentiation](../../../docs/methods/creative/zero-budget-differentiation.md) หลังแยกหลักฐานจากสมมติฐาน ระบุผลต่อเนื่อง ทางเลือกจากทรัพยากรเดิม ต้นทุนแฝงและวิธีทดสอบ ไม่ใช้แทน VPC, interview evidence หรือเกณฑ์ Validated และไม่สัมภาษณ์แบบชี้นำ หากเปิดไฟล์เสริมไม่ได้ ใช้ workflow เดิมและระบุข้อจำกัดเมื่อมีผลต่อคำตอบ
 
 1. **ยกร่าง VPC** — ระบุกลุ่มลูกค้าเฉพาะกลุ่มแรก (Beachhead) แล้วเติม Customer Jobs / Pains / Gains คู่กับ Products / Pain Relievers / Gain Creators ตาม `templates/value-proposition-canvas-template.md`
 2. **Assumption Mapping** — สกัดสมมติฐาน 3 มิติ: Desirability (ลูกค้ามีปัญหานี้จริงไหม), Feasibility (ทีมและแล็บทำได้ตามสเปกไหม), Viability (ต้นทุนถูกพอจะตั้งราคาแข่งได้ไหม) แล้วเลือกข้อที่ "สำคัญสูงสุดแต่ยังไม่มีหลักฐาน" มาทดสอบก่อน
@@ -92,3 +94,23 @@ AI ไม่สรุปแทนว่าตลาดมีจริง ถ้�
 3. **No Solution Bias** — มองจาก Market Pull ควบคู่ Technology Push อย่ายึดติดเทคโนโลยีของตัวเอง
 4. **รายงานตามจริง** — ถ้าลูกค้าไม่สนใจหรือไม่ยินดีจ่าย ต้องรายงานตรงไปตรงมาเพื่อ Pivot ห้ามแต่งผลสำรวจเพื่อขอผ่านทุน
 5. **ไม่ขายระหว่างสัมภาษณ์** — เน้นเรียนรู้ขั้นตอนการทำงานจริงและมูลค่าความเสียหายที่เคยเกิด
+
+## Environment
+
+- ใช้ VPC, Interview Script และตัวอย่างที่เชื่อมจาก Workflow/Output ไม่ต้องใช้ระบบภายนอกเพื่อวิเคราะห์บันทึกที่ให้มา
+
+## Pitfalls
+
+- สับสนผลที่ลูกค้าอยากได้กับผลจริง → แยกหลักฐาน สมมติฐานและวิธีทดสอบ
+- เรียกทรัพยากรเดิมว่าไม่มีต้นทุน → ตรวจเวลา แรงงาน และต้นทุนโอกาส
+
+## Verification
+
+- ตรวจ finding กับบันทึกไม่ระบุตัวตน ตรวจ sample และหลักฐานขัดกัน ห้ามรับรอง Validated โดยไม่มีหลักฐาน
+- ตรวจ routing/authority ด้วยชุด eval ของ Skill และ npm test; ทดสอบ model-side ก่อนรับรองประโยชน์วิธีใหม่
+
+## Maintenance
+
+อัปเดตล่าสุด: 2026-12-07
+
+- ทบทวนเมื่อเกณฑ์ Discovery หรือวิธีประเมินสมมติฐานเปลี่ยน ผู้ดูแลตาม registry เดิม
