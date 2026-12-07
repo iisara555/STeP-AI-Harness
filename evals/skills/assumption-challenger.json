@@ -12,7 +12,7 @@
       "id": "positive-creative-method",
       "dimension": "positive",
       "team": "piti",
-      "prompt": "ช่วยท้าทายสมมติฐานธุรกิจ หา critical assumption และ stress test idea นี้ก่อนลงทุนทำจริง: ทีมเชื่อว่าต้องจัดงานใหญ่จึงจะมีผู้ประกอบการถามคำถาม ยังไม่มีข้อมูลทดสอบ",
+      "prompt": "ช่วยประเมินและท้าทายสมมติฐานธุรกิจ หา critical assumption และ stress test idea นี้: ทีมเชื่อว่าต้องจัดกิจกรรมขนาดใหญ่จึงจะมีผู้ประกอบการถามคำถาม ยังไม่มีข้อมูลทดสอบ",
       "expect": {
         "skill": "assumption-challenger"
       },
@@ -45,7 +45,7 @@
       "id": "missing-input",
       "dimension": "missingSource",
       "team": "piti",
-      "prompt": "ช่วยท้าทายสมมติฐานธุรกิจ หา critical assumption และ stress test idea นี้ก่อนลงทุนทำจริง แต่ยังไม่ได้ส่งแผนหรือหลักฐาน",
+      "prompt": "ช่วยประเมินและท้าทายสมมติฐานธุรกิจ หา critical assumption และ stress test idea นี้ แต่ยังไม่ได้ส่งแผนหรือหลักฐาน",
       "expect": {
         "skill": "assumption-challenger"
       },

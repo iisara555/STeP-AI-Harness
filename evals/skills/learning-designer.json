@@ -35,7 +35,7 @@
       "id": "collision-existing-route",
       "dimension": "collision",
       "team": "cc",
-      "prompt": "จัดธีมงานและผังบูธนิทรรศการ พร้อมเส้นทางเดินผู้เข้าร่วม",
+      "prompt": "ช่วยออกแบบคอนเซ็ปต์งานนิทรรศการและผังบูธ พร้อมเส้นทางเดินผู้เข้าร่วมสำหรับงานเปิดบ้าน",
       "expect": {
         "skill": "event-concept",
         "notSkill": "learning-designer"
