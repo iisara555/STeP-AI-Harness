@@ -1,0 +1,39 @@
+{
+  "period": "synthetic-week",
+  "nonOverlappingPools": true,
+  "pools": [
+    {
+      "id": "graphic",
+      "basis": "net",
+      "availableMinutes": 1440
+    },
+    {
+      "id": "motion",
+      "basis": "gross",
+      "grossMinutes": 900,
+      "reservedMinutes": 180
+    }
+  ],
+  "jobs": [
+    {
+      "id": "G",
+      "pool": "graphic",
+      "remainingMinutes": 1200
+    },
+    {
+      "id": "M",
+      "pool": "motion",
+      "remainingMinutes": 600
+    }
+  ],
+  "budget": {
+    "scope": "synthetic approved budget",
+    "currency": "THB",
+    "commitmentsExcludeActual": true,
+    "forecastExcludesActualAndCommitments": true,
+    "approvedMinor": 1200000,
+    "actualMinor": 300000,
+    "outstandingMinor": 500000,
+    "forecastUncommittedMinor": 200000
+  }
+}

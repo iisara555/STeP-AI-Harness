@@ -8,6 +8,10 @@ _Last updated: 2026-12-07_
 
 ## In flight
 
+- **Creative Unit Lead phase 2 (2026-12-08, design proposal).** Compared public GitLab/Sourcegraph handbooks, Atlassian Team Playbook, NN/g, Kanban and Design Council; added four methods, monthly review, urgent-change example and offline calculation helper. Sixteen candidate evals; 19 pure JS arithmetic and guard assertions passed in sandbox, Node test/full Harness CI and model-side checks pending. Remains pre-registration, no policy, deployment or authority change.
+
+- **Creative Unit Lead (2026-12-08, design proposal).** Draft management decision Skill and synthetic eval candidates for skills, people, budget, capacity/time and quality. Pre-registration only under `docs/proposals/creative-unit-lead/`; CC/HD/AFP/QS/ai-admin scope and routing require review; no runtime or release change. Full pilot validation and provenance review pending.
+
 - **Shared creative methods phase 2 (2026-12-07, proposed).** Added five references for question design, evidence-grounded insight, four-lens selection, community and creative practice. Seven existing Skills extended (one overlaps phase 1; eleven unique overall), five v2 Skills upgraded this phase, three legacy eval debts replaced by synthetic four-dimension candidates, four existing eval files extended, and both workspace safeDocs lists include all 13 reference/index files. Public course outlines only; no paid content. Pending CI, plugin generator comparison, owner provenance and model-side review. No route/lifecycle change.
 
 - **Shared creative methods (2026-12-07, proposed).** Seven optional method references outside organization knowledge; five existing Skills linked, two v3 upgrades, incremental eval assertions. Pending provenance/licensing review, same-input model comparison, full validation and generated-plugin check. No lifecycle promotion or routing changes.
