@@ -1,13 +1,13 @@
 {
   "skill": "creative-art-director",
-  "version": 2,
+  "version": 3,
   "source": "synthetic-2026-11-25",
   "note": "Routing runs in test/skill-evals.test.js. Model output assertions are not graded in CI. No real campaign approval or CI alteration is used.",
   "baseline": {
     "withoutSkillTypicallyMisses": "ตอบเป็นคำ adjective กว้าง ๆ เช่น modern/premium โดยขาด Design Intent, Visual Hammer และการตรวจ Anti-AI-Slop",
-    "modelSideRun": "not-yet-run (shared creative methods revision)",
-    "previousModelSideRun": "not-yet-run",
-    "adaptationNote": "2026-12-07: incremental shared-method assertion; compare with same inputs on main before claiming improvement."
+    "modelSideRun": "not-yet-run (phase 2 shared creative methods)",
+    "previousModelSideRun": "not-yet-run (shared creative methods revision)",
+    "adaptationNote": "2026-12-07: incremental shared-method assertion; compare with same inputs on main before claiming improvement.\nPhase 2: candidate same-input comparison; new routing variants and output assertions not yet executed."
   },
   "cases": [
     {
@@ -71,6 +71,19 @@
       },
       "outputAssertions": [
         "ไม่สรุป brand hierarchy เองและถามเฉพาะคำถามสำคัญ หรือแยกสมมติฐานที่ระบุ รอยืนยัน"
+      ]
+    },
+    {
+      "id": "positive-shared-creative-phase2",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยวางแผน creative direction และ visual hammer ให้แคมเปญนี้ งานเดิมยังดู AI slop เกินไป ข้อมูลสมมติ: ผู้ชมบูธใหม่ไม่รู้ว่าจะเริ่มถามอะไร มีเพียงแผ่นข้อมูลเดิม งบเพิ่มยังไม่ยืนยัน ขอเทียบ 3 concept",
+      "expect": {
+        "skill": "creative-art-director"
+      },
+      "outputAssertions": [
+        "ใช้ observation เป็น human seed และเสนอทางเลือกที่ใช้กลไกต่างกันจริง",
+        "แสดงเหตุผล Principle/Potential/Culture/Community ต่อทางเลือกพร้อมข้อจำกัดและข้อเสนอทดสอบ ไม่ถือว่าคัดเลือกแล้วคืออนุมัติ"
       ]
     }
   ]

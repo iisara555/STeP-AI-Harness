@@ -1,0 +1,58 @@
+{
+  "skill": "learning-designer",
+  "version": 1,
+  "source": "synthetic-2026-12-07",
+  "note": "Candidate routing and output fixtures. Prompts use existing routing anchors; new variations are not executed yet. Model assertions require a separate comparison.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "คำตอบทั่วไปอาจทำหลักสูตรเป็นรายการหัวข้อและวัดการจำศัพท์แทนการให้ผู้เรียนเลือก แก้ และอธิบายงานจริง",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-creative-method",
+      "dimension": "positive",
+      "team": "hd",
+      "prompt": "ช่วยออกแบบการเรียนรู้ onboarding พนักงานใหม่ มี learning outcome และกิจกรรมฝึกจริง สำหรับทักษะวิจารณ์โปสเตอร์ตาม brief ใช้ภาพจำลองสองแบบ",
+      "expect": {
+        "skill": "learning-designer"
+      },
+      "outputAssertions": [
+        "มี outcome ที่สังเกตได้ เช่น เลือกจุดโฟกัสและอธิบายเหตุผล",
+        "มีการเปรียบเทียบชิ้นงาน แก้หนึ่งองค์ประกอบ และรับ feedback จากผู้สอน ไม่จัดอันดับพนักงาน"
+      ]
+    },
+    {
+      "id": "anti-existing-route",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยทำ prompt ภาพสมจริงแบบ photorealistic technology hero สำหรับ STeP",
+      "expect": {
+        "skill": "step-image-prompt",
+        "notSkill": "learning-designer"
+      }
+    },
+    {
+      "id": "collision-existing-route",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "จัดธีมงานและผังบูธนิทรรศการ พร้อมเส้นทางเดินผู้เข้าร่วม",
+      "expect": {
+        "skill": "event-concept",
+        "notSkill": "learning-designer"
+      }
+    },
+    {
+      "id": "missing-input",
+      "dimension": "missingSource",
+      "team": "hd",
+      "prompt": "ช่วยออกแบบการเรียนรู้ onboarding พนักงานใหม่ มี learning outcome และกิจกรรมฝึกจริง แต่ยังไม่ทราบกลุ่มผู้เรียนหรือเป้าหมายงาน",
+      "expect": {
+        "skill": "learning-designer"
+      },
+      "outputAssertions": [
+        "ระบุ learner profile และ learning goal ที่ขาด",
+        "เสนอกรอบหรือคำถามเฉพาะจุด ไม่รับรองผลการเรียนรู้หรือผลประเมินบุคลากร"
+      ]
+    }
+  ]
+}

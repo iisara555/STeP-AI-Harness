@@ -8,6 +8,8 @@ _Last updated: 2026-12-07_
 
 ## In flight
 
+- **Shared creative methods phase 2 (2026-12-07, proposed).** Added five references for question design, evidence-grounded insight, four-lens selection, community and creative practice. Seven existing Skills extended (one overlaps phase 1; eleven unique overall), five v2 Skills upgraded this phase, three legacy eval debts replaced by synthetic four-dimension candidates, four existing eval files extended, and both workspace safeDocs lists include all 13 reference/index files. Public course outlines only; no paid content. Pending CI, plugin generator comparison, owner provenance and model-side review. No route/lifecycle change.
+
 - **Shared creative methods (2026-12-07, proposed).** Seven optional method references outside organization knowledge; five existing Skills linked, two v3 upgrades, incremental eval assertions. Pending provenance/licensing review, same-input model comparison, full validation and generated-plugin check. No lifecycle promotion or routing changes.
 
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
