@@ -26,3 +26,16 @@ Public [Underdog Unlock SME — ทุนน้อยก็เด่นได้
 - [Weekly decision template](templates/weekly-decision.md)
 - [Worked synthetic example](examples/weekly-decision.md)
 - [Candidate evals](eval-candidates.json)
+
+## Phase 2 — DesignOps & creative leadership
+
+เพิ่มเติมจากหลักบริหาร 5 ด้าน: [service portfolio and intake](references/service-portfolio-and-intake.md), [quality and creative review](references/quality-and-creative-review.md), [impact and improvement](references/impact-and-improvement.md), [leadership and delegation](references/leadership-coaching-and-delegation.md), [monthly review](templates/monthly-designops-review.md), [calculation helper](scripts/README.md), [new worked scenario](examples/urgent-change.md).
+
+Public reference sources (read 2026-12-08):
+- [GitLab Product Design Manager Workflows](https://handbook.gitlab.com/handbook/upstream-studios/product-design/product-design-manager/) and [Product Designer Workflow](https://handbook.gitlab.com/handbook/upstream-studios/product-design/workflow/): growth conversations, critique and collaboration; product design context adapted, not transplanted.
+- [Sourcegraph public handbook / Creative Ops](https://github.com/sourcegraph/handbook/blob/main/content/departments/marketing/creative-ops.md): distinguish strategy and production, coordinate internal/external partners.
+- [Atlassian Capacity Planning](https://www.atlassian.com/team-playbook/plays/capacity-planning), [DACI](https://www.atlassian.com/team-playbook/plays/daci), [Team Health Monitor](https://www.atlassian.com/team-playbook/health-monitor): discuss availability, decision roles and team improvement; no official authority or staff scoring derived.
+- [NN/g DesignOps Study Guide](https://www.nngroup.com/articles/design-ops-study-guide/) and [REACH Metrics](https://www.nngroup.com/articles/measuring-designops-reach/): measure people/process/craft impact, not output count alone. Our four lenses are not a reproduction of REACH.
+- [Open Guide to Kanban](https://kanbanguides.org/open-guide-to-kanban/): flow metrics/forecast and WIP; [Design Council Framework for Innovation](https://www.designcouncil.org.uk/resources/framework-for-innovation): discovery, experimentation and delivery.
+
+All new text, examples, code, decision gates and templates are independently authored adaptations; no external repo code, worksheets, graphics or licensed handbook passages imported. Source licenses not asserted; owner provenance review remains pending. No runtime registration, changes to STeP authority, or dependency on unmerged PR #492.

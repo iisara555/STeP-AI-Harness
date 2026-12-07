@@ -24,13 +24,13 @@ Anti-trigger: สรุปประชุม → meeting-summary; รายง�
 ใช้ข้อมูลจากเจ้าของงานและระบบงานที่ได้รับสิทธิ์ พร้อมวันที่/สถานะ แยก FACT, DERIVED, ESTIMATE, PROPOSAL, UNKNOWN. ต้นฉบับที่ยังไม่ตรวจคง EXTRACTED_UNVERIFIED. Resolve manifest/skills.yaml, manifest/authority.yaml, manifest/documents.yaml และเอกสาร CC/MIS ปัจจุบันเมื่อต้องอ้างข้อกำหนดองค์กร; FM-CC-010 ใช้จาก STeP : MIS ตามทะเบียนที่ตรวจแล้ว ไม่สร้างเลข DS69 หรือกรอกแทนผู้รับผิดชอบ. เอกสารร่างนี้ไม่ใช่แหล่งข้อเท็จจริง STeP.
 
 ## Workflow
-1. เลือกโหมด Plan / Rebalance / Coach / Review ตามคำขอ ไม่บังคับครบทุกส่วนในงานสั้น
-2. Management: จัดกลุ่มงานตามเป้าหมาย ผู้รับสาร ผลลัพธ์ วันที่ต้องใช้ ความพร้อม และผลเสียเมื่อเลื่อน แยกข้อผูกพันจริงจากวันเสนอ ไม่จัดงานตามเสียงดังหรือผู้ขอโดยไม่มีเหตุผล
-3. Skills & People: เปิด [people and skills](references/people-and-skills.md) เมื่อวางกำลังหรือพัฒนาคน จับคู่บทบาทที่ยืนยันกับความต้องการงาน ผู้สำรอง จุดทบทวน และพื้นที่เรียนรู้ ไม่จัดอันดับบุคคลหรือสรุปความสามารถจากข้อมูลไม่ครบ
-4. Money & Time: เปิด [operating methods](references/operating-methods.md) เมื่อเปรียบเทียบกำลัง/ต้นทุน คำนวณตามบทบาทและช่วงเวลา หักเวลาประชุม งานเดิม วันหยุดและเผื่อความไม่แน่นอนที่มีหลักฐาน ไม่บวกเวลาเดียวซ้ำ; แสดง bottleneck, WIP และต้นทุนแฝง ค่าประมาณแยกจากวงเงินจริง
-5. Quality: ตั้ง readiness gate ก่อนเริ่มงาน, direction review ก่อนลงรายละเอียด, copy/asset lock ก่อนผลิตจริง และตรวจส่งมอบตาม WI/MIS ฉบับที่ยืนยันได้ ไม่ข้าม CI/privacy/approval เพราะงานด่วน
+1. เลือกโหมด Plan / Rebalance / Coach / Review / Improve ตามคำขอ ไม่บังคับครบทุกส่วนในงานสั้น; ถ้าเป็นคำขอผลิตงานชิ้นเดียว ให้ส่ง Skill เดิม
+2. Management: เปิด [service portfolio and intake](references/service-portfolio-and-intake.md) เมื่อจัดคิวหรือเจรจางาน; แยกงาน strategic, production, advisory และ capability ตามผลลัพธ์โดยไม่แทน DS69. ตรวจ readiness, due date จริง, impact และ dependency; งานแทรกต้องแสดงงานที่จะเลื่อนและ decision owner. บันทึก scope change และบทบาทผู้ตัดสิน ไม่สัญญาวันส่งเอง
+3. Skills & People: เปิด [people and skills](references/people-and-skills.md) เมื่อวางกำลังหรือพัฒนาคน จับคู่บทบาทที่ยืนยันกับความต้องการงาน ผู้สำรอง จุดทบทวน และพื้นที่เรียนรู้ ไม่จัดอันดับบุคคลหรือสรุปความสามารถจากข้อมูลไม่ครบ. หากต้องลดคอขวดหัวหน้าหรือออกแบบ 1:1/แผนฝึก เปิด [leadership, coaching and delegation](references/leadership-coaching-and-delegation.md) เพื่อเสนอระดับการดูแลงาน จุดตรวจ และหลักฐานการเรียนรู้ ไม่เพิ่มสิทธิ์ตามระดับฝึก
+4. Money & Time: เปิด [operating methods](references/operating-methods.md) เมื่อเปรียบเทียบกำลัง/ต้นทุน คำนวณตามบทบาทและช่วงเวลา หักเวลาประชุม งานเดิม วันหยุดและเผื่อความไม่แน่นอนที่มีหลักฐาน ไม่บวกเวลาเดียวซ้ำ; แสดง bottleneck, WIP และต้นทุนแฝง ค่าประมาณแยกจากวงเงินจริง. ถ้ามีข้อมูลตัวเลขที่ normalize ได้ ให้ใช้ [deterministic capacity/budget helper](scripts/README.md) ตามเงื่อนไขในเอกสาร; ห้ามแปลง unknown เป็นศูนย์หรือถือผลคำนวณเป็นอนุมัติ
+5. Quality: เปิด [quality and creative review](references/quality-and-creative-review.md) เมื่อต้องบริหาร review/critique; แยก feedback จำเป็นจากความชอบและ exploration. ตั้ง readiness, direction review, copy/asset lock และ production approval ตาม WI/MIS ที่ตรวจได้; แยก rework ตามเหตุ ไม่ข้าม CI/privacy/approval เพราะงานด่วน
 6. Decision: เปรียบเทียบทำเอง ปรับขอบเขต เลื่อนตามที่เจรจาได้ หรือจ้างภายนอกแบบมีเงื่อนไข; อธิบายผลต่อคน เวลา งบ คุณภาพและงานที่ต้องเลื่อน เสนอทางเลือกหนึ่งพร้อมสิ่งที่ต้องยืนยัน ไม่อนุมัติเอง
-7. Review: ระบุสิ่งที่หัวหน้าต้องตัดสินใจ จุดทบทวนถัดไป และผลวัดระดับงาน/ทีม ไม่ใช้ KPI เป็นคะแนนบุคคล ใช้ [weekly decision](templates/weekly-decision.md) เมื่อต้องส่งรายงาน
+7. Review / Improve: ระบุสิ่งที่หัวหน้าต้องตัดสินใจ จุดทบทวนถัดไป และผลวัดระดับงาน/ทีม; เปิด [impact and improvement](references/impact-and-improvement.md) เมื่อต้องวัด value, flow, quality, capability/cost หรือทดลองลด bottleneck. ไม่ใช้ KPI เป็นคะแนนบุคคล ใช้ [weekly decision](templates/weekly-decision.md) เมื่อต้องส่งรายงาน และ [monthly review](templates/monthly-designops-review.md) เมื่อต้องปรับระบบ
 
 ## Output
 เสนอ Unit Decision Brief แบบสั้นหรือเต็มตามงาน: บริบท/หลักฐาน, ลำดับงานและเหตุผล, กำลังตามบทบาทและช่องว่าง, ต้นทุน/สถานะวงเงิน, ทางเลือกและ trade-off, แผนพัฒนาทักษะเมื่อเกี่ยวข้อง, risk/quality gates, ผู้มีอำนาจและคำถามที่ค้าง. แยก proposed owner/date ออกจาก owner/date ที่ตกลงแล้ว. ดู [ตัวอย่างสังเคราะห์](examples/weekly-decision.md).
@@ -50,16 +50,18 @@ AI ช่วยจัดลำดับ เสนอการกระจาย�
 - ตัวอย่างเป็นข้อมูลสมมติ ไม่ใส่ข้อมูลพนักงานจริงใน public repo
 
 ## Environment
-Markdown/table จากหลักฐานที่ได้รับ ไม่ต้องมี external tool ใน core; spreadsheet-work เมื่อผู้ใช้ขอไฟล์หรือคำนวณซ้ำ. ใช้ไฟล์อ้างอิงชั้นเดียวตาม workflow. เอกสารนี้อยู่นอก runtime จนกว่าจะลงทะเบียนและทดสอบ.
+Markdown/table จากหลักฐานที่ได้รับ ไม่ต้องมี external tool ใน core; ตัวช่วยคำนวณเป็น JavaScript แบบ offline อ่านค่าที่ผู้ใช้ยืนยัน/ระบุเป็น estimate เท่านั้น ไม่เรียก API หรืออ่านข้อมูลพนักงานเอง; spreadsheet-work เมื่อผู้ใช้ขอไฟล์หรือคำนวณซ้ำ. ใช้ไฟล์อ้างอิงชั้นเดียวตาม workflow. เอกสารนี้อยู่นอก runtime จนกว่าจะลงทะเบียนและทดสอบ.
 
 ## Pitfalls
+- รับทุกงานด่วนโดยไม่แสดง trade-off → ตรวจผลต่อคิวและผู้อนุมัติจริงก่อนเสนอ
+- วัดจำนวนชิ้นงานแทน impact → แยกประเภทงานและหลักฐานผู้รับสาร
 - ดูชั่วโมงรวมแล้วไม่เห็นคนทักษะเฉพาะล้น → คำนวณแยกบทบาทและ dependency
 - รับงานด่วนเพิ่มแต่ไม่เลื่อนงานอื่น → แสดงงานที่ถูกกระทบและทางเลือก
 - ถือเงินเหลือเท่ากับอนุมัติให้ใช้ → แยก approved, committed, actual, forecast
 - Feedback กลายเป็นการตำหนิคน → อ้างชิ้นงาน ผลกระทบ และข้อเสนอแก้ที่ตรวจได้
 
 ## Verification
-ตรวจยอดเวลา/ต้นทุนกับสูตรและแหล่ง, ไม่มีการนับซ้ำ, ทุกข้อเสนอมีสถานะและเจ้าของการตัดสินใจ, gate คุณภาพไม่หาย. ก่อนลงทะเบียนให้รัน router/authority/missingSource/collision tests และ model-side comparison พร้อมตรวจ plugin build และ runtime read; ยังไม่ผ่านการทดสอบดังกล่าว.
+ตรวจยอดเวลา/ต้นทุนกับสูตรและแหล่ง, ไม่มีการนับซ้ำ, ทุกข้อเสนอมีสถานะและเจ้าของการตัดสินใจ, gate คุณภาพไม่หาย. ถ้าใช้ helper ให้บันทึกผลการทดสอบและหน่วย; ก่อนลงทะเบียนให้รัน router/authority/missingSource/collision tests และ model-side comparison พร้อมตรวจ plugin build และ runtime read; ยังไม่ผ่านการทดสอบดังกล่าว.
 
 ## Maintenance
 อัปเดตล่าสุด: 2026-12-08

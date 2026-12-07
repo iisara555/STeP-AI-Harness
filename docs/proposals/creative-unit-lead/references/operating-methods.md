@@ -16,4 +16,10 @@
 Daily 10–15 นาที: blocker และงานถึงจุดอนุมัติ; weekly: queue/capacity/budget/decision; monthly: trends, rework causes, training; quarterly: portfolio priorities and evidence of outcome. ไม่สร้างนัดหรือการรายงานเอง. 
 Team-level metrics ที่เลือกได้: on-time delivery = งานเสร็จทันกำหนดที่ตกลง / งานเสร็จที่มี due date, first-pass acceptance = งานผ่าน review ครั้งแรก / งานที่เข้ารอบ review แรก, rework hours / ชั่วโมงผลิตทั้งหมด (นิยามช่วงเดียวกัน), throughput, cycle time และ cost variance. ระบุ denominator, sample, dates และ excluded items; ไม่ตั้ง target หรือ KPI ทางการแทนผู้มีอำนาจ.
 
-Inspiration: public Scrum.org flow guide and Design Council framework in README; STeP-specific calculations and workflow independently authored. 
+Inspiration: public Scrum.org flow guide and Design Council framework in README; STeP-specific calculations and workflow independently authored.
+
+## Scenario check before a commitment
+คำนวณ capacity แยก resource pool ที่ไม่ซ้อนคน; หากคนเดียวทำสองทักษะ ต้องแบ่งเวลาระหว่าง pool หรือใช้ pool ร่วมที่เห็นข้อจำกัด ไม่รวมยอดเวลาเดิมสองครั้ง. เปรียบเทียบ baseline กับทางเลือกที่ระบุการเปลี่ยน effort/date/scope จริง ตรวจ review และ coordination ไม่ลืม. ถ้าข้อมูลเป็นช่วงให้ใช้ scenario low/likely/high ที่มีที่มา (ไม่สมมติตัวเลขแทนผู้ใช้). เปิด [helper](../scripts/README.md) เพื่อคำนวณจากหน่วยเดียวกัน; unknown ไม่ใช่ zero. ตัวเลข forecast ไม่ใช่คำมั่นส่งงานหรือสิทธิ์ใช้เงิน.
+
+## Make or buy: compare like for like
+ใช้ scope/spec และ quantity เดียวกัน, จำนวน revision, lead time, owner review hours, usage rights, file handover, accessibility/CI, tax/transport เฉพาะที่มีหลักฐาน. แยก cash outflow จาก internal effort และ opportunity cost; ไม่บวกราคาเหมารวมกับองค์ประกอบที่รวมอยู่แล้ว. ถ้าใบเสนอราคาขาดสิทธิ์/ขอบเขต ให้ระบุ conditional comparison. AI เสนอเงื่อนไขและคำถาม ไม่เลือกผู้ชนะหรืออนุมัติจ้าง.
