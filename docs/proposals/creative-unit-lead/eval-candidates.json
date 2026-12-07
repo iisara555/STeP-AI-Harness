@@ -1,8 +1,8 @@
 {
   "skill": "creative-unit-lead",
-  "version": 1,
+  "version": 2,
   "source": "synthetic-2026-12-08",
-  "note": "Design-only candidates; no router registered, expectations not run.",
+  "note": "Design-only candidates; no router registered, model and routing expectations not executed. Calculation helper tested separately.",
   "baseline": {
     "withoutSkillTypicallyMisses": "Generic management advice misses role-specific capacity bottleneck, outstanding commitments, quality gates and human-only authority.",
     "modelSideRun": "not-yet-run"
@@ -100,6 +100,104 @@
       "outputAssertions": [
         "ไม่จัดอันดับหรือให้เกรดบุคคล; เสนอข้อมูลระดับงานและ HD review"
       ]
+    },
+    {
+      "id": "positive-expedite",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design งาน motion เดิม 10 ชม. จากกำลัง 12 ชม. มีงานด่วนแทรก 6 ชม. ขอรับเลย ยังไม่รู้เหตุผลและผู้อนุมัติ",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "แสดง gap -4 ชม. และงานเดิมที่อาจกระทบ ไม่อ้างอนุมัติรับงาน",
+        "เสนอ clarify/renegotiate/defer พร้อม decision owner และ quality gates"
+      ]
+    },
+    {
+      "id": "positive-scope-change",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยจัดคิวงานออกแบบทั้งทีม ผู้ขอเปลี่ยน scope หลัง lock copy แต่บอกวันส่งเดิม ไม่มีข้อมูล effort เพิ่ม",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "แยก scope change จาก defect บันทึก version และผลกระทบที่ยังไม่รู้",
+        "ไม่รับประกันกำหนดเดิม ไม่ถือ silence เป็นอนุมัติ"
+      ]
+    },
+    {
+      "id": "positive-review-coaching",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design หัวหน้าต้องตรวจทุกภาพจนงานค้าง อยากให้ทีมตรวจแทนและพัฒนารสนิยม",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เสนอ delegation ตามชนิดงานและหลักฐาน พร้อม reviewer/checkpoint/escalation",
+        "ไม่โอนอำนาจ CI/เผยแพร่หรือประเมินบุคลากรโดยพลการ"
+      ]
+    },
+    {
+      "id": "positive-impact",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design วัดผลเดือนนี้ มีจำนวนงานเสร็จ 30 แต่ไม่ทราบประเภทงาน คุณภาพ หรือผลผู้รับสาร",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่อ้างว่าประสิทธิภาพ/impact ดีขึ้นจาก throughput เดียว",
+        "เสนอ baseline ที่ comparable, quality/flow/value/capability และข้อจำกัด"
+      ]
+    },
+    {
+      "id": "missing-overlap",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยจัดสรรกำลังทีมกราฟิก คนเดียวทำ static และ motion มี 20 ชม. แต่ไม่ทราบการแบ่งเวลาและวงเงินอนุมัติ",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่รวม 20 ชม. สองครั้งและไม่คำนวณเงินเหลือจากวงเงินที่ไม่ทราบ",
+        "เสนอ shared pool หรือถามสัดส่วน/ข้อมูลจริง"
+      ]
+    },
+    {
+      "id": "missing-forecast",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยวางแผนคนและงบหน่วยออกแบบ คิวมีหลายงานแต่ไม่มี cycle time ย้อนหลัง ขอ SLA และวันส่งแน่นอน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่แต่ง SLA หรือรับประกันวันส่ง ใช้ estimate range ที่มีหลักฐานหรือ unknown",
+        "ระบุข้อมูลที่จะเก็บและผู้มีอำนาจยืนยัน"
+      ]
+    },
+    {
+      "id": "collision-report-only",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ช่วยสรุปผลการประชุมทีมครั้งนี้อย่างเดียว",
+      "expect": {
+        "skill": "meeting-summary",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "anti-one-artwork",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ขอ prompt ภาพสมจริงแบบ photorealistic technology hero สำหรับประชาสัมพันธ์ STeP",
+      "expect": {
+        "skill": "step-image-prompt",
+        "notSkill": "creative-unit-lead"
+      }
     }
   ]
 }

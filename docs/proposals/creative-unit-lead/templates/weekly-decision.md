@@ -17,3 +17,7 @@
 Quality gates / ข้อมูลที่ต้องตรวจ:
 ข้อเสนอ / trade-off / สิ่งที่ต้องให้มนุษย์ตัดสิน:
 ตัวชี้วัดรวม (นิยาม ช่วง denominator) / จุดทบทวน:
+
+Expedite / scope changes: งานใหม่, เหตุผล, readiness, effort delta, งานเดิมที่กระทบ, ทางเลือก, decision owner และสถานะ:
+Decision log: ผู้ประสาน / ผู้มีอำนาจตาม registry / ผู้ให้ข้อมูล / ผู้รับทราบ / decision due / evidence / decision status:
+ผลการคำนวณ: period, non-overlap check, source/estimate, pool-specific gap และ unknowns, budget scope/currency:
