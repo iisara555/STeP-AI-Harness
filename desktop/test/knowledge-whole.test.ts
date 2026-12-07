@@ -24,13 +24,13 @@ async function answerPrompt(q: string, connection: Connection) {
 }
 const knowledgeOf = (prompt: string) => /<organization_knowledge>\n([\s\S]*?)\n<\/organization_knowledge>/.exec(prompt)?.[1] || '';
 
-test('a short matched document reaches the answer whole, so the section keyword search missed is already there', async () => {
+test('a short matched document reaches the answer whole, so the answer has supporting sections beyond the first hit', async () => {
   const routing: any = await import('../../src/modules/router/service.js');
   const knowledge = new OrganizationKnowledge(resolve('..'), routing.loadDocumentCatalog);
-  const q = 'หยุดพักร้อนได้ปีละกี่วัน';
+  const q = 'วันลาพักร้อนที่ไม่ได้หยุดยกยอดได้ไหม';
   const hits = await knowledge.search(q);
   assert.equal(hits[0].id, 'hr-personnel-welfare-2569');
-  assert.ok(!hits.some(h => h.heading.startsWith('4.4')), 'keyword search alone misses 4.4 ลาพักผ่อนประจำปี');
+  assert.ok(!hits[0].heading.startsWith('4.4'), 'the best excerpt does not contain the annual leave rule');
 
   const given = knowledgeOf(await answerPrompt(q, large));
   assert.ok(given.includes(`[hr-personnel-welfare-2569]`) && given.includes(`§ ${WHOLE_DOCUMENT}`));

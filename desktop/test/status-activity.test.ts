@@ -33,7 +33,7 @@ test('the status line names the STeP document the answer reads, by its title', a
 
 test('a document the AI opens is named by its title, not its registry ID; a weak match keeps the plain wait line', async () => {
   const open = '```step-tool\n{"tool":"reference","input":"step-facility-equipment-inventory-2020"}\n```';
-  const seen = await activities('อยากตรวจคุณภาพอาหาร STeP มีเครื่องมือไหม', [open, 'ตอบ (ข้อมูลสังเคราะห์สำหรับทดสอบ)']);
+  const seen = await activities('มีอุปกรณ์อะไรให้วิเคราะห์ตัวอย่างอาหาร', [open, 'ตอบ (ข้อมูลสังเคราะห์สำหรับทดสอบ)']);
   assert.ok(seen.includes('กำลังรอ AI เตรียมคำตอบ'), seen.join(' | '));
   const reading = seen.find(text => text.startsWith('กำลังอ่านเอกสาร '));
   assert.ok(reading && !reading.includes('step-facility-equipment-inventory-2020'), seen.join(' | '));
@@ -41,6 +41,6 @@ test('a document the AI opens is named by its title, not its registry ID; a weak
 });
 
 test('the status line says when the AI is choosing a Skill', async () => {
-  const seen = await activities('อยากตรวจคุณภาพอาหาร STeP มีเครื่องมือไหม', ['ตอบ (ข้อมูลสังเคราะห์สำหรับทดสอบ)']);
+  const seen = await activities('มีอุปกรณ์อะไรให้วิเคราะห์ตัวอย่างอาหาร', ['ตอบ (ข้อมูลสังเคราะห์สำหรับทดสอบ)']);
   assert.ok(seen.includes('กำลังเลือก Skill ที่เหมาะกับงาน'), seen.join(' | '));
 });

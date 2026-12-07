@@ -44,13 +44,13 @@ jobs:
       - name: Validate repository, registry, and secret safety
         run: npm run validate
 
-      - name: Verify knowledge accuracy benchmark (61/61 floor) and Knowledge Pack tests
+      - name: Verify knowledge search and Knowledge Pack coverage
         working-directory: desktop
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
         run: |
           npm ci --ignore-scripts
-          npx tsx --test test/knowledge-accuracy.test.ts test/knowledge-pack.test.ts
+          npx tsx --test test/knowledge-accuracy.test.ts test/knowledge-paraphrase.test.ts test/knowledge-pack.test.ts
 
       - name: Build checksum-verified flat Knowledge Pack
         id: build
