@@ -656,7 +656,7 @@ export type UpdateState = {
   url?: string;
   checkedAt?: string;
 };
-export type LocalWhisperModelId = 'typhoon-asr-realtime' | 'large-v3-turbo-q5_0';
+export type LocalWhisperModelId = 'openthai-2.1-asr-edge' | 'typhoon-asr-realtime' | 'large-v3-turbo-q5_0';
 export type LocalWhisperProgress = {
   phase: 'runtime' | 'extracting' | 'model' | 'transcribing';
   percent: number;
@@ -673,7 +673,7 @@ export type LocalWhisperStatus = {
   modelInstalled: boolean;
   modelId: LocalWhisperModelId;
   modelLabel: string;
-  engine: 'sherpa-onnx' | 'whisper-cpp';
+  engine: 'openthai-onnx' | 'sherpa-onnx' | 'whisper-cpp';
   installing: boolean;
   progress?: LocalWhisperProgress;
   platformNote?: string;

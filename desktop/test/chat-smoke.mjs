@@ -116,6 +116,7 @@ try {
   await page.reload();
   await page.locator('.composer textarea').waitFor();
   const skillComposer = page.getByRole('textbox', { name: 'พิมพ์คำขอ', exact: true });
+  await expect(page.locator('.composer-submit').getByRole('button', { name: 'พิมพ์ด้วยเสียง' })).toBeVisible();
   await skillComposer.fill('Synthetic request /step-wri');
   await page.getByRole('listbox', { name: 'เลือก Skill' }).getByRole('option').filter({ hasText: '/step-writing' }).click();
   await expect(skillComposer).toHaveValue('Synthetic request');

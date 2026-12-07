@@ -2718,6 +2718,15 @@ export const en: Record<string, string> = {
     "{0}\nHooks: {1}\nAgent templates: {2}\nA pack can't grant permissions or change organisation procedures",
   'ส่งออก Skill ไปยังโฟลเดอร์ใหม่': 'Export Skills to a new folder',
   ดาวน์โหลดส่วนเสริมเสียง: 'Download the voice add-on',
+  พิมพ์ด้วยเสียงในเครื่อง: 'On-device voice dictation',
+  'ตัวถอดเสียงในเครื่อง (ออฟไลน์)': 'On-device transcription (offline)',
+  'ถอดเสียงบนเครื่องของคุณ แนะนำ OpenThai 2.1 ASR Edge สำหรับประชุมภาษาไทยและพิมพ์ด้วยเสียง ทุกไฟล์โมเดลตรวจ SHA-256 ก่อนติดตั้ง':
+    'Transcribe on this device. OpenThai 2.1 ASR Edge is recommended for Thai meetings and dictation. Model files are checked against their SHA-256 hashes before installation.',
+  ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง: 'On-device transcription is not installed',
+  'OpenThai 2.1 ASR Edge (ภาษาไทย · แนะนำ)': 'OpenThai 2.1 ASR Edge (Thai · recommended)',
+  'Typhoon ASR Real-Time (ภาษาไทย)': 'Typhoon ASR Real-Time (Thai)',
+  'ติดตั้งตัวถอดเสียงสำหรับใช้บนเครื่อง หรือเลือกบัญชี AI ที่รองรับไฟล์เสียง':
+    'Install the on-device transcriber or select an AI account that supports audio files',
   ดาวน์โหลดโมเดลและตัวถอดเสียงที่ผู้ดูแลรับรอง: 'Download the admin-approved model and transcriber',
   'ระบบตรวจ SHA-256 ก่อนติดตั้ง เสียงถอดข้อความในเครื่อง และคุณตรวจข้อความก่อนส่งให้ AI':
     'SHA-256 is checked before installing; speech is transcribed on this computer and you review the text before sending it to the AI',

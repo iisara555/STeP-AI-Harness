@@ -33,7 +33,7 @@ function sha256Hex(data: Buffer): string {
 }
 
 test('every pinned Local ASR model file and runtime (sherpa-onnx & whisper.cpp) carries a valid 64-char SHA-256 and HTTPS URL', () => {
-  assert.equal(DEFAULT_LOCAL_ASR_MODEL, 'typhoon-asr-realtime');
+  assert.equal(DEFAULT_LOCAL_ASR_MODEL, 'openthai-2.1-asr-edge');
   for (const model of Object.values(LOCAL_WHISPER_MODELS)) {
     assert.match(model.sha256, /^[a-f0-9]{64}$/, `model ${model.id} sha256 must be 64 lowercase hex chars`);
     assert.match(model.url, /^https:\/\//);
@@ -272,7 +272,7 @@ test('WAV chunk helpers validate, encode, split 5-minute PCM WAV into 120s slice
   );
 });
 
-test('LocalWhisperManager installs default Typhoon ASR (sherpa-onnx), transcribes Thai offline with Sara Am normalization, detects tampering, and uninstalls', async () => {
+test('LocalWhisperManager still installs Typhoon ASR, normalizes Thai, detects tampering, and uninstalls', async () => {
   const work = await mkdtemp(join(tmpdir(), 'step-typhoon-mgr-'));
   const fakeArchive = Buffer.from('fake-sherpa-tar-bz2-payload');
   const fakeModelBlobs: Record<string, Buffer> = {
@@ -349,11 +349,11 @@ test('LocalWhisperManager installs default Typhoon ASR (sherpa-onnx), transcribe
     const before = await mgr.status();
     assert.equal(before.supported, true);
     assert.equal(before.installed, false);
-    assert.equal(before.engine, 'sherpa-onnx');
-    assert.equal(before.modelId, 'typhoon-asr-realtime');
+    assert.equal(before.engine, 'openthai-onnx');
+    assert.equal(before.modelId, DEFAULT_LOCAL_ASR_MODEL);
 
     const phases: string[] = [];
-    const afterInstall = await mgr.install(undefined, p => phases.push(p.phase));
+    const afterInstall = await mgr.install('typhoon-asr-realtime', p => phases.push(p.phase));
     assert.equal(afterInstall.installed, true);
     assert.equal(afterInstall.engine, 'sherpa-onnx');
     assert.equal(afterInstall.modelId, 'typhoon-asr-realtime');
@@ -398,6 +398,47 @@ test('LocalWhisperManager installs default Typhoon ASR (sherpa-onnx), transcribe
     Object.assign(LOCAL_WHISPER_MODELS['typhoon-asr-realtime'], origTyphoonModel);
     await new Promise<void>(resolve => server.close(() => resolve()));
     await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('OpenThai dispatches PCM to the verified runner and rejects a changed runner', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'step-openthai-mgr-'));
+  const model = LOCAL_WHISPER_MODELS[DEFAULT_LOCAL_ASR_MODEL];
+  const originals = model.files;
+  const venv = join(root, 'runtime-openthai', 'venv');
+  const modelDir = join(root, 'models', model.id);
+  const binDir = join(venv, 'Scripts');
+  const python = join(binDir, 'python.exe');
+  const specBytes = Buffer.from('synthetic OpenThai asset fixture');
+  try {
+    await mkdir(binDir, { recursive: true });
+    await mkdir(modelDir, { recursive: true });
+    await writeFile(python, specBytes);
+    await writeFile(join(venv, 'step-dependencies-1'), '');
+    for (const file of originals) await writeFile(join(modelDir, file.fileName), specBytes);
+    model.files = originals.map(file => ({ ...file, sha256: sha256Hex(specBytes) }));
+    await writeFile(
+      join(root, 'manifest.json'),
+      JSON.stringify({ schemaVersion: 2, modelId: model.id, runtimeSource: 'bundled-download', runtimeSha256: sha256Hex(specBytes) }),
+    );
+    const wav = buildPcm16kWav(Buffer.alloc(32000));
+    const manager = new LocalWhisperManager(root, defaultPolicy, {
+      platform: 'win32',
+      arch: 'x64',
+      runner: async (command: string, args: string[]) => {
+        assert.equal(command, python);
+        assert.ok(args.includes(modelDir));
+        assert.deepEqual(await readFile(args.at(-2)!), wav);
+        return { code: 0, output: JSON.stringify({ text: 'ส\u0E4D\u0E32นักงาน' }), stderr: '' };
+      },
+    });
+    assert.equal((await manager.status()).installed, true);
+    assert.equal((await manager.transcribeSingleWavChunk(wav)).text, 'สำนักงาน');
+    await writeFile(join(modelDir, 'edge_onnx.py'), 'synthetic changed runner');
+    await assert.rejects(manager.transcribeSingleWavChunk(wav), /WHISPER_CHECKSUM_FAILED/);
+  } finally {
+    model.files = originals;
+    await rm(root, { recursive: true, force: true });
   }
 });
 
@@ -456,7 +497,7 @@ test('LocalWhisperManager installs optional Whisper Large-v3 Turbo with CPU spee
     const policy = defaultPolicy();
     const baseDir = join(work, 'whisper');
     await mkdir(baseDir, { recursive: true });
-    // Legacy retired small-q5_1 manifest must be ignored cleanly (prompting upgrade to Typhoon ASR)
+    // Resolve the current default when the recorded model has been retired.
     await writeFile(
       join(baseDir, 'manifest.json'),
       JSON.stringify({
@@ -476,7 +517,7 @@ test('LocalWhisperManager installs optional Whisper Large-v3 Turbo with CPU spee
     });
     const before = await mgr.status();
     assert.equal(before.installed, false);
-    assert.equal(before.modelId, 'typhoon-asr-realtime');
+    assert.equal(before.modelId, DEFAULT_LOCAL_ASR_MODEL);
 
     const afterInstall = await mgr.install('large-v3-turbo-q5_0');
     assert.equal(afterInstall.installed, true);

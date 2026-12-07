@@ -7,13 +7,22 @@ import JSZip from 'jszip';
 import { boundedCommand } from '../../src/utils/bounded-command.js';
 import type { LocalWhisperModelId, LocalWhisperProgress, LocalWhisperStatus } from '../src/types';
 import type { Policy } from './policy';
+import {
+  installOpenThaiPython,
+  installedOpenThaiPython,
+  openThaiArgs,
+  OPENTHAI_FILES,
+  OPENTHAI_MODEL,
+  OPENTHAI_REVISION,
+  openThaiSupported,
+} from './openthai';
 
 /** Pinned official upstream releases verified by SHA-256. */
 export const LOCAL_WHISPER_RELEASE = 'b5907';
 export const SHERPA_ONNX_RELEASE = 'v2.0.3';
-export const DEFAULT_LOCAL_ASR_MODEL: LocalWhisperModelId = 'typhoon-asr-realtime';
+export const DEFAULT_LOCAL_ASR_MODEL: LocalWhisperModelId = OPENTHAI_MODEL;
 
-export type LocalAsrEngine = 'sherpa-onnx' | 'whisper-cpp';
+export type LocalAsrEngine = 'openthai-onnx' | 'sherpa-onnx' | 'whisper-cpp';
 
 export type LocalAsrModelFile = {
   fileName: string;
@@ -41,6 +50,16 @@ export type LocalWhisperModelSpec = {
 const TYPHOON_ONNX_BASE = 'https://huggingface.co/juti-ai/typhoon-asr-realtime-onnx/resolve/main';
 
 export const LOCAL_WHISPER_MODELS: Record<LocalWhisperModelId, LocalWhisperModelSpec> = {
+  [OPENTHAI_MODEL]: {
+    ...OPENTHAI_FILES[0],
+    id: OPENTHAI_MODEL,
+    engine: 'openthai-onnx',
+    sizeMb: 141,
+    label: 'OpenThai 2.1 ASR Edge (ภาษาไทย · ~141 MB)',
+    shortLabel: 'OpenThai 2.1 ASR Edge',
+    recommended: true,
+    files: OPENTHAI_FILES,
+  },
   'typhoon-asr-realtime': {
     id: 'typhoon-asr-realtime',
     engine: 'sherpa-onnx',
@@ -51,7 +70,6 @@ export const LOCAL_WHISPER_MODELS: Record<LocalWhisperModelId, LocalWhisperModel
     maxBytes: 180 * 1024 * 1024,
     label: 'Typhoon ASR Real-Time (ภาษาไทยแม่นและเร็ว ~15× · ~162 MB)',
     shortLabel: 'Typhoon ASR',
-    recommended: true,
     files: [
       {
         fileName: 'encoder.int8.onnx',
@@ -610,7 +628,8 @@ export type LocalWhisperDeps = {
 
 /**
  * Manages offline local meeting transcription inside appData:
- * - Default engine: SCB 10X Typhoon ASR Real-Time (INT8 ONNX via official sherpa-onnx — ~162 MB, ~15x real-time on CPU, Windows + macOS + Linux)
+ * - Default engine: iApp OpenThai 2.1 ASR Edge (TDT ONNX)
+ * - Existing installations and explicit selections can still use Typhoon ASR Real-Time or Whisper.
  * - Multilingual option: Whisper Large-v3 Turbo (GGML via whisper.cpp with Flash Attention `-fa` and greedy `-bo 1 -bs 1`)
  * - Every runtime archive and model weight is SHA-256 verified before activation
  */
@@ -650,7 +669,7 @@ export class LocalWhisperManager {
   }
 
   private modelDirFor(modelId: LocalWhisperModelId): string {
-    return LOCAL_WHISPER_MODELS[modelId].engine === 'sherpa-onnx' ? join(this.modelsDir(), modelId) : this.modelsDir();
+    return LOCAL_WHISPER_MODELS[modelId].engine === 'whisper-cpp' ? this.modelsDir() : join(this.modelsDir(), modelId);
   }
 
   private manifestPath(): string {
@@ -688,6 +707,15 @@ export class LocalWhisperManager {
     platformNote?: string;
   } {
     const key = this.platformKey();
+    if (engine === 'openthai-onnx') {
+      const binaryPath = installedOpenThaiPython(this.root, this.platform());
+      return {
+        supported: openThaiSupported(this.platform(), this.arch()),
+        runtimeInstalled: Boolean(binaryPath),
+        runtimeSource: binaryPath ? 'bundled-download' : 'none',
+        binaryPath,
+      };
+    }
     if (engine === 'sherpa-onnx') {
       const spec = SHERPA_ONNX_RUNTIMES[key];
       if (spec) {
@@ -746,7 +774,8 @@ export class LocalWhisperManager {
   }
 
   private defaultModelForPlatform(): LocalWhisperModelId {
-    if (this.resolveRuntimeForEngine('sherpa-onnx').supported) return DEFAULT_LOCAL_ASR_MODEL;
+    if (this.resolveRuntimeForEngine('openthai-onnx').supported) return DEFAULT_LOCAL_ASR_MODEL;
+    if (this.resolveRuntimeForEngine('sherpa-onnx').supported) return 'typhoon-asr-realtime';
     return 'large-v3-turbo-q5_0';
   }
 
@@ -834,6 +863,12 @@ export class LocalWhisperManager {
       let runtimeSha256: string | undefined;
       let runtimeSource: 'bundled-download' | 'system' = rt.runtimeSource === 'system' ? 'system' : 'bundled-download';
 
+      if (modelSpec.engine === 'openthai-onnx') {
+        report({ phase: 'runtime', percent: 0 });
+        const python = await installOpenThaiPython(this.root, ctl.signal, this.deps.runner);
+        runtimeSha256 = await fileSha256(python, ctl.signal);
+      }
+
       if (rt.downloadSpec) {
         runtimeSource = 'bundled-download';
         const needsRuntime = !rt.runtimeInstalled;
@@ -918,7 +953,12 @@ export class LocalWhisperManager {
 
       const manifest: InstallManifest = {
         schemaVersion: 2,
-        release: modelSpec.engine === 'sherpa-onnx' ? SHERPA_ONNX_RELEASE : LOCAL_WHISPER_RELEASE,
+        release:
+          modelSpec.engine === 'openthai-onnx'
+            ? OPENTHAI_REVISION
+            : modelSpec.engine === 'sherpa-onnx'
+              ? SHERPA_ONNX_RELEASE
+              : LOCAL_WHISPER_RELEASE,
         platform: this.platformKey(),
         engine: modelSpec.engine,
         runtimeSource,
@@ -928,7 +968,11 @@ export class LocalWhisperManager {
         modelSha256: modelSpec.sha256,
         installedAt: new Date().toISOString(),
       };
-      await writeFile(this.manifestPath(), JSON.stringify(manifest, null, 2), { mode: 0o600 });
+      const nextManifest = join(stage, 'manifest.json');
+      await writeFile(nextManifest, JSON.stringify(manifest, null, 2), { mode: 0o600 });
+      ctl.signal.throwIfAborted();
+      await rename(nextManifest, this.manifestPath());
+      this.verifiedRuntimeKey = '';
       return this.status();
     } finally {
       if (stage) await rm(stage, { recursive: true, force: true }).catch(() => {});
@@ -972,6 +1016,8 @@ export class LocalWhisperManager {
       for (const f of modelSpec.files) {
         const info = await lstat(join(modelDir, f.fileName));
         if (!info.isFile() || info.isSymbolicLink() || info.size < 16) throw new Error('WHISPER_NOT_INSTALLED');
+        if (modelSpec.engine === 'openthai-onnx' && (await fileSha256(join(modelDir, f.fileName), signal)) !== f.sha256)
+          throw new Error('WHISPER_CHECKSUM_FAILED');
       }
       this.verifiedRuntimeKey = checkKey;
     }
@@ -991,10 +1037,11 @@ export class LocalWhisperManager {
    */
   async transcribeSingleWavChunk(
     wavChunk: Uint8Array,
-    options: { language?: 'th' | 'auto'; signal?: AbortSignal } = {},
+    options: { language?: 'th' | 'auto'; signal?: AbortSignal; modelId?: LocalWhisperModelId } = {},
   ): Promise<{ text: string; backendLabel: string }> {
     const validated = validateLocalWavChunk(wavChunk);
     const { engine, binaryPath, cwd, modelDir, modelSpec } = await this.resolveVerifiedBinaryAndModel(options.signal);
+    if (options.modelId && modelSpec.id !== options.modelId) throw new Error('WHISPER_NOT_INSTALLED');
     const runner = this.deps.runner ?? boundedCommand;
 
     await mkdir(this.root, { recursive: true, mode: 0o700 });
@@ -1015,6 +1062,24 @@ export class LocalWhisperManager {
             typeof entry[1] === 'string' && /^(SystemRoot|WINDIR|TEMP|TMP|PATH|LANG|LC_ALL)$/i.test(entry[0]),
         ),
       );
+
+      if (engine === 'openthai-onnx') {
+        const entry = modelSpec.files.find(f => f.fileName === 'edge_onnx.py');
+        if (!entry || (await fileSha256(join(modelDir, entry.fileName), options.signal)) !== entry.sha256)
+          throw new Error('WHISPER_CHECKSUM_FAILED');
+        const result = await runner(binaryPath, openThaiArgs(modelDir, inputPath, threads), {
+          cwd: work,
+          signal: options.signal,
+          timeout: 180_000,
+          limit: 120_000,
+          env: { ...cleanEnv, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1' },
+        });
+        if (options.signal?.aborted) throw new Error('CANCELLED');
+        if (result.code !== 0) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+        const parsed = JSON.parse(result.output.trim());
+        if (typeof parsed?.text !== 'string') throw new Error('AUDIO_TRANSCRIPTION_FAILED');
+        return { text: normalizeThaiAsrText(parsed.text), backendLabel: `${modelSpec.shortLabel} ในเครื่อง` };
+      }
 
       if (engine === 'sherpa-onnx') {
         const libDir = join(this.sherpaRuntimeDir(), 'lib');

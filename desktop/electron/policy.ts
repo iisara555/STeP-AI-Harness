@@ -29,6 +29,7 @@ export const FEATURES = [
   'lineGateway',
   'vision',
   'voice',
+  'dictation',
   'copilot',
   'compatibleProviders',
   'providerPresets',
@@ -196,6 +197,7 @@ const DEFAULT_FEATURES: Record<Feature, boolean> = {
   // Images go to vision models like in other AI apps; with checks.privacy on they still pass the OCR scan first.
   vision: true,
   voice: false,
+  dictation: true,
   copilot: false,
   compatibleProviders: false,
   // Well-known AI services (OpenRouter, DeepSeek, Qwen, MiniMax, Groq, Mistral, xAI, Ollama) at their official endpoints, each with the
@@ -351,6 +353,8 @@ function closedPolicy(): Policy {
   policy.features.coordinator = false;
   policy.features.knowledgePackRefresh = false;
   policy.features.localWhisper = false;
+  policy.features.voice = false;
+  policy.features.dictation = false;
   policy.receiptLocalOnly = true;
   delete policy.googleWorkspace;
   delete policy.knowledgePack;
@@ -652,12 +656,15 @@ export function parsePolicy(raw: unknown): { policy: Policy; problems: string[] 
   }
   if (raw.features !== undefined) {
     if (!isObject(raw.features)) problems.push('features must be an object');
-    else
+    else {
       for (const [name, value] of Object.entries(raw.features)) {
         if (!(FEATURES as readonly string[]).includes(name)) problems.push(`unknown feature ${name}`);
         else if (typeof value !== 'boolean') problems.push(`feature ${name} must be true or false`);
         else policy.features[name as Feature] = value;
       }
+      // A managed policy that explicitly disabled microphone dictation keeps that decision on upgrade.
+      if (raw.features.voice === false && raw.features.dictation === undefined) policy.features.dictation = false;
+    }
   }
   const permission = raw.permission;
   if (permission !== undefined) {

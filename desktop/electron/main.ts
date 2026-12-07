@@ -123,7 +123,8 @@ import type { TokenCount } from './providers';
 import { assertPrivateTrialPath } from './receipt-trial-path';
 import { installOcr, ocrComponentCurrent } from './components';
 import { validateKeybindings } from '../src/commands';
-import { Voice } from './voice';
+import { reviewedVoiceText, validateWav, Voice } from './voice';
+import { OPENTHAI_MODEL } from './openthai';
 import {
   DEFAULT_LOCAL_ASR_MODEL,
   LocalWhisperManager,
@@ -865,6 +866,25 @@ async function main() {
   await migrateApiKeys();
   const voice = new Voice(join(data, 'components', 'voice'), () => policyState.policy);
   const localWhisper = new LocalWhisperManager(join(data, 'components', 'local-whisper'), () => policyState.policy);
+  let voiceGeneration = 0;
+  let voiceInstalling = false;
+  let localVoiceJob: { controller: AbortController; response: Promise<{ text: string }> } | undefined;
+  const managedVoice = () => Boolean(policyState.policy.features.voice && policyState.policy.voice);
+  async function dictationStatus() {
+    if (managedVoice()) return voice.status();
+    if (!policyState.policy.features.dictation) return { installed: false, enabled: false };
+    const local = await localWhisper.status();
+    const enabled = local.enabled && local.availableModels?.some(model => model.id === OPENTHAI_MODEL && model.supported);
+    return { enabled: Boolean(enabled), installed: Boolean(enabled && local.installed && local.modelId === OPENTHAI_MODEL) };
+  }
+  function cancelDictation() {
+    voiceGeneration++;
+    voice.cancel();
+    if (voiceInstalling) localWhisper.cancelInstall();
+    localVoiceJob?.controller.abort();
+    voicePermissionUntil = 0;
+    voiceTicketUntil = 0;
+  }
   function resolveAudioTargetForConnection(connection: Connection | undefined, sessionModel?: string) {
     if (!connection) return null;
     if (connection.provider === 'antigravity' && connection.mode === 'subscription') {
@@ -966,10 +986,8 @@ async function main() {
       }
     }
     receiptOperations.cancel();
-    voice.cancel();
+    cancelDictation();
     localWhisper.cancelInstall();
-    voicePermissionUntil = 0;
-    voiceTicketUntil = 0;
     meetingRecordPermissionUntil = 0;
     meetingRecordTicketUntil = 0;
     meetingRecordSessionId = '';
@@ -3622,7 +3640,7 @@ async function main() {
         return s;
       }
       case 'voiceStatus':
-        return voice.status();
+        return dictationStatus();
       case 'localWhisperStatus':
         return localWhisper.status();
       case 'localWhisperInstall': {
@@ -3877,12 +3895,11 @@ async function main() {
         return exportPack(store.settings().workspace || data, inputText(input.id, 64), selected.filePath, { approve: true });
       }
       case 'voiceCancel':
-        voice.cancel();
-        voicePermissionUntil = 0;
-        voiceTicketUntil = 0;
+        cancelDictation();
         return true;
       case 'voiceInstall': {
-        if (!policyState.policy.features.voice) throw new Error('VOICE_DISABLED');
+        const generation = voiceGeneration;
+        if (!(await dictationStatus()).enabled) throw new Error('VOICE_DISABLED');
         const consent = await dialog.showMessageBox(window!, {
           type: 'question',
           buttons: [tm('ยกเลิก'), tm('ดาวน์โหลดส่วนเสริมเสียง')],
@@ -3891,11 +3908,21 @@ async function main() {
           message: tm('ดาวน์โหลดโมเดลและตัวถอดเสียงที่ผู้ดูแลรับรอง'),
           detail: tm('ระบบตรวจ SHA-256 ก่อนติดตั้ง เสียงถอดข้อความในเครื่อง และคุณตรวจข้อความก่อนส่งให้ AI'),
         });
-        if (consent.response !== 1) throw new Error('CANCELLED');
-        return voice.install();
+        if (consent.response !== 1 || generation !== voiceGeneration) throw new Error('CANCELLED');
+        if (managedVoice()) return voice.install();
+        if (voiceInstalling) throw new Error('COMPONENT_BUSY');
+        voiceInstalling = true;
+        try {
+          await localWhisper.install(OPENTHAI_MODEL, progress => emit({ sessionId: '', type: 'local-whisper', whisperProgress: progress }));
+          emit({ sessionId: '', type: 'changed' });
+          return dictationStatus();
+        } finally {
+          voiceInstalling = false;
+        }
       }
       case 'voicePermission': {
-        const status = await voice.status();
+        const generation = voiceGeneration;
+        const status = await dictationStatus();
         if (!status.installed) throw new Error('VOICE_DISABLED');
         const consent = await dialog.showMessageBox(window!, {
           type: 'question',
@@ -3905,7 +3932,7 @@ async function main() {
           message: tm('อนุญาตไมโครโฟนสำหรับคำขอนี้'),
           detail: tm('บันทึกได้ไม่เกิน 60 วินาที คุณตรวจและแก้ข้อความก่อนส่ง'),
         });
-        if (consent.response !== 1) throw new Error('CANCELLED');
+        if (consent.response !== 1 || generation !== voiceGeneration) throw new Error('CANCELLED');
         voicePermissionUntil = Date.now() + 65_000;
         voiceTicketUntil = Date.now() + 240_000;
         return true;
@@ -3914,7 +3941,23 @@ async function main() {
         if (Date.now() >= voiceTicketUntil || !(input.wav instanceof Uint8Array)) throw new Error('VOICE_APPROVAL_REQUIRED');
         voiceTicketUntil = 0;
         voicePermissionUntil = 0;
-        return voice.transcribe(input.wav);
+        if (managedVoice()) return voice.transcribe(input.wav);
+        if (localVoiceJob) throw new Error('COMPONENT_BUSY');
+        const controller = new AbortController();
+        const generation = voiceGeneration;
+        const wav = validateWav(input.wav);
+        const response = (async () => {
+          if (!(await dictationStatus()).installed) throw new Error('VOICE_DISABLED');
+          const result = await localWhisper.transcribeSingleWavChunk(wav, { signal: controller.signal, modelId: OPENTHAI_MODEL });
+          if (generation !== voiceGeneration || controller.signal.aborted) throw new Error('CANCELLED');
+          return reviewedVoiceText(result.text);
+        })();
+        localVoiceJob = { controller, response };
+        try {
+          return await response;
+        } finally {
+          localVoiceJob = undefined;
+        }
       }
       case 'meetingAudioRecordCancel': {
         meetingRecordPermissionUntil = 0;
@@ -6316,10 +6359,8 @@ async function main() {
     vaultPrompts.cancelAll();
     approvals.close();
     questions.close();
-    voice.cancel();
+    cancelDictation();
     localWhisper.cancelInstall();
-    voicePermissionUntil = 0;
-    voiceTicketUntil = 0;
     meetingRecordPermissionUntil = 0;
     meetingRecordTicketUntil = 0;
     meetingRecordSessionId = '';
@@ -6342,6 +6383,7 @@ async function main() {
     void Promise.allSettled([
       greetings.close(),
       voice.close(),
+      localVoiceJob?.response,
       workbench.close(),
       service.closeAndWait(),
       coordinator.closeAndWait(),

@@ -43,6 +43,7 @@ const featureNames: Record<string, string> = localized({
   lineGateway: 'เชื่อมต่อ LINE',
   vision: 'ให้ AI อ่านรูปภาพ',
   voice: 'สั่งงานด้วยเสียง',
+  dictation: 'พิมพ์ด้วยเสียงในเครื่อง',
   copilot: 'เชื่อมต่อ GitHub Copilot',
   compatibleProviders: 'บริการ AI ที่ผู้ดูแลกำหนดเอง',
   providerPresets: 'บริการ AI อื่นที่รู้จัก (OpenRouter, Groq ฯลฯ)',
@@ -60,7 +61,7 @@ const featureNames: Record<string, string> = localized({
   receiptVision: 'ให้ AI อ่านภาพใบเสร็จ',
   autoUpdate: 'อัปเดตแอปอัตโนมัติ',
   knowledgePackRefresh: 'อัปเดตคลังความรู้ STeP ออนไลน์',
-  localWhisper: 'ตัวถอดเสียงประชุมในเครื่อง (Typhoon ASR / Whisper ออฟไลน์)',
+  localWhisper: 'ตัวถอดเสียงในเครื่อง (ออฟไลน์)',
   claudeSubscription: 'ใช้แพ็กเกจ Claude Pro/Max',
   developmentMode: 'ให้พนักงานเปิดโหมดนักพัฒนา',
   learningReview: 'ทบทวนหาบทเรียนอัตโนมัติ',
@@ -92,6 +93,7 @@ const POLICY_GROUPS: [string, string[]][] = [
       'vision',
       'receiptVision',
       'voice',
+      'dictation',
       'localWhisper',
       'cron',
     ],
@@ -194,7 +196,7 @@ export function SettingsPanel({
   const [knowledgePackNote, setKnowledgePackNote] = useState('');
   const [knowledgePackError, setKnowledgePackError] = useState<unknown>();
   const [whisperState, setWhisperState] = useState<LocalWhisperStatus | null>(externalWhisper ?? null);
-  const [whisperModel, setWhisperModel] = useState<LocalWhisperModelId>(externalWhisper?.modelId || 'typhoon-asr-realtime');
+  const [whisperModel, setWhisperModel] = useState<LocalWhisperModelId>(externalWhisper?.modelId || 'openthai-2.1-asr-edge');
   const [whisperNote, setWhisperNote] = useState('');
   const [whisperError, setWhisperError] = useState<unknown>();
   const [busy, setBusy] = useState('');
@@ -776,7 +778,7 @@ export function SettingsPanel({
           <h2>{t('ตัวถอดเสียงประชุมในเครื่อง (ออฟไลน์)')}</h2>
           <p className="small muted">
             {t(
-              'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama แนะนำ Typhoon ASR (SCB 10X · ~162 MB · เร็ว ~15× บน CPU) ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง',
+              'ถอดเสียงบนเครื่องของคุณ แนะนำ OpenThai 2.1 ASR Edge สำหรับประชุมภาษาไทยและพิมพ์ด้วยเสียง ทุกไฟล์โมเดลตรวจ SHA-256 ก่อนติดตั้ง',
             )}
           </p>
           <div className="folder-row">
@@ -787,7 +789,7 @@ export function SettingsPanel({
                   ? t('ติดตั้งแล้ว · {0}', whisperState.modelLabel)
                   : whisperState?.supported === false
                     ? t('เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้งอัตโนมัติ')
-                    : t('ยังไม่ได้ติดตั้ง (แนะนำ Typhoon ASR ภาษาไทย ใช้พื้นที่ประมาณ 162 MB)')}
+                    : t('ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง')}
             </span>
           </div>
           {whisperState?.supported === false && whisperState.platformNote && (
@@ -806,10 +808,16 @@ export function SettingsPanel({
                   onChange={e => setWhisperModel(e.target.value as LocalWhisperModelId)}
                 >
                   <option
+                    value="openthai-2.1-asr-edge"
+                    disabled={whisperState?.availableModels?.some(m => m.id === 'openthai-2.1-asr-edge' && !m.supported)}
+                  >
+                    {t('OpenThai 2.1 ASR Edge (ภาษาไทย · แนะนำ)')}
+                  </option>
+                  <option
                     value="typhoon-asr-realtime"
                     disabled={whisperState?.availableModels?.some(m => m.id === 'typhoon-asr-realtime' && !m.supported)}
                   >
-                    {t('Typhoon ASR Real-Time (ภาษาไทยแม่นและเร็ว ~15× · ~162 MB · แนะนำ)')}
+                    {t('Typhoon ASR Real-Time (ภาษาไทย)')}
                   </option>
                   <option
                     value="large-v3-turbo-q5_0"

@@ -461,9 +461,7 @@ export function DocumentTools({
             <div className="minutes-audio-engine-row" role="note">
               <span className="small muted">
                 {effectiveAudioMode === 'local'
-                  ? localWhisper?.engine === 'sherpa-onnx'
-                    ? t('ช่องทางถอดเสียง: Typhoon ASR ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)')
-                    : t('ช่องทางถอดเสียง: Whisper ในเครื่อง (ออฟไลน์ · ไม่ส่งเสียงออกนอกเครื่อง)')
+                  ? t('ช่องทางถอดเสียง: {0}', localWhisper?.modelLabel || t('ตัวถอดเสียงในเครื่อง (ออฟไลน์)'))
                   : t('ช่องทางถอดเสียง: {0}', currentConnection ? connectionName(currentConnection) : '')}
               </span>
               {whisperInstalled && aiAudioSupported && onAudioEngineChange && (
@@ -475,9 +473,7 @@ export function DocumentTools({
                   onChange={e => void onAudioEngineChange(e.target.value as 'auto' | 'local' | 'ai')}
                 >
                   <option value="auto">{t('อัตโนมัติ (ออฟไลน์ก่อน)')}</option>
-                  <option value="local">
-                    {localWhisper?.engine === 'sherpa-onnx' ? t('Typhoon ASR ในเครื่อง (ออฟไลน์)') : t('Whisper ในเครื่อง (ออฟไลน์)')}
-                  </option>
+                  <option value="local">{t('ตัวถอดเสียงในเครื่อง (ออฟไลน์)')}</option>
                   <option value="ai">{t('ใช้ AI ที่เลือก')}</option>
                 </select>
               )}
@@ -485,11 +481,7 @@ export function DocumentTools({
           )}
           {selected === 'minutes' && connected && !audioSupported && !form.source && !recordingBusy && (
             <div className="audio-capability-hint audio-whisper-card" role="note">
-              <p>
-                {t(
-                  'บัญชี AI ที่เลือกยังไม่รองรับการถอดเสียงโดยตรง — ติดตั้ง Typhoon ASR ในเครื่อง (ออฟไลน์ · ~162 MB · เร็วและแม่นยำภาษาไทย) เพื่อใช้ได้กับทุก AI ทั้ง Claude, Antigravity และ Ollama หรือเลือก Antigravity / Gemini API / OpenAI API ด้านล่าง',
-                )}
-              </p>
+              <p>{t('ติดตั้งตัวถอดเสียงสำหรับใช้บนเครื่อง หรือเลือกบัญชี AI ที่รองรับไฟล์เสียง')}</p>
               {localWhisper?.enabled !== false && localWhisper?.supported && onInstallWhisper && (
                 <div className="audio-whisper-actions">
                   {localWhisper.installing ? (
@@ -517,7 +509,7 @@ export function DocumentTools({
                       const preferredModel: LocalWhisperModelId =
                         localWhisper.availableModels?.find(m => m.recommended && m.supported)?.id ||
                         localWhisper.availableModels?.find(m => m.supported)?.id ||
-                        'typhoon-asr-realtime';
+                        'openthai-2.1-asr-edge';
                       return (
                         <button
                           type="button"
@@ -530,9 +522,7 @@ export function DocumentTools({
                           }
                         >
                           <Download size={15} />
-                          {preferredModel === 'typhoon-asr-realtime'
-                            ? t('ติดตั้งตัวถอดเสียงภาษาไทยในเครื่อง (Typhoon ASR · ~162 MB)')
-                            : t('ติดตั้งตัวถอดเสียงในเครื่อง (Whisper · 547 MB)')}
+                          {t('ติดตั้งตัวถอดเสียงในเครื่อง')}
                         </button>
                       );
                     })()

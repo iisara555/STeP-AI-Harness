@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 ## In flight
+
+- **OpenThai และไมค์ข้างปุ่มส่ง (2026-12-07).** OpenThai 2.1 ASR Edge หัว TDT ONNX เป็นตัวเลือกแนะนำสำหรับถอดเสียงออฟไลน์ ปุ่มพิมพ์ด้วยเสียงข้างปุ่มส่งใช้สิทธิ์ไมค์และนโยบาย Desktop แล้วต่อท้ายร่างให้แก้ก่อนส่ง โมเดลเดิมยังเลือกได้ในตั้งค่า การติดตั้งจริงบน Windows/macOS รอตรวจด้วยไฟล์โมเดลที่ pin ไว้
 
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 

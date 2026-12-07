@@ -32,6 +32,14 @@ test('Phase 5 risky capabilities stay off and invalid destinations, approvals an
     [],
   );
 });
+
+test('offline dictation preserves a managed microphone opt-out without enabling custom voice artifacts', () => {
+  assert.equal(defaultPolicy().features.dictation, true);
+  assert.equal(defaultPolicy().features.voice, false);
+  assert.equal(parsePolicy({ features: { voice: false } }).policy.features.dictation, false);
+  assert.equal(parsePolicy({ features: { voice: false, dictation: true } }).policy.features.dictation, true);
+  assert.equal(parsePolicy({ features: { dictation: 'yes' } }).policy.features.dictation, false);
+});
 test('Copilot uses the managed client id, fixed GitHub URLs, device polling intervals and cancellation without exposing tokens', async () => {
   const posts: any[] = [],
     waits: number[] = [],
