@@ -8,7 +8,7 @@ _Last updated: 2026-12-07_
 
 ## In flight
 
-- **OpenThai และไมค์ข้างปุ่มส่ง (2026-12-07).** OpenThai 2.1 ASR Edge หัว TDT ONNX เป็นตัวเลือกแนะนำสำหรับถอดเสียงออฟไลน์ ปุ่มพิมพ์ด้วยเสียงข้างปุ่มส่งใช้สิทธิ์ไมค์และนโยบาย Desktop แล้วต่อท้ายร่างให้แก้ก่อนส่ง โมเดลเดิมยังเลือกได้ในตั้งค่า การติดตั้งจริงบน Windows/macOS รอตรวจด้วยไฟล์โมเดลที่ pin ไว้
+- **OpenThai และไมค์ข้างปุ่มส่ง (2026-12-07).** OpenThai 2.1 ASR Edge หัว TDT ONNX เป็นตัวเลือกสำหรับถอดเสียงออฟไลน์ ปุ่มพิมพ์ด้วยเสียงข้างปุ่มส่งใช้สิทธิ์ไมค์และนโยบาย Desktop แล้วต่อท้ายร่างให้แก้ก่อนส่ง แก้ SHA-256 ของ runner ให้ตรงกับ Git blob ของต้นทาง ทดสอบตัวติดตั้งและถอดคลิปภาษาไทย FLEURS ด้วยโมเดลจริงบน Windows แล้ว การตั้งเป็นค่าเริ่มต้นรอยืนยันสิทธิ์ใช้งานจริงขององค์กรตามสัญญา OpenThai
 
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 
