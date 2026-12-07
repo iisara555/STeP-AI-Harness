@@ -11,3 +11,13 @@
 - [Authentic storytelling](authentic-storytelling.md): เล่าเรื่องจากหลักฐาน
 
 ที่มา: สังเคราะห์ร่าง Underdog Creative Ops ที่ผู้ใช้ส่ง โดยเรียบเรียงวิธีทั่วไปใหม่จากแนวคิด Think Madly, Content 9 ทิศ, Underdog Unlock SME และเครื่องมือถาม/ตรวจภาษาจากชุมชน ไม่คัดลอกหนังสือหรือ Skill ภายนอก ไม่ได้รับรอง license รายแหล่ง; MIT ของร่างไม่ใช่หลักฐานสิทธิ์ทั้งหมด ผู้ดูแลต้องตรวจ provenance ก่อน merge สถานะ proposed ยังไม่ผ่าน model-side eval หรืออนุมัติใช้งาน
+
+## Phase 2: creative collaboration
+
+- [creative questioning](creative-questioning.md)
+- [human insight discovery](human-insight-discovery.md)
+- [idea selection framework](idea-selection-framework.md)
+- [brand loyalty and community](brand-loyalty-and-community.md)
+- [creative taste training](creative-taste-training.md)
+
+Public-source scope: [How To Create Prompt](https://www.skilllane.com/courses/How-To-Creative-Create-Prompt), [The Underdog Code](https://www.skilllane.com/courses/The-Underdog-Code), [Content 9 directions](https://underdog.gosalepage.co/fsz-gphj-oin/) and [Underdog Unlock SME channel](https://www.youtube.com/channel/UCpzQPnTegcF4hUF7GTgrvHQ). Course outline only; no transcripts or paid materials reviewed. New question patterns, rubrics and exercises are independent adaptations, not claimed to be the original course techniques. Owner provenance/licensing review remains required.

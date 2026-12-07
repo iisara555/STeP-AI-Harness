@@ -1,7 +1,7 @@
 ---
 name: presentation-design
 description: วางโครงสร้าง ออกแบบ และสร้าง Interactive 16:9 HTML Presentation, Proposal Executive Deck, Startup Pitch และสไลด์รายงานของ STeP พร้อมโหมดแก้ไขเนื้อหาในเบราว์เซอร์ ส่งออก PDF หรือสร้าง editable PPTX เมื่อผู้ใช้ขอ
-standardVersion: 2
+standardVersion: 3
 ---
 
 # STeP Presentation & Pitch Deck Engine
@@ -42,6 +42,8 @@ standardVersion: 2
 - แม่แบบและสคริปต์: `templates/presentation-master-template.html`, `templates/viewport-base.css`, `templates/style-presets.md`, `templates/animation-patterns.md`, `scripts/extract-pptx.py`, `scripts/export-pdf.js`, `scripts/export-pdf.bat`, `scripts/export-pdf.sh`
 
 ## Workflow
+
+สำหรับ Pitch หรือ Executive narrative ที่เริ่มจากข้อมูลพร้อมแล้ว ให้เปิด [Outcome-driven thinking](../../../docs/methods/creative/outcome-driven-thinking.md) และ [Visual taste and hierarchy](../../../docs/methods/creative/visual-taste-and-hierarchy.md) เฉพาะช่วงโครงเรื่อง เพื่อจัดหนึ่งสไลด์หนึ่งสารที่เชื่อมกับหลักฐานและ decision/next action; ไม่ใช้กฎความหนาแน่นเดียวกับทุกสไลด์ ไม่เปลี่ยนรูปแบบไฟล์ที่ผู้ใช้ขอ หากเปิดไฟล์ไม่ได้ ให้ใช้ขั้นตอนเดิมและแจ้งข้อจำกัดเมื่อมีผล
 
 **Phase 0 — ตรวจจับโหมดงาน**
 - ถ้าขอ `.pptx` ที่แก้ต่อได้ → ใช้ [editable PPTX workflow](references/editable-pptx.md) และ `slides_create`; ใช้ facts/story/source เดิม ไม่ส่ง HTML แทนไฟล์ที่ขอ
@@ -129,3 +131,22 @@ AI ช่วยได้: วางโครงเรื่อง ออกแ�
 4. **Typography ภาษาไทย** — ค่าเริ่มต้นงานนำเสนอเลือก Prompt, Kanit, Sarabun หรือ IBM Plex Sans Thai ตามความอ่านง่าย; digest ไม่ได้ระบุฟอนต์องค์กรหรือห้าม Arial, Times New Roman, Tahoma
 5. **No Fabricated Metrics** — ห้ามกุตัวเลข สถิติ ผลทดสอบ รางวัล หรือชื่อผู้รับรอง ข้อมูลที่ยังไม่ยืนยันให้ใส่ `[รอยืนยัน]` หรือระบุว่าเป็นสมมติฐาน
 6. **Content Density** — เลือกโหมดให้ตรงบริบท: Low Density สำหรับบรรยายสด (1 สไลด์ 1 ประเด็น หัวข้อใหญ่ 60-84px ไม่เกิน 3 บุลเล็ต) และ High Density สำหรับอ่านเอง (การ์ด 3-4 คอลัมน์ ตาราง แผนภูมิ บุลเล็ต 4-6 ข้อมีลำดับชั้น)
+
+## Environment
+
+- ใช้แหล่งและไฟล์อ้างอิงที่เชื่อมใน Workflow เดิม ไม่ต้องเพิ่มเครื่องมือภายนอกสำหรับขั้นตอนวิธีคิดนี้
+
+## Pitfalls
+
+- ทำ Hook จนแต่งตัวเลขหรือกลบข้อมูลบังคับ → ใช้ข้อเท็จจริงและความหนาแน่นตามบริบท
+
+## Verification
+
+- ตรวจ story กับหลักฐาน, ข้อมูลบังคับ, ขนาดและความอ่านง่าย; ตรวจไฟล์ผลลัพธ์จริงก่อนอ้างว่าสร้างสำเร็จ
+- ตรวจ routing และ authority ด้วยชุด eval และ npm test; เปรียบเทียบผล model-side ก่อนรับรองประโยชน์ของวิธีใหม่
+
+## Maintenance
+
+อัปเดตล่าสุด: 2026-12-07
+
+- ทบทวนเมื่อวิธีทำงาน แหล่งข้อมูล หรือข้อกำหนดที่เกี่ยวข้องเปลี่ยน ผู้ดูแลตาม registry เดิม

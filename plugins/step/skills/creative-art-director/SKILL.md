@@ -41,6 +41,8 @@ standardVersion: 3
 
 ## Workflow
 
+เฉพาะงานคิดแนวทางใหม่ที่ต้องเลือกหลาย Concept ให้เปิด [Creative questioning](../../docs/methods/creative/creative-questioning.md) ก่อนคิด และ [Idea selection](../../docs/methods/creative/idea-selection-framework.md) เมื่อมีทางเลือกจริง คัดผ่านข้อจำกัดและเปรียบเทียบ 4 มิติพร้อมเหตุผล/สิ่งที่ยังไม่ทราบ ผู้ใช้ตัดสินขั้นสุดท้าย; ไม่ใช้ rubric แทน Direction Engine หรือ CI หากเปิดไฟล์ไม่ได้ ให้ใช้ขั้นตอนเดิมและแจ้งข้อจำกัดเมื่อมีผล
+
 สำหรับโจทย์คิดแนวทางใหม่หรือไอเดียซ้ำ เปิด [Creative thinking](../../docs/methods/creative/creative-thinking.md) ใช้สัญญาณจริงก่อนคัดแนวที่ต่างกัน ไม่เพิ่มขั้นตอนให้การแก้ตามแบบล็อกแล้ว; สำหรับสื่อที่ต้องเข้าใจเร็วหรือ critique เปิด [Visual taste and hierarchy](../../docs/methods/creative/visual-taste-and-hierarchy.md) ตรวจสารหลักและลำดับสายตาควบคู่ Direction Engine เดิม หากเปิดไฟล์เสริมไม่ได้ ใช้ workflow เดิมและระบุข้อจำกัดเมื่อมีผลต่อคำตอบ
 
 ดำเนินงานตามกรอบใน `references/direction-framework.md` และ `references/anti-ai-slop-review.md`:
