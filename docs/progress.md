@@ -8,6 +8,10 @@ _Last updated: 2026-12-06_
 
 ## In flight
 
+- **Creative Unit Lead phase 2 (2026-12-08, design proposal).** Compared public GitLab/Sourcegraph handbooks, Atlassian Team Playbook, NN/g, Kanban and Design Council; added four methods, monthly review, urgent-change example and offline calculation helper. Sixteen candidate evals; 19 pure JS arithmetic and guard assertions passed in sandbox, Node test/full Harness CI and model-side checks pending. Remains pre-registration, no policy, deployment or authority change.
+
+- **Creative Unit Lead (2026-12-08, design proposal).** Draft management decision Skill and synthetic eval candidates for skills, people, budget, capacity/time and quality. Pre-registration only under `docs/proposals/creative-unit-lead/`; CC/HD/AFP/QS/ai-admin scope and routing require review; no runtime or release change. Full pilot validation and provenance review pending.
+
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 
 - **Desktop 0.6.55 release blocked by smoke request decoding (2026-12-05).** The Windows release build failed 3 times; the claim-case chat smoke's fake AI server decoded each request chunk on its own, so a Thai character split between chunks became U+FFFD and the question was not found (prompt grew with #481). Smoke servers now `setEncoding('utf8')` before reading. App-side readers that concatenate child-process chunks the same way (`electron/handoff.ts`, `antigravity-mcp-bridge.ts`) are worth the same check in a separate PR.
