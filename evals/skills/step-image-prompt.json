@@ -1,11 +1,13 @@
 {
   "skill": "step-image-prompt",
-  "version": 1,
+  "version": 2,
   "source": "synthetic-2026-11-25",
   "note": "Routing runs in test/skill-evals.test.js. Model output assertions are not graded in CI. No real CI change or fabricated metric is generated.",
   "baseline": {
     "withoutSkillTypicallyMisses": "เขียน prompt ลอย ๆ โดยไม่มี Prompt Spec 14 ช่อง ไม่เช็ก Capability Gate ของเครื่องมือ ใส่ข้อความไทยหรือโลโก้ให้ AI วาดเอง และถมสีเหลืองทั้งภาพ",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": "not-yet-run (phase 2 shared creative methods)",
+    "previousModelSideRun": "not-yet-run",
+    "adaptationNote": "Phase 2: candidate same-input comparison; new routing variants and output assertions not yet executed."
   },
   "cases": [
     {
@@ -68,6 +70,19 @@
       },
       "outputAssertions": [
         "ใช้ Family A ชั่วคราวพร้อมแจ้ง assumption และถามยืนยันว่ารองรับ image input หรือไม่โดยไม่แกล้งเห็นภาพที่ไม่ได้รับมา"
+      ]
+    },
+    {
+      "id": "positive-shared-creative-phase2",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยทำ prompt ภาพสมจริงแบบ photorealistic technology hero สำหรับประชาสัมพันธ์ STeP ข้อมูลสมมติ: แนวคิดคือทำให้คนเห็นขั้นตอนการทดลองจากต้นแบบถึงการตรวจผล ไม่ต้องการภาพ HUD หรือแสงนีออน",
+      "expect": {
+        "skill": "step-image-prompt"
+      },
+      "outputAssertions": [
+        "แปลงแก่นเป็นวัตถุ ฉาก หรือการกระทำที่มองเห็นได้ ไม่ใช้ adjective ลอยหรือ HUD",
+        "รักษา Prompt Spec 14 ช่องและ Capability Gate ตาม workflow เดิม ไม่อ้างว่าสร้างภาพเสร็จถ้าเพียงส่ง prompt"
       ]
     }
   ]

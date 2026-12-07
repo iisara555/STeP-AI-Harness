@@ -1,11 +1,13 @@
 {
   "skill": "event-concept",
-  "version": 1,
+  "version": 2,
   "source": "synthetic-2026-11-25",
   "note": "Routing runs in test/skill-evals.test.js. Model output assertions are not graded in CI. No real venue safety sign-off or budget is fabricated.",
   "baseline": {
     "withoutSkillTypicallyMisses": "เสนอไอเดียลอย ๆ ไม่เชื่อม Visitor Journey เป็นโซนพื้นที่ ไม่เสนอ Signature Moment หลายทางเลือกพร้อมข้อจำกัด และสร้างงบหรือขนาดพื้นที่สมมติเอง",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": "not-yet-run (shared creative methods revision)",
+    "previousModelSideRun": "not-yet-run",
+    "adaptationNote": "2026-12-07: incremental shared-method assertion; compare with same inputs on main before claiming improvement."
   },
   "cases": [
     {
@@ -19,7 +21,8 @@
       },
       "outputAssertions": [
         "มี Concept Statement, Rationale และตาราง Signature Moment มากกว่า 1 ทางเลือกพร้อม Trigger/Action/Outcome",
-        "ระบุสิ่งที่ต้องยืนยันกับเจ้าของงานหรือ IFU ในทุกทางเลือก"
+        "ระบุสิ่งที่ต้องยืนยันกับเจ้าของงานหรือ IFU ในทุกทางเลือก",
+        "แยกผลทันทีจากผลต่อเนื่องที่เสนอหลังจบงาน และเชื่อมกับ Next Action โดยไม่อ้างว่าผลเกิดแล้ว"
       ]
     },
     {

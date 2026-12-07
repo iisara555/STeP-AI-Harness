@@ -110,6 +110,19 @@ export async function resolveRoleFiles(roleId) {
 
   // 3. Resolve safe docs
   const safeDocs = [
+    'methods/creative/README.md',
+    'methods/creative/creative-thinking.md',
+    'methods/creative/outcome-driven-thinking.md',
+    'methods/creative/zero-budget-differentiation.md',
+    'methods/creative/humanizer-and-copy-gates.md',
+    'methods/creative/visual-taste-and-hierarchy.md',
+    'methods/creative/stakeholder-interrogation.md',
+    'methods/creative/authentic-storytelling.md',
+    'methods/creative/creative-questioning.md',
+    'methods/creative/human-insight-discovery.md',
+    'methods/creative/idea-selection-framework.md',
+    'methods/creative/brand-loyalty-and-community.md',
+    'methods/creative/creative-taste-training.md',
     'knowledge/step-context.md',
     'knowledge/step-public-profile.md',
     'knowledge/step-executive-board.md',
@@ -452,6 +465,19 @@ export async function resolveTeamFiles(teamCode) {
 
   // 3. Resolve safe docs
   const safeDocs = [
+    'methods/creative/README.md',
+    'methods/creative/creative-thinking.md',
+    'methods/creative/outcome-driven-thinking.md',
+    'methods/creative/zero-budget-differentiation.md',
+    'methods/creative/humanizer-and-copy-gates.md',
+    'methods/creative/visual-taste-and-hierarchy.md',
+    'methods/creative/stakeholder-interrogation.md',
+    'methods/creative/authentic-storytelling.md',
+    'methods/creative/creative-questioning.md',
+    'methods/creative/human-insight-discovery.md',
+    'methods/creative/idea-selection-framework.md',
+    'methods/creative/brand-loyalty-and-community.md',
+    'methods/creative/creative-taste-training.md',
     'knowledge/step-context.md',
     'knowledge/step-public-profile.md',
     'knowledge/step-executive-board.md',
