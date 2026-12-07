@@ -1,11 +1,13 @@
 {
   "skill": "designer-brief",
-  "version": 1,
+  "version": 2,
   "source": "synthetic-2026-11-25",
   "note": "Routing runs in test/skill-evals.test.js. Model output assertions are not graded in CI. No real DS69 job ID or deadline is invented.",
   "baseline": {
     "withoutSkillTypicallyMisses": "สมมติขนาดชิ้นงาน สร้างเลขงานหรือวันกำหนดส่งขึ้นเอง แยก Draft Copy ออกจาก Final Copy ไม่ชัด และทึกทักว่าผู้ขอคือผู้อนุมัติ",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": "not-yet-run (shared creative methods revision)",
+    "previousModelSideRun": "not-yet-run",
+    "adaptationNote": "2026-12-07: incremental shared-method assertion; compare with same inputs on main before claiming improvement."
   },
   "cases": [
     {
@@ -19,7 +21,8 @@
       },
       "outputAssertions": [
         "มี Brief Summary, Deliverables แยกหมวด DS69, Content & Assets แยกได้รับแล้ว/ยังขาด และ Decision Path",
-        "ไม่สร้างเลข DS69-### หรือ Deadline เอง"
+        "ไม่สร้างเลข DS69-### หรือ Deadline เอง",
+        "แยกข้อความบนภาพกับ Caption และระบุ draft/รอยืนยันหากยังไม่อนุมัติ ไม่ถือว่าบรีฟพร้อมผลิตขั้นสุดท้าย"
       ]
     },
     {

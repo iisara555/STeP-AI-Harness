@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 ## In flight
+
+- **Shared creative methods (2026-12-07, proposed).** Seven optional method references outside organization knowledge; five existing Skills linked, two v3 upgrades, incremental eval assertions. Pending provenance/licensing review, same-input model comparison, full validation and generated-plugin check. No lifecycle promotion or routing changes.
 
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 

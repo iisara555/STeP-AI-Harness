@@ -1,11 +1,13 @@
 {
   "skill": "creative-art-director",
-  "version": 1,
+  "version": 2,
   "source": "synthetic-2026-11-25",
   "note": "Routing runs in test/skill-evals.test.js. Model output assertions are not graded in CI. No real campaign approval or CI alteration is used.",
   "baseline": {
     "withoutSkillTypicallyMisses": "ตอบเป็นคำ adjective กว้าง ๆ เช่น modern/premium โดยขาด Design Intent, Visual Hammer และการตรวจ Anti-AI-Slop",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": "not-yet-run (shared creative methods revision)",
+    "previousModelSideRun": "not-yet-run",
+    "adaptationNote": "2026-12-07: incremental shared-method assertion; compare with same inputs on main before claiming improvement."
   },
   "cases": [
     {
@@ -19,7 +21,8 @@
       },
       "outputAssertions": [
         "มี CREATIVE DIRECTION ครบ Intent, Audience -> Feeling, Personality 3 คำ, Visual Hammer, Design Language และ Avoid",
-        "ระบุ Brand Strength (STRONG/BALANCED/LIGHT) และ NEXT PRODUCTION STEP ที่ชัดเจน"
+        "ระบุ Brand Strength (STRONG/BALANCED/LIGHT) และ NEXT PRODUCTION STEP ที่ชัดเจน",
+        "เมื่อมีสัญญาณจริง เสนอแนวทางที่ต่างกันพร้อมเหตุผล; เมื่อขาดสัญญาณ แยกสมมติฐานหรือถามเฉพาะประเด็นสำคัญ ไม่กล่าวว่าได้ insight จริง"
       ]
     },
     {
