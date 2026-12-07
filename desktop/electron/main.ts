@@ -2750,6 +2750,52 @@ async function main() {
         return google.execute(inputText(input.id, 80), input.request, googleContext());
       case 'morningBriefState':
         return briefState();
+      case 'activeAssistantState':
+      case 'activeAssistantSetEnabled':
+      case 'activeAssistantDismiss':
+      case 'activeAssistantConnect': {
+        const policy = policyState.policy;
+        const gateway = policy.activeAssistantGateway;
+        if (!gateway || !policy.features.googleWorkspace || !policy.googleWorkspace)
+          return method === 'activeAssistantState' ? null : false;
+        if (method === 'activeAssistantConnect') {
+          await shell.openExternal(new URL('/settings?tab=google', gateway).href);
+          return true;
+        }
+        const account = organizationAccount();
+        if (!account) {
+          if (method === 'activeAssistantState') return { available: false, enabled: false, lastCheck: null, suggestions: [] };
+          throw new Error('GOOGLE_ACCOUNT_NOT_FOUND');
+        }
+        let path = '/api/assistant';
+        let verb = 'GET';
+        let body: string | undefined;
+        if (method === 'activeAssistantSetEnabled') {
+          if (typeof input.enabled !== 'boolean') throw new Error('INVALID_INPUT');
+          verb = 'PUT';
+          body = JSON.stringify({ enabled: input.enabled });
+        } else if (method === 'activeAssistantDismiss') {
+          if (typeof input.id !== 'string' || !/^[a-f0-9]{32}$/.test(input.id)) throw new Error('INVALID_INPUT');
+          path += `/suggestions/${input.id}/dismiss`;
+          verb = 'POST';
+        }
+        const signal = AbortSignal.timeout(15_000);
+        const token = await google.organizationIdentity(account.id, signal);
+        const response = await fetch(gateway + path, {
+          method: verb,
+          headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+          redirect: 'error',
+          credentials: 'omit',
+          signal,
+          body,
+        });
+        if (response.status === 404 && method === 'activeAssistantState') return null;
+        if (!response.ok) throw new Error(response.status === 409 ? 'GOOGLE_ACCOUNT_NOT_FOUND' : 'NETWORK_ERROR');
+        const result = await response.json();
+        if (organizationAccount()?.id !== account.id || policyState.policy.activeAssistantGateway !== gateway)
+          throw new Error('GOOGLE_ACCOUNT_NOT_FOUND');
+        return result;
+      }
       case 'morningBriefRun': {
         const account = briefAccount();
         if (!policyState.policy.features.morningBrief) throw new Error('FEATURE_DISABLED');

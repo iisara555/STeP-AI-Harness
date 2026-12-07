@@ -5,6 +5,25 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { defaultPolicy, parsePolicy, loadPolicy, policyPath, trustedPolicyPath } from '../electron/policy';
 
+test('Active assistant ships off and uses only a managed HTTPS Gateway address', () => {
+  assert.equal(defaultPolicy().activeAssistantGateway, undefined);
+  const { policy, problems } = parsePolicy({ activeAssistantGateway: 'https://workspace.example.test:10000/gateway/' });
+  assert.deepEqual(problems, []);
+  assert.equal(policy.activeAssistantGateway, 'https://workspace.example.test:10000/gateway');
+  for (const address of [
+    'http://workspace.example.test/gateway',
+    'https://workspace.example.test/ai',
+    'https://workspace.example.test/gateway?to=elsewhere',
+    'https://staff@workspace.example.test/gateway',
+    'https://workspace.example.test:65536/gateway',
+    'https://workspace.example.test/other/../gateway',
+  ]) {
+    const rejected = parsePolicy({ activeAssistantGateway: address });
+    assert.equal(rejected.policy.activeAssistantGateway, undefined);
+    assert.equal(rejected.problems.length, 1);
+  }
+});
+
 test('managed policy is optional, administrator-only and fail closed', async () => {
   const root = await mkdtemp(join(tmpdir(), 'step-policy-'));
   const path = join(root, 'desktop-policy.json');

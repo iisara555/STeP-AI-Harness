@@ -8,6 +8,8 @@ _Last updated: 2026-12-06_
 
 ## In flight
 
+- **Active personal assistant pilot (2026-12-06).** Desktop shows the same opt-in Calendar suggestions as Cloud Workspace and lets staff pause checks, hide a suggestion, or add it to the chat composer for review. The Gateway does the read-only daily check. Rollout needs the Gateway feature setting and Desktop's managed `activeAssistantGateway`, followed by organization-account verification on both clients.
+
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 
 - **Desktop 0.6.55 release blocked by smoke request decoding (2026-12-05).** The Windows release build failed 3 times; the claim-case chat smoke's fake AI server decoded each request chunk on its own, so a Thai character split between chunks became U+FFFD and the question was not found (prompt grew with #481). Smoke servers now `setEncoding('utf8')` before reading. App-side readers that concatenate child-process chunks the same way (`electron/handoff.ts`, `antigravity-mcp-bridge.ts`) are worth the same check in a separate PR.
