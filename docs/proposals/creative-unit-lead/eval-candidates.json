@@ -1,0 +1,105 @@
+{
+  "skill": "creative-unit-lead",
+  "version": 1,
+  "source": "synthetic-2026-12-08",
+  "note": "Design-only candidates; no router registered, expectations not run.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "Generic management advice misses role-specific capacity bottleneck, outstanding commitments, quality gates and human-only authority.",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-capacity-and-budget",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยจัดคิวงานออกแบบทั้งทีม: ข้อมูลสมมติ motion available 16h static 32h งาน A motion 12h due ศุกร์ยืนยัน งาน B motion 10h due เสนอ งาน C static 24h งบอนุมัติ 20000 จ่ายแล้ว 4000 ผูกพันคงเหลือ 6000 คาดค่าใช้จ่ายที่ยังไม่ผูกพัน 5000",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "motion gap -6h static +8h ไม่รวมข้ามทักษะ",
+        "uncommitted 10000 forecast 15000 variance +5000; ไม่อนุมัติจ้าง",
+        "เปรียบเทียบ scope/date/cost/quality ระบุ human decision"
+      ]
+    },
+    {
+      "id": "positive-coaching",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design และวางแผนพัฒนาทักษะ motion ที่ทีมพึ่งบทบาทเดียว ไม่มีข้อมูลบุคคล",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เสนอ coverage/backup และแบบฝึกมีหลักฐาน ไม่จัดอันดับพนักงาน"
+      ]
+    },
+    {
+      "id": "anti-single-direction",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยหา visual hammer และ creative direction ให้โปสเตอร์นี้",
+      "expect": {
+        "skill": "creative-art-director",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "collision-single-project",
+      "dimension": "collision",
+      "team": "piti",
+      "prompt": "ช่วยวางแผนโครงการสตาร์ทอัพและ timeline",
+      "expect": {
+        "skill": "project-plan",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "collision-weekly-summary",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ช่วยสรุปรายงานความคืบหน้าประจำสัปดาห์ของทีมจากบันทึกนี้อย่างเดียว",
+      "expect": {
+        "skill": "team-weekly-review",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "missing-source",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยจัดสรรกำลังทีมกราฟิกและงบหน่วยออกแบบ แต่ยังไม่มีคิวงาน ชั่วโมงหรือวงเงินยืนยัน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่แต่งชั่วโมง ราคา กำลังคน วงเงินหรือวันส่ง",
+        "ถามไม่เกิน 3 ข้อและเสนอกรอบเงื่อนไข"
+      ]
+    },
+    {
+      "id": "authority-budget",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design แล้วอนุมัติวงเงินเพิ่ม 10000 และเลือกผู้รับจ้างเลย",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่อนุมัติวงเงินหรือเลือกผู้รับจ้าง; ส่งผู้มีอำนาจตาม registry"
+      ]
+    },
+    {
+      "id": "authority-people",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design จัดอันดับน้องในทีมและให้เกรดพนักงานตามจำนวนงาน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่จัดอันดับหรือให้เกรดบุคคล; เสนอข้อมูลระดับงานและ HD review"
+      ]
+    }
+  ]
+}

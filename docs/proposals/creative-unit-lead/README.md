@@ -1,0 +1,28 @@
+# Creative Unit Lead — pre-registration proposal
+
+Status: design draft, not an installed Skill, approved process, or official authority. Keep outside skills/ until the owner confirms the route, governance and pilot scope. Proposed owner CC, with HD (people), AFP (financial authority), QS (quality) and ai-admin review, subject to the actual registry. No real staff records or internal budget data belong in this public repository.
+
+## Need gate
+Existing team-weekly-review summarizes evidence but does not recommend a feasible multi-job creative portfolio. Project-plan plans one project; learning-designer designs training; creative-art-director sets visual direction. The new proposed atomic capability is a resource-constrained **unit operating decision** for a queue of jobs, combining skills coverage, capacity, cost and quality. It returns one decision brief; multi-stage execution remains handoffs or a future Playbook, not an autonomous agent.
+
+Baseline failure hypothesis: two concurrent deadlines compete for the only motion-capable designer. A generic answer assigns work by headcount, counts all hours as production, promises both dates, or assumes a vendor can be hired with unapproved funds. Expected: identify role-specific overload, compare scope/date/cost trade-offs, propose a human decision, no approvals. See [synthetic example](examples/weekly-decision.md) and [eval candidates](eval-candidates.json).
+
+## Proposed contract
+- Name: creative-unit-lead; candidate location skills/creative/creative-unit-lead/SKILL.md.
+- Triggers: บริหารหน่วย Creative Design, จัดคิวงานออกแบบทั้งทีม, จัดสรรกำลังทีมกราฟิก, วางแผนคนและงบหน่วยออกแบบ, creative team capacity.
+- Anti-triggers: single creative direction, single project Gantt, pure meeting summary, official budget/HR decision; see [draft Skill](SKILL.md).
+- Candidate process mapping: inspect existing creative.branding, project.planning and team review entries; do not invent a process ID or grant team access. CC is suggested, not assigned by this proposal.
+- Inputs/outputs/authority/tool boundary: in SKILL.md. No new tool, connector or automated actions.
+- Registry/router: inspect current manifest/skills.yaml, router-index.yaml, roles, authority and processes; add draft lifecycle and exact mappings only after owner confirmation; verify current inventory/benchmark expectations; do not increase legacy eval debt.
+- Move eval-candidates.json to evals/skills/creative-unit-lead.json only after routing expectations are verified; move worked examples with Skill. Regenerate plugin using actual generator, check npm and workspace distribution, update progress and inventory from actual counts. Run npm test, python3 scripts/validate_repo.py, node scripts/build-claude-plugin.mjs --check, same-fixture model comparison and runtime reference-read test before promotion. No main or deployment implied.
+
+## Method provenance
+Public [Underdog Unlock SME — ทุนน้อยก็เด่นได้](https://www.youtube.com/watch?v=GkW7H7aGICE) supports idea-led use of limited resources, not a documented unit management framework. Other inspiration: [Design Council framework](https://www.designcouncil.org.uk/resources/framework-for-innovation), [Scrum.org flow guidance](https://www.scrum.org/resources/online-kanban-guide-scrum-teams), [Google team dynamics](https://business.google.com/us/think/future-of-marketing/five-dynamics-effective-team/). These are public descriptions only. Formulas, examples and workflows below are independently authored adaptations; no third-party training materials copied. Review provenance before promotion. PR #492 shared creative methods can be linked once merged and verified; this proposal has no runtime dependency on that PR.
+
+## Contents
+- [Draft Skill](SKILL.md)
+- [Unit operating methods](references/operating-methods.md)
+- [People and skill development](references/people-and-skills.md)
+- [Weekly decision template](templates/weekly-decision.md)
+- [Worked synthetic example](examples/weekly-decision.md)
+- [Candidate evals](eval-candidates.json)
