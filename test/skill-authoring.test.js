@@ -212,8 +212,8 @@ test('STeP Skill Authoring Standard', async (t) => {
 
 
 test('creative-unit-lead is a scoped registered draft with all leadership references and candidate evals', async () => {
-  const registry = await readFile('manifest/skills.yaml', 'utf8');
-  const router = await readFile('manifest/router-index.yaml', 'utf8');
+  const registry = (await readFile('manifest/skills.yaml', 'utf8')).replace(/\r\n/g, '\n');
+  const router = (await readFile('manifest/router-index.yaml', 'utf8')).replace(/\r\n/g, '\n');
   const block = registry.slice(registry.indexOf('  creative-unit-lead:\n')).split(/\n  (?=[a-z0-9-]+:\s*$)/m)[0];
   assert.match(block, /stage:\s*draft/);
   const route = router.slice(router.indexOf('  - name: creative-unit-lead\n')).split(/\n  - name:/)[0];

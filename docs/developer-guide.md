@@ -10,7 +10,7 @@ This guide references Harness source **v0.7.7** and STeP Desktop **v0.6.56**.
 | --- | --- |
 | ทีม | **22 ทีม** |
 | กลุ่ม routing | **5 กลุ่ม** |
-| Skills | **58 Skills** |
+| Skills | **59 Skills** |
 | Playbooks | **5 Playbooks** |
 | Actions | **4 Actions** |
 

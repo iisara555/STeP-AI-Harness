@@ -976,7 +976,7 @@ skills:
       consumers: []
     description: ช่วยหัวหน้าหน่วย Creative Design ตัดสินใจจัดคิวงานหลายงาน กำลังทีมตามทักษะ ต้นทุน เวลา คุณภาพ และการพัฒนาทีม โดยไม่อนุมัติงบ ประเมินบุคลากร หรือมอบหมายงานจริง
     intent: [plan, review, evaluate, create]
-    triggers: [creative-unit-lead, creative unit lead, creative team capacity, creative leadership, บริหารหน่วย Creative Design, บริหารหน่วย creative design, หัวหน้าหน่วย creative design, บริหารทีม creative design, จัดคิวงานออกแบบทั้งทีม, จัดสรรกำลังทีมกราฟิก, วางแผนคนและงบหน่วยออกแบบ, บริหารคิวงานกราฟิก, บริหารหน่วยออกแบบ]
+    triggers: [creative-unit-lead, creative unit lead, creative team capacity, creative leadership, บริหารหน่วย Creative Design, หน่วย Creative Design, หัวหน้าหน่วย creative design, บริหารทีม creative design, จัดคิวงานออกแบบทั้งทีม, จัดคิวงานออกแบบ, จัดสรรกำลังทีมกราฟิก, กำลังทีมกราฟิก, วางแผนคนและงบหน่วยออกแบบ, วางแผนคนและงบ, หน่วยออกแบบ, บริหารคิวงานกราฟิก, บริหารหน่วยออกแบบ]
     paths: ["**/creative-unit-lead/**", "**/creative-operations/**"]
     fileTypes: [md, docx, xlsx]
     requires: [decision_question]
