@@ -8,6 +8,8 @@ _Last updated: 2026-12-08_
 
 ## In flight
 
+- **Assistant Mascot Activity Moods & Double-Mascot Fix + Desktop v0.6.61 readiness (2026-12-08).** Removed the `.assistant-shortcut img { display: block; }` CSS override that stacked `.assistant-mascot-still` behind the animated rig (verified via `getComputedStyle(...).display === 'none'` in `desktop/test/active-assistant-smoke.mjs`), added 6 dark-mode-clean plush mood sprites (`greeting`, `thinking`, `working`, `success`, `sleep`, `alert`) wired via `useMascotActivityMood` in `desktop/src/active-assistant.tsx` and `desktop/src/App.tsx`, and bumped Desktop to `0.6.61`.
+
 - **Live Animated Assistant Mascot (3-part seamless rig) + Desktop v0.6.60 readiness (2026-12-08).** Replaced clip-path mascot slicing with 3 feathered RGBA WebP sprites (`step-assistant-head.webp`, `step-assistant-ear-left.webp`, `step-assistant-ear-right.webp`) and updated `desktop/src/active-assistant.tsx` and `desktop/src/assistant-mascot.css` so cursor eye-tracking, ambient glances, blinking/double-blinks, single-ear perks, head tilts, ear bounces, and subtle breathing animate without fur tearing (using shared motion tokens and respecting `prefers-reduced-motion`), fixed smoke rail check + verified Electron screenshot, and bumped Desktop to `0.6.60` (also shipping Underdog Creative Ops v4.3).
 
 - **Underdog Creative Ops v4.3 (2026-12-08, draft).** Mode B now supports one-turn campaign ideation and a team workshop. The playbook connects creative methods to cited sources, a two-path synthetic example, and a CC review protocol. Live comparison and blind CC ratings remain pending.
