@@ -62,9 +62,10 @@ export default function App() {
   const assistant = useActiveAssistant(snapshot ? api?.call : undefined, assistantError);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const openAssistant = useCallback(() => setAssistantOpen(true), []);
+  const assistantCount = assistant.state?.enabled ? assistant.state.suggestions.length : 0;
   const assistantShortcut = useMemo(
-    () => (assistant.state && !snapshot?.codingWorkspace ? <AssistantShortcut onOpen={openAssistant} /> : null),
-    [Boolean(assistant.state), snapshot?.codingWorkspace, openAssistant],
+    () => (assistant.state && !snapshot?.codingWorkspace ? <AssistantShortcut count={assistantCount} onOpen={openAssistant} /> : null),
+    [Boolean(assistant.state), assistantCount, snapshot?.codingWorkspace, openAssistant],
   );
   const store = useRef<WorkspaceViewStore | null>(null);
   useNotifyRegions(store);
@@ -159,6 +160,10 @@ export default function App() {
                 state={assistant.state}
                 busy={assistant.busy}
                 update={assistant.update}
+                onRun={prompt => {
+                  setAssistantOpen(false);
+                  void ws.action(() => ws.create(prompt));
+                }}
                 onDraft={draft => {
                   setAssistantOpen(false);
                   void ws.action(() => ws.create(draft));

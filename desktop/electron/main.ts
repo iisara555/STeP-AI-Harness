@@ -2752,6 +2752,7 @@ async function main() {
         return briefState();
       case 'activeAssistantState':
       case 'activeAssistantSetEnabled':
+      case 'activeAssistantRun':
       case 'activeAssistantDismiss':
       case 'activeAssistantConnect': {
         const policy = policyState.policy;
@@ -2772,8 +2773,24 @@ async function main() {
         let body: string | undefined;
         if (method === 'activeAssistantSetEnabled') {
           if (typeof input.enabled !== 'boolean') throw new Error('INVALID_INPUT');
+          const automations: Record<string, boolean> = {};
+          if (input.automations !== undefined) {
+            if (!input.automations || typeof input.automations !== 'object' || Array.isArray(input.automations))
+              throw new Error('INVALID_INPUT');
+            for (const [key, val] of Object.entries(input.automations)) {
+              if (!['calendar-conflicts', 'morning-brief', 'gmail-triage', 'tasks-due'].includes(key) || typeof val !== 'boolean')
+                throw new Error('INVALID_INPUT');
+              automations[key] = val;
+            }
+          }
           verb = 'PUT';
-          body = JSON.stringify({ enabled: input.enabled });
+          body = JSON.stringify({
+            enabled: input.enabled,
+            ...(Object.keys(automations).length ? { automations } : {}),
+          });
+        } else if (method === 'activeAssistantRun') {
+          path += '/run';
+          verb = 'POST';
         } else if (method === 'activeAssistantDismiss') {
           if (typeof input.id !== 'string' || !/^[a-f0-9]{32}$/.test(input.id)) throw new Error('INVALID_INPUT');
           path += `/suggestions/${input.id}/dismiss`;

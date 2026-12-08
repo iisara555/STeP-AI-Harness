@@ -29,6 +29,7 @@ const allowed = new Set([
   'morningBriefOpen',
   'activeAssistantState',
   'activeAssistantSetEnabled',
+  'activeAssistantRun',
   'activeAssistantDismiss',
   'activeAssistantConnect',
   'updateState',
