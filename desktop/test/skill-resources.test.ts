@@ -66,11 +66,13 @@ test('discoverSkillResources indexes playbooks, template and example for underdo
   const catalog = await discoverSkillResources(root, 'skills/creative/underdog-creative-ops/SKILL.md');
   assert.equal(catalog.references.length, 3);
   assert.equal(catalog.templates.length, 1);
-  assert.equal(catalog.examples.length, 1);
+  assert.equal(catalog.examples.length, 2);
   assert.ok(catalog.references.some(r => r.path === 'references/underdog-ideation-playbooks.md'));
   assert.ok(catalog.references.some(r => r.path === 'references/underdog-brand-and-team.md'));
   assert.ok(catalog.references.some(r => r.path === 'references/github-quality-and-visual-gates.md'));
   assert.ok(catalog.templates.some(t => t.path === 'templates/handoff-brief-template.md'));
+  assert.ok(catalog.examples.some(e => e.path === 'examples/handoff-brief-synthetic.md'));
+  assert.ok(catalog.examples.some(e => e.path === 'examples/campaign-ideation-synthetic.md'));
 
   const bundle = await selectSkillBundle(
     root,
