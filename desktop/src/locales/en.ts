@@ -4204,4 +4204,8 @@ export const en: Record<string, string> = {
   เพิ่ม: 'Add',
   'เพิ่ม Skill "ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)" (/underdog-creative-ops) รวมวิธีคิดแคมเปญ Underdog Unlock SME, ปาด-ชง-ตบ, แตกข่าว PR 3 มุม, ล้างกลิ่น AI, ตรวจร่าง 2 โทน และใบส่งงานล็อกต้นน้ำสำหรับทีมกราฟิก':
     'Added the Underdog Creative Ops Skill (/underdog-creative-ops) with Underdog Unlock SME ideation playbooks, 3-second hook-bridge-payoff arcs, 3-angle PR spin, Thai anti-AI-slop filtering, 2-tone lead critique, and locked Graphic Handoff Briefs.',
+  'มาสคอตผู้ช่วยมีชีวิตชีวาขึ้นตลอดเวลา: มองตามเมาส์และกวาดสายตาอัตโนมัติ กระพริบตา ยกหูข้างเดียว เอียงคอ กระดิกหู และหายใจเป็นธรรมชาติ':
+    'Brought the assistant mascot to life continuously with cursor eye-tracking and ambient glances, organic blinking, single-ear perks, head tilts, ear bounces, and subtle breathing.',
+  'อัปเกรด Skill "ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)" (/underdog-creative-ops) เป็น v4.3 รองรับการคิดแคมเปญรอบเดียวและโหมดเวิร์กช็อปร่วมกับทีม':
+    'Upgraded Underdog Creative Ops (/underdog-creative-ops) to v4.3 with single-turn campaign ideation and collaborative team workshop mode.',
 };
