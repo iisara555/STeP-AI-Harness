@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
 
 ## In flight
+
+- **Creative Unit Lead + Desktop v0.6.58 readiness (2026-12-08).** Enabled recursive nested discovery of `references/leadership/*.md` in `desktop/electron/skill-resources.ts`, added Thai display name `'creative-unit-lead': 'บริหารหน่วยสร้างสรรค์และภาวะผู้นำ (Creative Ops)'` and Creative Ops / DesignOps / leadership triggers in `manifest/router-index.yaml`, and bumped Desktop to `0.6.58` (shipping Active Assistant v2 + full `creative-unit-lead` support).
 
 - **Active personal assistant v2 (2026-12-08).** Removed the manual ear-wiggle button in favor of context-driven automatic ear animation (respecting reduced motion), added an unread badge on the assistant shortcut, added `activeAssistantRun` (`POST /api/assistant/run`) and per-automation toggles (`morning-brief`, `calendar-conflicts`, `gmail-triage`, `tasks-due`), and upgraded the panel to a Codex-style inbox with prepared drafts.
 
