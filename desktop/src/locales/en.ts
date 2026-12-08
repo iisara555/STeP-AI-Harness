@@ -434,6 +434,8 @@ export const en: Record<string, string> = {
   ผู้ช่วยของฉัน: 'My assistant',
   สถานะผู้ช่วย: 'Assistant status',
   กระดิกหู: 'Wiggle ears',
+  'ผู้ช่วยหูตูบอยู่ใต้ปุ่มเริ่มงานใหม่ เปิดดูนัดซ้อนและคำเชิญที่ยังไม่ได้ตอบได้เมื่อองค์กรเปิดใช้และคุณอนุญาตให้อ่านปฏิทิน':
+    'Find the floppy-eared assistant below New Task. See overlapping events and unanswered invitations after your organization enables the feature and you allow Calendar access.',
   พักอยู่: 'Paused',
   'ตรวจ Google Calendar หลักทุกวันหลัง 08:30 น. ล่วงหน้า 7 วัน แม้ปิดแอป':
     'Checks your primary Google Calendar for the next seven days after 08:30 Thailand time, even when the app is closed.',
