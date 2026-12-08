@@ -80,6 +80,7 @@ try {
   await assistant.getByRole('button', { name: 'พักการตรวจปฏิทิน' }).click();
   await expect(assistant.getByText('พักอยู่')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(assistant).toHaveCount(0);
   await page.getByRole('button', { name: 'ย่อแถบงาน' }).click();
   await expect(shortcut).toBeVisible();
   await shortcut.click();
