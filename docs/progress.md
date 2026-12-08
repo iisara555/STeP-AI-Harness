@@ -8,6 +8,8 @@ _Last updated: 2026-12-08_
 
 ## In flight
 
+- **Underdog Creative Ops v4.3 (2026-12-08, draft).** Mode B now supports one-turn campaign ideation and a team workshop. The playbook connects creative methods to cited sources, a two-path synthetic example, and a CC review protocol. Live comparison and blind CC ratings remain pending.
+
 - **Underdog Creative Ops + Desktop v0.6.59 readiness (2026-12-08).** Registered `skills/creative/underdog-creative-ops/` (Standard v3, v4.2 Complete Edition) with bundled playbooks, quality gates, locked Graphic Handoff Brief template (`templates/handoff-brief-template.md`), synthetic example, deterministic Python audit (`scripts/audit_output.py`), 9 four-dimension evals, Thai display name, updated plugin layout (`60 Skills`), and bumped Desktop to `0.6.59`.
 
 - **Creative Unit Lead + Desktop v0.6.58 readiness (2026-12-08).** Enabled recursive nested discovery of `references/leadership/*.md` in `desktop/electron/skill-resources.ts`, added Thai display name `'creative-unit-lead': 'บริหารหน่วยสร้างสรรค์และภาวะผู้นำ (Creative Ops)'` and Creative Ops / DesignOps / leadership triggers in `manifest/router-index.yaml`, and bumped Desktop to `0.6.58` (shipping Active Assistant v2 + full `creative-unit-lead` support).
