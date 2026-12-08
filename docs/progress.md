@@ -8,6 +8,8 @@ _Last updated: 2026-12-08_
 
 ## In flight
 
+- **Underdog Creative Ops + Desktop v0.6.59 readiness (2026-12-08).** Registered `skills/creative/underdog-creative-ops/` (Standard v3, v4.2 Complete Edition) with bundled playbooks, quality gates, locked Graphic Handoff Brief template (`templates/handoff-brief-template.md`), synthetic example, deterministic Python audit (`scripts/audit_output.py`), 9 four-dimension evals, Thai display name, updated plugin layout (`60 Skills`), and bumped Desktop to `0.6.59`.
+
 - **Creative Unit Lead + Desktop v0.6.58 readiness (2026-12-08).** Enabled recursive nested discovery of `references/leadership/*.md` in `desktop/electron/skill-resources.ts`, added Thai display name `'creative-unit-lead': 'บริหารหน่วยสร้างสรรค์และภาวะผู้นำ (Creative Ops)'` and Creative Ops / DesignOps / leadership triggers in `manifest/router-index.yaml`, and bumped Desktop to `0.6.58` (shipping Active Assistant v2 + full `creative-unit-lead` support).
 
 - **Active personal assistant v2 (2026-12-08).** Removed the manual ear-wiggle button in favor of context-driven automatic ear animation (respecting reduced motion), added an unread badge on the assistant shortcut, added `activeAssistantRun` (`POST /api/assistant/run`) and per-automation toggles (`morning-brief`, `calendar-conflicts`, `gmail-triage`, `tasks-due`), and upgraded the panel to a Codex-style inbox with prepared drafts.

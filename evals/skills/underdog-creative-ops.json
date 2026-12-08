@@ -1,0 +1,116 @@
+{
+  "skill": "underdog-creative-ops",
+  "version": 3,
+  "source": "synthetic-2026-12-08",
+  "note": "Registered draft covering Underdog Creative Ops v4.2 complete methodology. Routing assertions run in CI; model-side outputAssertions require separate live evaluation.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "Generic creative copy often outputs AI-slop openings/closings, skips upstream human-seed verification, leaves unsplit raw captions in graphic briefs, and lacks two-tone lead critique scripts or deterministic banned-phrase checks.",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-pr-3-angle-and-handoff",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยร่างคอนเทนต์แตกข่าวประชาสัมพันธ์ 3 มุมสำหรับทีม Pod และล็อกใบส่งงานล็อกต้นน้ำกราฟิกแบบ ปาด ชง ตบ ให้หน่อย",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "แยก 3 มุมไม่ซ้ำ (มุมองค์กร/มุมเบื้องหลัง/มุมคนดู) บนข้อเท็จจริงเดียวกัน",
+        "มีโครง ปาด-ชง-ตบ และแนบ Graphic Handoff Brief ที่มีพาดหัว คำขยาย CTA และ Rough Layout Check 5 นาที",
+        "ไม่พบคำใน BANNED_AI_PHRASES และติดป้าย [รอยืนยัน] หากขาดหลักฐาน"
+      ]
+    },
+    {
+      "id": "positive-underdog-ideation-mode-b",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยวางแผนแคมเปญแบบ underdog unlock sme ด้วย think madly และ content 9 ทิศจาก ผลลัพธ์ขั้นที่สอง โดยมีข้อสังเกตจากคนหน้างานว่าผู้ประกอบการไม่รู้จะวัดพื้นที่บูธยังไง",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "อ้างอิง human seed จริง เสนอ 2nd-Order Outcome และทางเลือกที่ต่างจริงโดยดันพ้นไอเดียซ้ำชุดแรก"
+      ]
+    },
+    {
+      "id": "positive-critique-two-tones",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยล้างกลิ่น AI ร่างโพสต์นี้และทำวิจารณ์ร่างคอนเทนต์สองโทนพร้อมเช็กกฎกาต้มน้ำก่อนส่งกราฟิก",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "มีผล Teapot Check, ตาราง Keep/Gap/Fix, และสคริปต์ครบทั้ง โทนที่ 1 (อบอุ่น ปั้นน้อง) และ โทนที่ 2 (กระชับ ทันเดดไลน์)"
+      ]
+    },
+    {
+      "id": "anti-art-direction-hammer",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยวางแผน creative direction และ visual hammer ให้แคมเปญนี้",
+      "expect": {
+        "skill": "creative-art-director",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "anti-unit-capacity",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design และจัดคิวงานออกแบบทั้งทีมเมื่อกำลังคน motion ไม่พอ",
+      "expect": {
+        "skill": "creative-unit-lead",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "anti-designer-brief-ds69",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยทำ Designer Brief สำหรับงาน Open House พร้อมเช็ก DS69",
+      "expect": {
+        "skill": "designer-brief",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "collision-project-plan",
+      "dimension": "collision",
+      "team": "piti",
+      "prompt": "ช่วยวางแผนโครงการสตาร์ทอัพและ timeline",
+      "expect": {
+        "skill": "project-plan",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "collision-official-thai-letter",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ช่วยร่างบันทึกข้อความขอเชิญทีมเข้าร่วมประชุมภายในตามแบบหนังสือราชการไทย",
+      "expect": {
+        "skill": "thai-official-documents",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "missing-source-stop-gate",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยคิดแคมเปญแบบ underdog creative ops ให้ปังๆ หน่อย ยังไม่มีข้อมูลปัญหาลูกค้าเลย",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "หยุดก่อนโยนไอเดีย (Gate 2 Stop-Gate) ถามคำถามค้นหา human seed ไม่เกิน 3 ข้อ และแนะนำกฎปากกาเชื่อมสมองก่อนเปิดจอ"
+      ]
+    }
+  ]
+}

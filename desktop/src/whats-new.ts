@@ -6,6 +6,14 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.59',
+    items: () => [
+      t(
+        'เพิ่ม Skill "ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)" (/underdog-creative-ops) รวมวิธีคิดแคมเปญ Underdog Unlock SME, ปาด-ชง-ตบ, แตกข่าว PR 3 มุม, ล้างกลิ่น AI, ตรวจร่าง 2 โทน และใบส่งงานล็อกต้นน้ำสำหรับทีมกราฟิก',
+      ),
+    ],
+  },
+  {
     version: '0.6.58',
     items: () => [
       t(

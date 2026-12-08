@@ -87,7 +87,8 @@
     "event-planner-pro",
     "sustainable-event",
     "step-calendar-scheduler",
-    "creative-unit-lead"
+    "creative-unit-lead",
+    "underdog-creative-ops"
   ],
   "note": "Many skills in needsDirectModelSideCoverage already have routing/authority regression tests. This list means they are not directly represented in pilot-30-v1 model-side benchmark.",
   "evalFiles": "evals/skills/<skill>.json",

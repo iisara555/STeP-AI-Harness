@@ -1007,6 +1007,41 @@ skills:
           authority: brand-alteration
           description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
 
+  - name: underdog-creative-ops
+    cluster: market-creative
+    domain: creative
+    processId: creative.branding
+    teams:
+      primary: [cc]
+      consumers: []
+    description: ระดมไอเดียแคมเปญ Underdog Unlock SME แตกคอนเทนต์ ปาด-ชง-ตบ แตกข่าว PR 3 มุม ล้างกลิ่น AI ภาษาไทย และล็อกใบส่งงานกราฟิกต้นน้ำ
+    intent: [create, review, plan]
+    triggers: [underdog-creative-ops, underdog creative ops, underdog unlock sme, think madly, content 9 ทิศ, ปาด ชง ตบ, ปาด-ชง-ตบ, กฎกาต้มน้ำ, ผลลัพธ์ขั้นที่สอง, 2nd-order outcome, ล้างกลิ่น ai, anti-ai-slop, grill-me บรีฟ, แตกข่าว pr 3 มุม, แตกข่าว pr, แตกข่าวประชาสัมพันธ์, ประชาสัมพันธ์ 3 มุม, ใบส่งงานล็อกต้นน้ำ, บรีฟล็อกต้นน้ำกราฟิก, วิจารณ์ร่างคอนเทนต์สองโทน, ระดมไอเดียแคมเปญแบบ underdog, โจทย์คอนเทนต์ตัน]
+    paths: ["**/underdog-creative-ops/**"]
+    fileTypes: [md, docx]
+    requires: [creative_brief_or_topic]
+    scope:
+      allow:
+        - ระดมไอเดียแคมเปญด้วย Underdog Unlock SME, Think Madly และ Content 9 ทิศจาก human seed จริง
+        - ร่างคอนเทนต์โครงสร้าง ปาด-ชง-ตบ แตกข่าว PR 3 มุม ล้างกลิ่น AI และล็อกใบส่งงานกราฟิก
+        - ตรวจร่างและร่างสคริปต์ฟีดแบ็ก 2 โทน (อบอุ่น ปั้นน้อง / กระชับ ทันเดดไลน์)
+      escalate:
+        brand_ci_official:
+          skill: step-brand
+          description: การตรวจและอนุมัติใช้ตราสัญลักษณ์หรือ CI ทางการต้องส่งให้ step-brand
+        unit_capacity_budget:
+          skill: creative-unit-lead
+          description: การจัดคิวกำลังคนหลายงานหรือประเมินต้นทุนระดับหน่วยส่งให้ creative-unit-lead
+      human_only:
+        publish_approval:
+          role: requesting-employee
+          authority: external-submission
+          description: เจ้าของบรีฟหรือผู้มีอำนาจยืนยันข้อเท็จจริงและสั่งเผยแพร่จริงเท่านั้น
+        ci_governance:
+          role: executive-director
+          authority: brand-alteration
+          description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
+
   # --- High-Leverage Cross-Team Skills ---
   - name: evidence-before-approval
     cluster: governance-operations

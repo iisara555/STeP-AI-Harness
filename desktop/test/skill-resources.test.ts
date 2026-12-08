@@ -61,3 +61,26 @@ test('discoverSkillResources indexes nested leadership methods for creative-unit
   assert.ok(bundle.availableResources.references.includes('references/leadership/README.md'));
   assert.match(bundle.manifestText, /references\/leadership\/README\.md/);
 });
+
+test('discoverSkillResources indexes playbooks, template and example for underdog-creative-ops', async () => {
+  const catalog = await discoverSkillResources(root, 'skills/creative/underdog-creative-ops/SKILL.md');
+  assert.equal(catalog.references.length, 3);
+  assert.equal(catalog.templates.length, 1);
+  assert.equal(catalog.examples.length, 1);
+  assert.ok(catalog.references.some(r => r.path === 'references/underdog-ideation-playbooks.md'));
+  assert.ok(catalog.references.some(r => r.path === 'references/underdog-brand-and-team.md'));
+  assert.ok(catalog.references.some(r => r.path === 'references/github-quality-and-visual-gates.md'));
+  assert.ok(catalog.templates.some(t => t.path === 'templates/handoff-brief-template.md'));
+
+  const bundle = await selectSkillBundle(
+    root,
+    'skills/creative/underdog-creative-ops/SKILL.md',
+    'ช่วยแตกข่าว PR 3 มุมและทำ Graphic Handoff Brief ล็อกต้นน้ำให้ทีมกราฟิก',
+    {
+      skillName: 'underdog-creative-ops',
+      mode: 'draft',
+    },
+  );
+  assert.ok(bundle.preloadedPaths.includes('templates/handoff-brief-template.md'));
+  assert.match(bundle.manifestText, /references\/underdog-ideation-playbooks\.md/);
+});
