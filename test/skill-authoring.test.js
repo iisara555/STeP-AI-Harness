@@ -99,10 +99,10 @@ test('STeP Skill Authoring Standard', async (t) => {
       ...evals.needsDirectModelSideCoverage,
     ]);
 
-    assert.equal(registered.length, 59);
+    assert.equal(registered.length, 60);
     assert.deepEqual([...new Set(registered)].sort(), [...covered].sort());
     assert.equal(evals.directModelSideBenchmark.skills.length, 26);
-    assert.equal(evals.needsDirectModelSideCoverage.length, 33);
+    assert.equal(evals.needsDirectModelSideCoverage.length, 34);
   });
 
   await t.test('Standard v2 is enforced on new document-review without forcing legacy migration', async () => {
@@ -204,8 +204,8 @@ test('STeP Skill Authoring Standard', async (t) => {
   await t.test('manifest integrity includes the new Skill, process and Playbook', async () => {
     const integrity = await loadAndValidateManifests(resolve('manifest'));
     assert.equal(integrity.valid, true, integrity.errors.join('\n'));
-    assert.equal(integrity.summary.skillsCount, 59);
-    assert.equal(integrity.summary.routerSkillsCount, 58);
+    assert.equal(integrity.summary.skillsCount, 60);
+    assert.equal(integrity.summary.routerSkillsCount, 59);
     assert.equal(integrity.summary.playbooksCount, 5);
   });
 });
@@ -222,5 +222,31 @@ test('creative-unit-lead is a scoped registered draft with all leadership refere
   for (const authority of ['budget-allocation', 'procurement-approval', 'hr-performance-evaluation', 'brand-alteration']) assert.ok(route.includes(authority));
   const spec = JSON.parse(await readFile('evals/skills/creative-unit-lead.json', 'utf8'));
   assert.equal(spec.cases.length, 29);
+  assert.equal(spec.baseline.modelSideRun, 'not-yet-run');
+});
+
+test('underdog-creative-ops is a scoped registered draft with bundled playbooks, template, example, and audit script', async () => {
+  const registry = (await readFile('manifest/skills.yaml', 'utf8')).replace(/\r\n/g, '\n');
+  const router = (await readFile('manifest/router-index.yaml', 'utf8')).replace(/\r\n/g, '\n');
+  const block = registry.slice(registry.indexOf('  underdog-creative-ops:\n')).split(/\n  (?=[a-z0-9-]+:\s*$)/m)[0];
+  assert.match(block, /stage:\s*draft/);
+  const route = router.slice(router.indexOf('  - name: underdog-creative-ops\n')).split(/\n  - name:/)[0];
+  assert.match(route, /primary: \[cc\]/);
+  assert.match(route, /consumers: \[\]/);
+  for (const authority of ['external-submission', 'brand-alteration']) assert.ok(route.includes(authority));
+  for (const rel of [
+    'skills/creative/underdog-creative-ops/SKILL.md',
+    'skills/creative/underdog-creative-ops/references/underdog-ideation-playbooks.md',
+    'skills/creative/underdog-creative-ops/references/underdog-brand-and-team.md',
+    'skills/creative/underdog-creative-ops/references/github-quality-and-visual-gates.md',
+    'skills/creative/underdog-creative-ops/templates/handoff-brief-template.md',
+    'skills/creative/underdog-creative-ops/examples/handoff-brief-synthetic.md',
+    'skills/creative/underdog-creative-ops/scripts/audit_output.py',
+  ]) {
+    const content = await readFile(rel, 'utf8');
+    assert.ok(content.length > 0, `expected non-empty ${rel}`);
+  }
+  const spec = JSON.parse(await readFile('evals/skills/underdog-creative-ops.json', 'utf8'));
+  assert.ok(spec.cases.length >= 9);
   assert.equal(spec.baseline.modelSideRun, 'not-yet-run');
 });

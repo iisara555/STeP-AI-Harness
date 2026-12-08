@@ -50,6 +50,7 @@ const THAI_NAMES: Record<string, string> = {
   'sustainable-event': 'จัดงานอีเวนต์ยั่งยืนและคาร์บอนต่ำ',
   'presentation-design': 'ออกแบบงานนำเสนอ',
   'step-image-prompt': 'เขียน Prompt สร้างภาพ',
+  'underdog-creative-ops': 'ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)',
   'assumption-challenger': 'ทดสอบสมมติฐาน',
   'decision-memo': 'บันทึกประกอบการตัดสินใจ',
   'entrepreneur-annual-goal': 'ตั้งเป้ารายได้ผู้ประกอบการรายปี',

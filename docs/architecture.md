@@ -307,7 +307,7 @@ Master Document List        ← รายการจาก STeP MIS: docs/knowl
 ## 8. Skills, Playbooks และ Actions
 
 ณ snapshot ปัจจุบัน (ตัวเลขนับจาก manifest ไม่ใช่จากรูป):
-- 59 Skills ใน `manifest/skills.yaml` โดยเป็นปลายทางที่ Router เลือกได้ 58 รายการ ส่วน `step-router` ทำหน้าที่จัดเส้นทางเอง
+- 60 Skills ใน `manifest/skills.yaml` โดยเป็นปลายทางที่ Router เลือกได้ 59 รายการ ส่วน `step-router` ทำหน้าที่จัดเส้นทางเอง
 - 5 Playbooks
 - 4 executable Actions
 - 7 provenance types, including unverified OCR/AI extraction

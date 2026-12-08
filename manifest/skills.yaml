@@ -712,6 +712,26 @@ skills:
       mandatory: [human-approval-rule, data-classification-rule]
       optional: [cc-iso-document-register]
 
+  underdog-creative-ops:
+    owner: cc
+    version: 4.2.0
+    domain: [creative]
+    process: [creative.branding]
+    service: [creative-marketing]
+    path: skills/creative/underdog-creative-ops/SKILL.md
+    description: ระดมไอเดียแคมเปญ Underdog Unlock SME แตกคอนเทนต์ ปาด-ชง-ตบ แตกข่าว PR 3 มุม ล้างกลิ่น AI ภาษาไทย และล็อกใบส่งงานกราฟิกต้นน้ำ
+    governance:
+      owner: cc
+      reviewer: [qs]
+      approvedBy: []
+      reviewedAt: "2026-12-08"
+      reviewCycle: { months: 6 }
+      lifecycle:
+        stage: draft
+    references:
+      mandatory: [step-writing-rule, human-approval-rule]
+      optional: [creative-brief-template]
+
   evidence-before-approval:
     owner: qs
     version: 1.0.0
