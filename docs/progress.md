@@ -8,6 +8,8 @@ _Last updated: 2026-12-07_
 
 ## In flight
 
+- **Active personal assistant v2 (2026-12-08).** Removed the manual ear-wiggle button in favor of context-driven automatic ear animation (respecting reduced motion), added an unread badge on the assistant shortcut, added `activeAssistantRun` (`POST /api/assistant/run`) and per-automation toggles (`morning-brief`, `calendar-conflicts`, `gmail-triage`, `tasks-due`), and upgraded the panel to a Codex-style inbox with prepared drafts.
+
 - **Creative Unit Lead registration (2026-12-08, draft candidate).** Follow-up to #493/#494: registered one CC-scoped draft, router entry, 29 candidate evals, local references, synthetic examples, calculation helper tests, and matching plugin layout. Updated inventory 59 Skills / 58 routes; no authority or process policy change. Owner provenance review, CI and live model comparison/runtime reference checks remain pending; no Pilot promotion or release.
 
 - **Creative Unit Lead phase 3 (2026-12-08, design proposal).** Follow-up to merged #493; nine task-specific leadership references and selector, decision-card template, synthetic review queue scenario and thirteen new candidate evals. Public sources recorded; no proprietary training copied. Pre-registration only, no route, authority, HR assessment or deployment change. Owner review, CI and model comparison pending.
