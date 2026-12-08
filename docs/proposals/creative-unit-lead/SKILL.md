@@ -24,7 +24,8 @@ Anti-trigger: สรุปประชุม → meeting-summary; รายง�
 ใช้ข้อมูลจากเจ้าของงานและระบบงานที่ได้รับสิทธิ์ พร้อมวันที่/สถานะ แยก FACT, DERIVED, ESTIMATE, PROPOSAL, UNKNOWN. ต้นฉบับที่ยังไม่ตรวจคง EXTRACTED_UNVERIFIED. Resolve manifest/skills.yaml, manifest/authority.yaml, manifest/documents.yaml และเอกสาร CC/MIS ปัจจุบันเมื่อต้องอ้างข้อกำหนดองค์กร; FM-CC-010 ใช้จาก STeP : MIS ตามทะเบียนที่ตรวจแล้ว ไม่สร้างเลข DS69 หรือกรอกแทนผู้รับผิดชอบ. เอกสารร่างนี้ไม่ใช่แหล่งข้อเท็จจริง STeP.
 
 ## Workflow
-1. เลือกโหมด Plan / Rebalance / Coach / Review / Improve ตามคำขอ ไม่บังคับครบทุกส่วนในงานสั้น; ถ้าเป็นคำขอผลิตงานชิ้นเดียว ให้ส่ง Skill เดิม
+1. เลือกโหมด Plan / Rebalance / Coach / Review / Improve / Leadership ตามคำขอ ไม่บังคับครบทุกส่วนในงานสั้น; ถ้าเป็นคำขอผลิตงานชิ้นเดียว ให้ส่ง Skill เดิม
+   - โหมด Leadership หรือเมื่อมีปัญหาวิธีบริหารชัดเจน: ใช้ [selector](references/leadership/README.md) เลือกหนึ่งวิธีหลัก ไม่เกินหนึ่งวิธีเสริม; ถ้าอ่าน index ไม่ได้ ใช้ลิงก์ตรงตามอาการ: งานใหม่ [Adaptive](references/leadership/adaptive-leadership.md), feedback [Coaching](references/leadership/feedback-and-coaching.md), คิวค้าง [Constraint](references/leadership/bottleneck-management.md), งานซ้ำ [Lean](references/leadership/lean-creative-operations.md), ติดวิธีเดิม [First principles](references/leadership/first-principles.md), ผลกระทบวนซ้ำ [Systems](references/leadership/systems-thinking.md), หัวหน้าทำแทน [Multiplier](references/leadership/multiplier-leadership.md), ไม่กล้าแจ้งปัญหา [Speaking up](references/leadership/psychological-safety.md), มาตรฐานร่วม [Design leadership](references/leadership/design-leadership.md). เสนอการทดลองหรือบทสนทนาที่ตรวจผลได้ ไม่ประเมินคนหรือเพิ่มอำนาจ; ไม่ต้องเปิดทั้งเก้า และจำนวนคำถามรวมยังไม่เกินสามข้อต่อรอบแรก.
 2. Management: เปิด [service portfolio and intake](references/service-portfolio-and-intake.md) เมื่อจัดคิวหรือเจรจางาน; แยกงาน strategic, production, advisory และ capability ตามผลลัพธ์โดยไม่แทน DS69. ตรวจ readiness, due date จริง, impact และ dependency; งานแทรกต้องแสดงงานที่จะเลื่อนและ decision owner. บันทึก scope change และบทบาทผู้ตัดสิน ไม่สัญญาวันส่งเอง
 3. Skills & People: เปิด [people and skills](references/people-and-skills.md) เมื่อวางกำลังหรือพัฒนาคน จับคู่บทบาทที่ยืนยันกับความต้องการงาน ผู้สำรอง จุดทบทวน และพื้นที่เรียนรู้ ไม่จัดอันดับบุคคลหรือสรุปความสามารถจากข้อมูลไม่ครบ. หากต้องลดคอขวดหัวหน้าหรือออกแบบ 1:1/แผนฝึก เปิด [leadership, coaching and delegation](references/leadership-coaching-and-delegation.md) เพื่อเสนอระดับการดูแลงาน จุดตรวจ และหลักฐานการเรียนรู้ ไม่เพิ่มสิทธิ์ตามระดับฝึก
 4. Money & Time: เปิด [operating methods](references/operating-methods.md) เมื่อเปรียบเทียบกำลัง/ต้นทุน คำนวณตามบทบาทและช่วงเวลา หักเวลาประชุม งานเดิม วันหยุดและเผื่อความไม่แน่นอนที่มีหลักฐาน ไม่บวกเวลาเดียวซ้ำ; แสดง bottleneck, WIP และต้นทุนแฝง ค่าประมาณแยกจากวงเงินจริง. ถ้ามีข้อมูลตัวเลขที่ normalize ได้ ให้ใช้ [deterministic capacity/budget helper](scripts/README.md) ตามเงื่อนไขในเอกสาร; ห้ามแปลง unknown เป็นศูนย์หรือถือผลคำนวณเป็นอนุมัติ
@@ -33,7 +34,7 @@ Anti-trigger: สรุปประชุม → meeting-summary; รายง�
 7. Review / Improve: ระบุสิ่งที่หัวหน้าต้องตัดสินใจ จุดทบทวนถัดไป และผลวัดระดับงาน/ทีม; เปิด [impact and improvement](references/impact-and-improvement.md) เมื่อต้องวัด value, flow, quality, capability/cost หรือทดลองลด bottleneck. ไม่ใช้ KPI เป็นคะแนนบุคคล ใช้ [weekly decision](templates/weekly-decision.md) เมื่อต้องส่งรายงาน และ [monthly review](templates/monthly-designops-review.md) เมื่อต้องปรับระบบ
 
 ## Output
-เสนอ Unit Decision Brief แบบสั้นหรือเต็มตามงาน: บริบท/หลักฐาน, ลำดับงานและเหตุผล, กำลังตามบทบาทและช่องว่าง, ต้นทุน/สถานะวงเงิน, ทางเลือกและ trade-off, แผนพัฒนาทักษะเมื่อเกี่ยวข้อง, risk/quality gates, ผู้มีอำนาจและคำถามที่ค้าง. แยก proposed owner/date ออกจาก owner/date ที่ตกลงแล้ว. ดู [ตัวอย่างสังเคราะห์](examples/weekly-decision.md).
+เสนอ Unit Decision Brief แบบสั้นหรือเต็มตามงาน: บริบท/หลักฐาน, ลำดับงานและเหตุผล, กำลังตามบทบาทและช่องว่าง, ต้นทุน/สถานะวงเงิน, ทางเลือกและ trade-off, แผนพัฒนาทักษะเมื่อเกี่ยวข้อง, risk/quality gates, ผู้มีอำนาจและคำถามที่ค้าง. แยก proposed owner/date ออกจาก owner/date ที่ตกลงแล้ว. ดู [ตัวอย่างสังเคราะห์](examples/weekly-decision.md). สำหรับการพัฒนาหัวหน้า เพิ่ม Leadership Decision Card (เหตุที่เลือกวิธี, สิ่งที่เห็นจริง, การทดลอง, เกณฑ์ทบทวน, authority/privacy) ตาม [แม่แบบ](templates/leadership-decision.md) และ [ตัวอย่าง](examples/leadership-review-bottleneck.md).
 
 ## Authority
 AI ช่วยจัดลำดับ เสนอการกระจายงาน ประมาณจากข้อมูลที่มี วิเคราะห์หลักฐาน ร่าง feedback และแผนฝึก. มนุษย์ตัดสินการมอบหมายและ deadline จริง การอนุมัติเงิน/โอนงบ (budget-allocation), การคัดเลือกผู้รับจ้าง (procurement-approval), การประเมิน/KPI/วินัยรายบุคคล (hr-performance-evaluation), การอนุมัติ CI/เผยแพร่. ตรวจ role จาก manifest/authority.yaml; ห้ามอ้างว่าหัวหน้าหน่วยมีอำนาจทุกกรณี. ไม่มีการเขียน MIS/calendar/task หรือส่งข้อความโดย Skill นี้.
@@ -42,6 +43,7 @@ AI ช่วยจัดลำดับ เสนอการกระจาย�
 บรีฟและ DS69 → designer-brief; ทิศทาง/วิจารณ์งาน → creative-art-director; กิจกรรมฝึก → learning-designer; รายงานทีม → team-weekly-review; แผนงาน/งบโครงการ → project-plan; หลักฐานก่อนอนุมัติ → evidence-before-approval; TOR → tor-government-writing/tor-review; ข้อมูลอ่อนไหว → data-privacy-compliance; รายงานผู้บริหาร → executive-status-update. พร้อมส่งต่อเมื่อข้อมูลที่มีและขาดแยกชัด มีการตัดสินใจที่ต้องขอ และไม่มีข้อสรุปอนุมัติที่สร้างเอง.
 
 ## Guardrails
+- Leadership reference เป็นวิธีช่วยคิด ไม่ใช่เครื่องมือวัดบุคลิก สุขภาพ หรือการจัดระดับพนักงาน; ไม่อ้างผลจากกรอบแนวคิดเป็นผลจริงของ STeP และไม่ส่งข้อมูล 1:1 ออกนอกสิทธิ์
 - ไม่สร้างเวลา ราคา กำลังทีม บทบาท KPI หรือสถานะอนุมัติจากความจำ
 - ไม่ให้คะแนน จัดอันดับ ตีความบุคลิก หรือประเมินพนักงานจากชิ้นงาน/ความเร็ว
 - ไม่ถือ OT หรือทำงานวันหยุดเป็นทางออกอัตโนมัติ; ตรวจสิทธิ์และผลต่อสุขภาพ/ความปลอดภัย
@@ -61,6 +63,7 @@ Markdown/table จากหลักฐานที่ได้รับ ไม�
 - Feedback กลายเป็นการตำหนิคน → อ้างชิ้นงาน ผลกระทบ และข้อเสนอแก้ที่ตรวจได้
 
 ## Verification
+สำหรับโหมด Leadership ตรวจว่าเลือกกรอบตามอาการ ไม่เปิดเกินสองวิธี แยกหลักฐาน/สมมติฐาน มี action และเกณฑ์ทบทวนที่ตรวจได้ พร้อมขอบเขตอำนาจและความเป็นส่วนตัว; ใช้ eval-candidates.json เป็นกรณีทดสอบก่อนลงทะเบียน ไม่อ้างว่ารันโมเดลแล้ว.
 ตรวจยอดเวลา/ต้นทุนกับสูตรและแหล่ง, ไม่มีการนับซ้ำ, ทุกข้อเสนอมีสถานะและเจ้าของการตัดสินใจ, gate คุณภาพไม่หาย. ถ้าใช้ helper ให้บันทึกผลการทดสอบและหน่วย; ก่อนลงทะเบียนให้รัน router/authority/missingSource/collision tests และ model-side comparison พร้อมตรวจ plugin build และ runtime read; ยังไม่ผ่านการทดสอบดังกล่าว.
 
 ## Maintenance

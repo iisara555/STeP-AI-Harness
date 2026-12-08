@@ -39,3 +39,9 @@ Public reference sources (read 2026-12-08):
 - [Open Guide to Kanban](https://kanbanguides.org/open-guide-to-kanban/): flow metrics/forecast and WIP; [Design Council Framework for Innovation](https://www.designcouncil.org.uk/resources/framework-for-innovation): discovery, experimentation and delivery.
 
 All new text, examples, code, decision gates and templates are independently authored adaptations; no external repo code, worksheets, graphics or licensed handbook passages imported. Source licenses not asserted; owner provenance review remains pending. No runtime registration, changes to STeP authority, or dependency on unmerged PR #492.
+
+## Phase 3 — Leadership decision methods
+
+Nine independently authored working references under [leadership selector](references/leadership/README.md): task-specific support, direct constructive feedback, constraints, lean flow, first-principles reasoning, system effects, team contribution, speaking up, and shared creative judgment. Source links are embedded in each reference; the public descriptions reviewed on 2026-12-08 are not licensed training content. Trademarks belong to their respective owners; no certification or source-license grant implied. No assessments, diagrams, proprietary worksheets or third-party text copied. Review provenance with owner before registration.
+
+[Leadership Decision Card](templates/leadership-decision.md) and [synthetic review bottleneck case](examples/leadership-review-bottleneck.md) demonstrate selecting one primary and up to one supporting method. Candidate evals expanded; pre-registration boundary unchanged. No new router/action, personnel data or change to authority. Phase 3 follows merged proposal PR #493, not a live Skill.
