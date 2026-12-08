@@ -27,6 +27,7 @@ const RESOURCE_DIRS: { dir: string; kind: SkillResourceKind }[] = [
 ];
 
 const MAX_RESOURCE_BYTES = 400_000;
+const MAX_RESOURCE_DEPTH = 3;
 const DEFAULT_BUNDLE_BUDGET_CHARS = 14_000;
 const SINGLE_RESOURCE_MAX_CHARS = 8_000;
 
@@ -108,18 +109,36 @@ export async function discoverSkillResources(root: string, skillPath: string): P
   }
 
   const stampParts: string[] = [];
-  const entriesByKind: { kind: SkillResourceKind; dir: string; files: string[] }[] = [];
-  for (const { dir, kind } of RESOURCE_DIRS) {
-    const subDir = resolve(skillDir, dir);
+  const entriesByKind: { kind: SkillResourceKind; relPath: string }[] = [];
+  const visitDir = async (kind: SkillResourceKind, relDir: string, depth: number) => {
+    const fullDir = resolve(skillDir, relDir);
+    if (!inside(skillDir, fullDir)) return;
     try {
-      const subStat = await stat(subDir);
-      if (!subStat.isDirectory()) continue;
-      const names = (await readdir(subDir)).filter(name => /^[a-zA-Z0-9._-]+\.md$/i.test(name)).sort();
-      stampParts.push(`${dir}:${subStat.mtimeMs}:${names.join(',')}`);
-      entriesByKind.push({ kind, dir, files: names });
+      const dirReal = await realpath(fullDir);
+      if (!inside(baseReal, dirReal)) return;
+      const subStat = await stat(fullDir);
+      if (!subStat.isDirectory()) return;
+      const dirents = await readdir(fullDir, { withFileTypes: true });
+      const mdFiles: string[] = [];
+      const subDirs: string[] = [];
+      for (const entry of dirents.sort((a, b) => a.name.localeCompare(b.name))) {
+        const name = entry.name;
+        if (name.startsWith('.') || !/^[a-zA-Z0-9._-]+$/.test(name)) continue;
+        if (/\.md$/i.test(name)) {
+          if (entry.isFile() || entry.isSymbolicLink()) mdFiles.push(name);
+        } else if (depth + 1 < MAX_RESOURCE_DEPTH && (entry.isDirectory() || entry.isSymbolicLink())) {
+          subDirs.push(name);
+        }
+      }
+      stampParts.push(`${relDir}:${subStat.mtimeMs}:${mdFiles.join(',')}:${subDirs.join(',')}`);
+      for (const file of mdFiles) entriesByKind.push({ kind, relPath: posix.join(relDir, file) });
+      for (const sub of subDirs) await visitDir(kind, posix.join(relDir, sub), depth + 1);
     } catch {
       // Optional resource directory not present in this Skill.
     }
+  };
+  for (const { dir, kind } of RESOURCE_DIRS) {
+    await visitDir(kind, dir, 0);
   }
 
   const stamp = stampParts.join('|');
@@ -130,28 +149,26 @@ export async function discoverSkillResources(root: string, skillPath: string): P
   const examples: SkillResourceItem[] = [];
   const references: SkillResourceItem[] = [];
 
-  for (const { kind, dir, files } of entriesByKind) {
-    for (const file of files) {
-      const full = resolve(skillDir, dir, file);
-      try {
-        const info = await stat(full);
-        if (!info.isFile() || info.size > MAX_RESOURCE_BYTES) continue;
-        const preview = await readSafeFile(baseReal, full, 2048);
-        if (preview === null) continue;
-        const { title, headings } = extractHeadings(preview, file);
-        const item: SkillResourceItem = {
-          path: posix.join(dir, file),
-          kind,
-          title,
-          headings,
-          bytes: info.size,
-        };
-        if (kind === 'template') templates.push(item);
-        else if (kind === 'example') examples.push(item);
-        else references.push(item);
-      } catch {
-        // Ignore unreadable resource file.
-      }
+  for (const { kind, relPath } of entriesByKind) {
+    const full = resolve(skillDir, relPath);
+    try {
+      const info = await stat(full);
+      if (!info.isFile() || info.size > MAX_RESOURCE_BYTES) continue;
+      const preview = await readSafeFile(baseReal, full, 2048);
+      if (preview === null) continue;
+      const { title, headings } = extractHeadings(preview, posix.basename(relPath));
+      const item: SkillResourceItem = {
+        path: relPath,
+        kind,
+        title,
+        headings,
+        bytes: info.size,
+      };
+      if (kind === 'template') templates.push(item);
+      else if (kind === 'example') examples.push(item);
+      else references.push(item);
+    } catch {
+      // Ignore unreadable resource file.
     }
   }
 

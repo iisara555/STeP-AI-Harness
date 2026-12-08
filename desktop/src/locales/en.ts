@@ -444,6 +444,10 @@ export const en: Record<string, string> = {
   'เข้าสู่ระบบ Google ขององค์กรใน Desktop และเปิดสิทธิ์อ่าน Calendar ใน Cloud Workspace':
     'Sign in with your organization Google account in Desktop and grant Calendar read access in Cloud Workspace.',
   'เปิดการตั้งค่า Google บนเว็บ': 'Open Google settings on the web',
+  'ผู้ช่วยส่วนตัวขยับหูทักทายอัตโนมัติ พร้อมกล่องงานเตรียมร่างจาก Calendar, Gmail และ Tasks ปุ่มตรวจตอนนี้เลย และสวิตช์ตั้งค่างานอัตโนมัติ':
+    'The personal assistant animates automatically with a prepared inbox from Calendar, Gmail, and Tasks, a Run now trigger, and automation toggles.',
+  'เพิ่ม Skill "บริหารหน่วยสร้างสรรค์และภาวะผู้นำ (Creative Ops)" (/creative-unit-lead) พร้อมคลังหลักบริหารและภาวะผู้นำ 9 วิธีสำหรับงานสร้างสรรค์':
+    'Added the Creative Unit Lead & Leadership Intelligence Skill (/creative-unit-lead) with 9 creative leadership and DesignOps methods.',
   รอตรวจปฏิทินครั้งแรก: 'Waiting for the first calendar check',
   อ่านปฏิทินได้บางส่วน: 'Some calendar events could not be read',
   อ่านปฏิทินไม่สำเร็จ: 'Could not read the calendar',
