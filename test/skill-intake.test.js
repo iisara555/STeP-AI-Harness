@@ -237,12 +237,13 @@ test("only a verified organization Google account can send, and junk never reach
 
 test("the verified account is recorded with a Skill, and with feedback only when the employee sent their name", () => {
   const { post, sheets, fetched, props } = intake();
-  assert.equal(post(submission()).ok, true);
+  const identity = idToken();
+  assert.equal(post(submission({ identity })).ok, true);
   const skillRow = sheets.get("Skill ที่เสนอ").rows;
   assert.equal(skillRow[0][16], "บัญชีที่ยืนยัน");
   assert.equal(skillRow[1][16], "staff.one@step.cmu.ac.th");
-  assert.equal(post(feedback()).ok, true);
-  assert.equal(post(feedback({ contributor: { name: "", team: "" } })).ok, true);
+  assert.equal(post(feedback({ identity })).ok, true);
+  assert.equal(post(feedback({ identity, contributor: { name: "", team: "" } })).ok, true);
   const rows = sheets.get("ความเห็นจากพนักงาน").rows;
   assert.equal(rows[1][13], "staff.one@step.cmu.ac.th");
   assert.equal(rows[2][13], "", "an anonymous suggestion keeps no address");

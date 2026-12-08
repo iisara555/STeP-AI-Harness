@@ -175,6 +175,8 @@ export type Policy = {
    * the computer). Bundled at build time or set here; null in managed policy removes it.
    */
   organizationAi?: OrganizationAiConfig;
+  /** HTTPS Cloud Workspace gateway for the personal Active assistant. Managed deployment only. */
+  activeAssistantGateway?: string;
   credentialStorage?: { sharedDevice?: boolean; blockHostExecution?: boolean };
   /** สรุปเช้านี้: whether an employee may let it read today's Calendar and Tasks every day without asking again. */
   morningBrief?: { rememberConsent: boolean };
@@ -417,6 +419,20 @@ export function parsePolicy(raw: unknown): { policy: Policy; problems: string[] 
     )
       problems.push('morningBrief.rememberConsent must be boolean');
     else policy.morningBrief = { rememberConsent: raw.morningBrief.rememberConsent };
+  }
+  if (raw.activeAssistantGateway !== undefined) {
+    const address = raw.activeAssistantGateway;
+    try {
+      if (
+        typeof address !== 'string' ||
+        address.length > 300 ||
+        !/^https:\/\/(?:[a-z\d-]+\.)+[a-z]{2,}(?::[1-9]\d{0,4})?\/gateway\/?$/i.test(address)
+      )
+        throw new Error('INVALID_ADDRESS');
+      policy.activeAssistantGateway = new URL(address).origin + '/gateway';
+    } catch {
+      problems.push('activeAssistantGateway must be an HTTPS address ending in /gateway');
+    }
   }
   if (raw.knowledgePack !== undefined) {
     if (
