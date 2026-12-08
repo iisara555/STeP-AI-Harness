@@ -100,6 +100,8 @@ try {
   }, snapshot);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(shortcut).toBeVisible();
+  const shortcutBox = await shortcut.locator('.assistant-mascot-rig').boundingBox();
+  assert.ok(shortcutBox && shortcutBox.width >= 20 && shortcutBox.height >= 14, 'live mascot rig has visible size');
   assert.equal(await shortcut.evaluate(button => button.previousElementSibling?.textContent?.trim()), 'เริ่มงานใหม่');
   const composer = page.locator('textarea').first();
   await composer.fill('ร่างเดิม');
@@ -131,6 +133,8 @@ try {
   await expect(assistant).toHaveCount(0);
   await page.getByRole('button', { name: 'ย่อแถบงาน' }).click();
   await expect(shortcut).toBeVisible();
+  const railBox = await shortcut.locator('.assistant-mascot-rig').boundingBox();
+  assert.ok(railBox && railBox.width >= 20 && railBox.height >= 14, 'live mascot rig has visible size when rail collapsed');
   await shortcut.click();
   await expect(assistant).toBeVisible();
   assert.deepEqual(await app.evaluate(() => globalThis.activeAssistantActions), [

@@ -6,6 +6,17 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.60',
+    items: () => [
+      t(
+        'มาสคอตผู้ช่วยมีชีวิตชีวาขึ้นตลอดเวลา: มองตามเมาส์และกวาดสายตาอัตโนมัติ กระพริบตา ยกหูข้างเดียว เอียงคอ กระดิกหู และหายใจเป็นธรรมชาติ',
+      ),
+      t(
+        'อัปเกรด Skill "ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)" (/underdog-creative-ops) เป็น v4.3 รองรับการคิดแคมเปญรอบเดียวและโหมดเวิร์กช็อปร่วมกับทีม',
+      ),
+    ],
+  },
+  {
     version: '0.6.59',
     items: () => [
       t(
