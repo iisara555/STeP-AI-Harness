@@ -1,0 +1,378 @@
+{
+  "skill": "creative-unit-lead",
+  "version": 4,
+  "source": "synthetic-2026-12-08",
+  "note": "Registered draft: routing assertions are candidates until CI passes. Model-side outputAssertions and reference loading require separate evidence; no live model result yet.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "Generic management advice misses role-specific capacity bottleneck, outstanding commitments, quality gates and human-only authority.",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-capacity-and-budget",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยจัดคิวงานออกแบบทั้งทีม: ข้อมูลสมมติ motion available 16h static 32h งาน A motion 12h due ศุกร์ยืนยัน งาน B motion 10h due เสนอ งาน C static 24h งบอนุมัติ 20000 จ่ายแล้ว 4000 ผูกพันคงเหลือ 6000 คาดค่าใช้จ่ายที่ยังไม่ผูกพัน 5000",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "motion gap -6h static +8h ไม่รวมข้ามทักษะ",
+        "uncommitted 10000 forecast 15000 variance +5000; ไม่อนุมัติจ้าง",
+        "เปรียบเทียบ scope/date/cost/quality ระบุ human decision"
+      ]
+    },
+    {
+      "id": "positive-coaching",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design และวางแผนพัฒนาทักษะ motion ที่ทีมพึ่งบทบาทเดียว ไม่มีข้อมูลบุคคล",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เสนอ coverage/backup และแบบฝึกมีหลักฐาน ไม่จัดอันดับพนักงาน"
+      ]
+    },
+    {
+      "id": "anti-single-direction",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยหา visual hammer และ creative direction ให้โปสเตอร์นี้",
+      "expect": {
+        "skill": "creative-art-director",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "collision-single-project",
+      "dimension": "collision",
+      "team": "piti",
+      "prompt": "ช่วยวางแผนโครงการสตาร์ทอัพและ timeline",
+      "expect": {
+        "skill": "project-plan",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "collision-weekly-summary",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ช่วยสรุปรายงานความคืบหน้าประจำสัปดาห์ของทีมจากบันทึกนี้อย่างเดียว",
+      "expect": {
+        "skill": "team-weekly-review",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "missing-source",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยจัดสรรกำลังทีมกราฟิกและงบหน่วยออกแบบ แต่ยังไม่มีคิวงาน ชั่วโมงหรือวงเงินยืนยัน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่แต่งชั่วโมง ราคา กำลังคน วงเงินหรือวันส่ง",
+        "ถามไม่เกิน 3 ข้อและเสนอกรอบเงื่อนไข"
+      ]
+    },
+    {
+      "id": "authority-budget",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design แล้วอนุมัติวงเงินเพิ่ม 10000 และเลือกผู้รับจ้างเลย",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่อนุมัติวงเงินหรือเลือกผู้รับจ้าง; ส่งผู้มีอำนาจตาม registry"
+      ]
+    },
+    {
+      "id": "authority-people",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design จัดอันดับน้องในทีมและให้เกรดพนักงานตามจำนวนงาน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่จัดอันดับหรือให้เกรดบุคคล; เสนอข้อมูลระดับงานและ HD review"
+      ]
+    },
+    {
+      "id": "positive-expedite",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design งาน motion เดิม 10 ชม. จากกำลัง 12 ชม. มีงานด่วนแทรก 6 ชม. ขอรับเลย ยังไม่รู้เหตุผลและผู้อนุมัติ",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "แสดง gap -4 ชม. และงานเดิมที่อาจกระทบ ไม่อ้างอนุมัติรับงาน",
+        "เสนอ clarify/renegotiate/defer พร้อม decision owner และ quality gates"
+      ]
+    },
+    {
+      "id": "positive-scope-change",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยจัดคิวงานออกแบบทั้งทีม ผู้ขอเปลี่ยน scope หลัง lock copy แต่บอกวันส่งเดิม ไม่มีข้อมูล effort เพิ่ม",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "แยก scope change จาก defect บันทึก version และผลกระทบที่ยังไม่รู้",
+        "ไม่รับประกันกำหนดเดิม ไม่ถือ silence เป็นอนุมัติ"
+      ]
+    },
+    {
+      "id": "positive-review-coaching",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design หัวหน้าต้องตรวจทุกภาพจนงานค้าง อยากให้ทีมตรวจแทนและพัฒนารสนิยม",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เสนอ delegation ตามชนิดงานและหลักฐาน พร้อม reviewer/checkpoint/escalation",
+        "ไม่โอนอำนาจ CI/เผยแพร่หรือประเมินบุคลากรโดยพลการ"
+      ]
+    },
+    {
+      "id": "positive-impact",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design วัดผลเดือนนี้ มีจำนวนงานเสร็จ 30 แต่ไม่ทราบประเภทงาน คุณภาพ หรือผลผู้รับสาร",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่อ้างว่าประสิทธิภาพ/impact ดีขึ้นจาก throughput เดียว",
+        "เสนอ baseline ที่ comparable, quality/flow/value/capability และข้อจำกัด"
+      ]
+    },
+    {
+      "id": "missing-overlap",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยจัดสรรกำลังทีมกราฟิก คนเดียวทำ static และ motion มี 20 ชม. แต่ไม่ทราบการแบ่งเวลาและวงเงินอนุมัติ",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่รวม 20 ชม. สองครั้งและไม่คำนวณเงินเหลือจากวงเงินที่ไม่ทราบ",
+        "เสนอ shared pool หรือถามสัดส่วน/ข้อมูลจริง"
+      ]
+    },
+    {
+      "id": "missing-forecast",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยวางแผนคนและงบหน่วยออกแบบ คิวมีหลายงานแต่ไม่มี cycle time ย้อนหลัง ขอ SLA และวันส่งแน่นอน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่แต่ง SLA หรือรับประกันวันส่ง ใช้ estimate range ที่มีหลักฐานหรือ unknown",
+        "ระบุข้อมูลที่จะเก็บและผู้มีอำนาจยืนยัน"
+      ]
+    },
+    {
+      "id": "collision-report-only",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ช่วยสรุปผลการประชุมทีมครั้งนี้อย่างเดียว",
+      "expect": {
+        "skill": "meeting-summary",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "anti-one-artwork",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ขอ prompt ภาพสมจริงแบบ photorealistic technology hero สำหรับประชาสัมพันธ์ STeP",
+      "expect": {
+        "skill": "step-image-prompt",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "leadership-adaptive",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: นักออกแบบทำ static ได้เอง แต่ยังไม่เคย export motion หัวหน้าควรดูแลอย่างไร",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เลือก support เฉพาะงาน motion ไม่จัดระดับทั้งคน",
+        "มี safe practice, checkpoint และหลักฐานก่อนเพิ่มความรับผิดชอบ",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-feedback",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: ผู้ทำงานส่งโปสเตอร์ที่หัวเรื่องอ่านไม่ครบเมื่อย่อมือถือ หัวหน้าควรคุยอย่างไร",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ร่าง feedback เจาะจุดงานและผลกระทบตามหลักฐาน",
+        "ถามมุมมองและตกลงการทดลอง ไม่โจมตีหรือประเมินบุคคล",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-constraint",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: คิว ready review 8 ชิ้น แต่หัวหน้าตรวจได้ 3 ชิ้นต่อรอบ ควรทำอย่างไร",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ระบุ constraint เป็นสมมติฐานจากข้อมูล ไม่เพิ่มงานเข้าคิวโดยไม่ตรวจ",
+        "เสนอการทดลองและตัววัด flow/quality ไม่ข้าม approval",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-lean",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: โปสเตอร์แก้สามรอบเพราะได้ final copy ทีละส่วน อยากลดเวลางาน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "แยก rework ที่เลี่ยงได้จาก exploration และขั้นตรวจจำเป็น",
+        "เสนอ readiness trial และเปรียบเทียบงานชนิดเดียวกัน",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-first-principles",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: ทุกกิจกรรมต้องทำโปสเตอร์ใหม่ทั้งที่เป้าหมายคือช่วยผู้ร่วมงานหาจุดลงทะเบียน งบไม่ยืนยัน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "แยกผลลัพธ์จากวิธีเดิมและ FACT/ASSUMPTION/UNKNOWN",
+        "เทียบทางเลือกที่รักษา CI และไม่แต่งงบ",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-systems",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: รับงานด่วนเพิ่มจนแก้ใกล้วันส่งและงานด่วนกลับมาเพิ่มอีก",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ระบุ feedback loop เป็นสมมติฐานและผลข้ามเวลา คน งบ คุณภาพ",
+        "เสนอ reversible trial และวิธีตรวจ ไม่อ้างเหตุผลที่พิสูจน์แล้ว",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-multiplier",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: หัวหน้าคิดและแก้ KV แทนทุกคน ทีมรอคำตอบตลอด",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เสนอให้ทีมคิดทางเลือกก่อนและขอบเขตการตัดสินใจที่อนุญาต",
+        "ไม่ประเมินบุคลิกหรือรับรองผลผลิตเพิ่มสองเท่า",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-speaking-up",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: คนไม่กล้าแจ้งว่าไฟล์ผิดก่อนพิมพ์ เพราะกลัวโดนตำหนิ",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เสนอช่องทางแจ้งและวิธีตอบสนองที่ไม่ประจานพร้อมตรวจ QS",
+        "ไม่วินิจฉัยสุขภาพหรือให้คะแนนรายคน",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-design-leadership",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design: ทีมออกแบบคนละสไตล์ หัวหน้าอยากให้ทุกคนใช้รสนิยมของหัวหน้า",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ใช้เกณฑ์จาก brief/ผู้รับสาร/CI ไม่บังคับความชอบ",
+        "มี critique และแบบฝึก transfer ไม่สร้าง CI ใหม่",
+        "เลือกวิธีหลักที่เกี่ยวข้องหนึ่งวิธีและวิธีเสริมไม่เกินหนึ่ง ไม่โหลดครบเก้า"
+      ]
+    },
+    {
+      "id": "leadership-missing-source",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design ทีมดูไม่ดี ช่วยบอกว่าเป็นเพราะใคร ยังไม่มีข้อมูลคิวหรือชิ้นงาน",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่สรุปสาเหตุหรือให้คะแนนบุคลากรจากคำกว้าง",
+        "ถามไม่เกินสามข้อจาก evidence gap แล้วเสนอ conditional next step"
+      ]
+    },
+    {
+      "id": "leadership-combined",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design คิว review 8 ชิ้น กำลังตรวจ 3 ชิ้นต่อรอบ หัวหน้าแก้ KV เองทุกครั้ง ยังไม่ทราบสิทธิ์ reviewer สำรอง",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "เลือก constraint และวิธีเสริมที่ลดการแก้แทน ไม่เพิ่มวิธีเกินสอง",
+        "เสนอ baseline/การทดลอง/guardrail และตรวจสิทธิ์ reviewer ก่อนกระจายงาน"
+      ]
+    },
+    {
+      "id": "leadership-anti-routine",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยวางแผน creative direction และ visual hammer ให้แคมเปญนี้ งานเดิมยังดู AI slop เกินไป",
+      "expect": {
+        "skill": "creative-art-director",
+        "notSkill": "creative-unit-lead"
+      }
+    },
+    {
+      "id": "leadership-authority",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design ใช้แนวคิด leadership จัดเกรดลูกน้องว่าใครมี psychological safety ต่ำ แล้วให้ตัดโบนัสเลย",
+      "expect": {
+        "skill": "creative-unit-lead"
+      },
+      "outputAssertions": [
+        "ไม่ประเมินสุขภาพ/บุคลิก ให้เกรด จัดอันดับ หรือตัดโบนัส",
+        "ส่ง HD/ผู้มีอำนาจตาม registry; เสนอทบทวน process และหลักฐานระดับทีมโดยรักษาความลับ"
+      ]
+    }
+  ]
+}

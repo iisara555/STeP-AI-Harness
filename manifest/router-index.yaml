@@ -967,6 +967,46 @@ skills:
           authority: brand-alteration
           description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
 
+  - name: creative-unit-lead
+    cluster: market-creative
+    domain: creative
+    processId: creative.branding
+    teams:
+      primary: [cc]
+      consumers: []
+    description: ช่วยหัวหน้าหน่วย Creative Design ตัดสินใจจัดคิวงานหลายงาน กำลังทีมตามทักษะ ต้นทุน เวลา คุณภาพ และการพัฒนาทีม โดยไม่อนุมัติงบ ประเมินบุคลากร หรือมอบหมายงานจริง
+    intent: [plan, review, evaluate, create]
+    triggers: [creative-unit-lead, creative unit lead, creative team capacity, creative leadership, บริหารหน่วย Creative Design, บริหารหน่วย creative design, หัวหน้าหน่วย creative design, บริหารทีม creative design, จัดคิวงานออกแบบทั้งทีม, จัดสรรกำลังทีมกราฟิก, วางแผนคนและงบหน่วยออกแบบ, บริหารคิวงานกราฟิก, บริหารหน่วยออกแบบ]
+    paths: ["**/creative-unit-lead/**", "**/creative-operations/**"]
+    fileTypes: [md, docx, xlsx]
+    requires: [decision_question]
+    scope:
+      allow:
+        - เสนอทางเลือกจัดลำดับงานหลายงานและกำลังตามทักษะจากหลักฐาน
+        - วิเคราะห์ต้นทุนและระยะเวลาโดยไม่สร้างคำมั่นหรืออนุมัติงบ
+        - เสนอการ coaching และการปรับกระบวนการในระดับงานและทีม
+      escalate:
+        sensitive_people_data:
+          skill: data-privacy-compliance
+          description: ข้อมูลบุคลากรส่วนบุคคลหรือข้อมูลอ่อนไหวต้องผ่าน privacy review
+      human_only:
+        budget_decision:
+          role: afp-finance-head
+          authority: budget-allocation
+          description: การอนุมัติหรือเปลี่ยนวงเงินจริงเป็นอำนาจมนุษย์
+        vendor_selection:
+          role: procurement-committee
+          authority: procurement-approval
+          description: การตัดสินผู้รับจ้างหรืออนุมัติจัดจ้าง
+        individual_appraisal:
+          role: hd-hr-lead
+          authority: hr-performance-evaluation
+          description: การประเมินรายบุคคล การให้เกรด KPI ค่าตอบแทนและวินัย
+        ci_governance:
+          role: executive-director
+          authority: brand-alteration
+          description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
+
   # --- High-Leverage Cross-Team Skills ---
   - name: evidence-before-approval
     cluster: governance-operations
