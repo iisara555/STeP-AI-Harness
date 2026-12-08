@@ -39,6 +39,8 @@ export function ConfirmDialog({
   const [pending, setPending] = useState(false),
     [error, setError] = useState('');
   const backdrop = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef(onCancel);
+  cancelRef.current = onCancel;
   const previousFocus = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null);
   useEffect(() => {
     const root = backdrop.current;
@@ -77,9 +79,18 @@ export function ConfirmDialog({
         first.focus();
       }
     };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (Array.from(document.querySelectorAll('.dialog-backdrop')).at(-1) !== root) return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancelRef.current();
+    };
     root.addEventListener('keydown', trap);
+    document.addEventListener('keydown', onEscape, true);
     return () => {
       document.removeEventListener('focusin', containFocus);
+      document.removeEventListener('keydown', onEscape, true);
       root.removeEventListener('keydown', trap);
       for (const item of outside) item.element.inert = item.inert;
       // A dialog whose code loaded on demand can mount after the opener (the command palette) has gone, leaving focus
@@ -110,10 +121,7 @@ export function ConfirmDialog({
       className="dialog-backdrop"
       onKeyDown={e => {
         e.stopPropagation();
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        } else if (
+        if (
           submitOnEnter &&
           e.key === 'Enter' &&
           !e.nativeEvent.isComposing &&

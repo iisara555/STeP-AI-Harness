@@ -81,6 +81,7 @@ export function AppSidebar({ v }: { v: AppView }) {
           needsYou={needsYou}
           codingOpen={showPanel && toolTab === 'coding'}
           showCoding={showCoding}
+          assistantShortcut={v.assistantShortcut}
           onNew={() => void action(create)}
           onSearch={() => setPalette(true)}
           onTasks={() => commandRef.current.left?.()}
@@ -101,6 +102,7 @@ export function AppSidebar({ v }: { v: AppView }) {
           <button className="new-work" data-tour="new-work" onClick={() => void action(create)}>
             <Plus size={18} /> {t('เริ่มงานใหม่')}
           </button>
+          {v.assistantShortcut}
           <div className="session-filter" role="tablist" aria-label={t('กรองงาน')}>
             {(
               [
