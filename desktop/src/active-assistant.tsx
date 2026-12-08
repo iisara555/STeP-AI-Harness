@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from './icons';
+import mascot from './assets/step-assistant-mascot.webp';
+import earWiggle from './assets/step-assistant-ear-wiggle.webp';
+import './assistant-mascot.css';
 import { locale, t } from './i18n';
 
 // Shared with Cloud Workspace via its /api/assistant endpoint.
@@ -14,21 +16,16 @@ type State = {
   }[];
 };
 
-export function ActiveAssistantCard({
-  call,
-  onError,
-  onDraft,
-}: {
-  call: (method: string, input?: unknown) => Promise<State | null>;
-  onError: (error: unknown) => void;
-  onDraft: (draft: string) => void;
-}) {
+export function useActiveAssistant(
+  call: ((method: string, input?: unknown) => Promise<State | null>) | undefined,
+  onError: (error: unknown) => void,
+) {
   const [state, setState] = useState<State | null>();
   const [busy, setBusy] = useState(false);
-  const [drafted, setDrafted] = useState<string>();
   const version = useRef(0);
   const updating = useRef(false);
   useEffect(() => {
+    if (!call) return;
     let mounted = true;
     const refresh = async () => {
       if (updating.current) return;
@@ -52,7 +49,7 @@ export function ActiveAssistantCard({
     };
   }, [call]);
   async function update(action: string, input?: unknown) {
-    if (updating.current) return;
+    if (!call || updating.current) return;
     updating.current = true;
     const request = ++version.current;
     setBusy(true);
@@ -67,7 +64,30 @@ export function ActiveAssistantCard({
     }
   }
 
-  if (!state) return null;
+  return { state, busy, update };
+}
+
+export function AssistantShortcut({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button type="button" className="assistant-shortcut" aria-haspopup="dialog" title={t('ผู้ช่วยของฉัน')} onClick={onOpen}>
+      <img src={mascot} alt="" width={32} height={26} />
+      <span>{t('ผู้ช่วยของฉัน')}</span>
+    </button>
+  );
+}
+
+export function ActiveAssistantCard({
+  state,
+  busy,
+  update,
+  onDraft,
+}: {
+  state: State;
+  busy: boolean;
+  update: ReturnType<typeof useActiveAssistant>['update'];
+  onDraft: (draft: string) => void;
+}) {
+  const [motion, setMotion] = useState(0);
   const day = new Intl.DateTimeFormat(locale(), { timeZone: 'Asia/Bangkok', dateStyle: 'medium' });
   const moment = new Intl.DateTimeFormat(locale(), { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
   const eventText = (event: State['suggestions'][number]['events'][number]) => {
@@ -77,14 +97,17 @@ export function ActiveAssistantCard({
     return `${event.title || t('นัดไม่มีชื่อ')} · ${when}`;
   };
   return (
-    <section className="morning-brief" aria-labelledby="active-assistant-title">
-      <header>
-        <h2 id="active-assistant-title">
-          <Sparkles size={17} aria-hidden="true" />
-          {t('ผู้ช่วยของฉัน')}
-        </h2>
+    <section className="morning-brief active-assistant" aria-label={t('สถานะผู้ช่วย')}>
+      <div className="assistant-mascot">
+        <img className="assistant-mascot-still" src={mascot} alt="" width={196} height={142} hidden={motion > 0} />
+        {motion > 0 && <img key={motion} className="assistant-mascot-motion" src={earWiggle} alt="" width={196} height={142} />}
+        <button type="button" className="quiet assistant-mascot-play" onClick={() => setMotion(value => value + 1)}>
+          {t('กระดิกหู')}
+        </button>
+      </div>
+      <div>
         <span className="badge">{state.enabled ? 'Active' : t('พักอยู่')}</span>
-      </header>
+      </div>
       <p>{t('ตรวจ Google Calendar หลักทุกวันหลัง 08:30 น. ล่วงหน้า 7 วัน แม้ปิดแอป')}</p>
       <div className="morning-brief-actions">
         {state.available ? (
@@ -127,9 +150,7 @@ export function ActiveAssistantCard({
                   <button
                     type="button"
                     className="quiet"
-                    disabled={drafted === item.id}
                     onClick={() => {
-                      setDrafted(item.id);
                       onDraft(
                         [
                           t('ช่วยเสนอทางเลือกสำหรับรายการปฏิทินนี้ ({0})', label),
@@ -138,7 +159,7 @@ export function ActiveAssistantCard({
                       );
                     }}
                   >
-                    {drafted === item.id ? t('เพิ่มในร่างแล้ว') : t('ร่างคำขอให้ช่วยต่อ')}
+                    {t('ร่างคำขอให้ช่วยต่อ')}
                   </button>
                   <button
                     type="button"

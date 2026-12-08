@@ -35,7 +35,6 @@ import { ContextWindowGauge } from './context-window-gauge';
 import { FeedbackButtons } from './feedback';
 import { GoogleChangesList } from './google-changes-list';
 import { MorningBriefCard } from './morning-brief';
-import { ActiveAssistantCard } from './active-assistant';
 import { QuestionCard } from './tool-question';
 import { Readiness } from './readiness';
 import { ConfirmDialog, RichText, formatElapsed } from './ui';
@@ -1631,16 +1630,6 @@ export function ConversationView({ v }: { v: AppView }) {
             </div>
             {!session?.messages.length && (
               <div className="welcome-extras">
-                {!session && !snapshot.codingWorkspace && (
-                  <ActiveAssistantCard
-                    call={api.call}
-                    onError={e => notify(explainError(e), 'error')}
-                    onDraft={draft => {
-                      setQuery(current => [current, draft].filter(Boolean).join('\n\n'));
-                      composerRef.current?.focus();
-                    }}
-                  />
-                )}
                 <div className="welcome-quick-starts" aria-label={t('ลองเริ่มจาก')}>
                   {CHAT_STARTERS.map(({ label, request, Icon }) => (
                     <button

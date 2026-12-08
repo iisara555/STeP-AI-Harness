@@ -432,6 +432,8 @@ export const en: Record<string, string> = {
   ...filePreviewEn,
   ...morningBriefEn,
   ผู้ช่วยของฉัน: 'My assistant',
+  สถานะผู้ช่วย: 'Assistant status',
+  กระดิกหู: 'Wiggle ears',
   พักอยู่: 'Paused',
   'ตรวจ Google Calendar หลักทุกวันหลัง 08:30 น. ล่วงหน้า 7 วัน แม้ปิดแอป':
     'Checks your primary Google Calendar for the next seven days after 08:30 Thailand time, even when the app is closed.',

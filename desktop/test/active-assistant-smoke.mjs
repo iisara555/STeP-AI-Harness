@@ -13,9 +13,11 @@ try {
   app = await electron.launch({ args: ['.'], env, timeout: 45000 });
   const page = await app.firstWindow();
   await page.getByRole('button', { name: 'ข้าม ตั้งค่าทีหลัง' }).click();
-  const assistant = page.getByRole('region', { name: 'ผู้ช่วยของฉัน' });
+  const sidebar = page.getByRole('complementary', { name: 'แถบงาน' });
+  const shortcut = sidebar.getByRole('button', { name: 'ผู้ช่วยของฉัน' });
+  const assistant = page.getByRole('alertdialog', { name: 'ผู้ช่วยของฉัน' });
   assert.equal(await page.evaluate(() => window.step.call('activeAssistantState')), null);
-  await expect(assistant).toHaveCount(0);
+  await expect(shortcut).toHaveCount(0);
   const snapshot = await page.evaluate(() => window.step.call('snapshot'));
   await app.evaluate(({ ipcMain }, snapshot) => {
     let enabled = false;
@@ -58,17 +60,30 @@ try {
     });
   }, snapshot);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(assistant.getByText('พักอยู่')).toBeVisible();
-  await assistant.getByRole('button', { name: 'อนุญาตให้อ่านปฏิทินทุกวัน' }).click();
-  await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: false })).toBeVisible();
+  await expect(shortcut).toBeVisible();
+  assert.equal(await shortcut.evaluate(button => button.previousElementSibling?.textContent?.trim()), 'เริ่มงานใหม่');
   const composer = page.locator('textarea').first();
   await composer.fill('ร่างเดิม');
+  await shortcut.click();
+  await expect(assistant.getByText('พักอยู่')).toBeVisible();
+  await expect(assistant.locator('.assistant-mascot-still')).toBeVisible();
+  await expect(assistant.locator('.assistant-mascot-still')).toHaveJSProperty('complete', true);
+  await assistant.getByRole('button', { name: 'กระดิกหู' }).click();
+  await expect(assistant.locator('.assistant-mascot-motion')).toHaveJSProperty('complete', true);
+  await assistant.getByRole('button', { name: 'อนุญาตให้อ่านปฏิทินทุกวัน' }).click();
+  await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: false })).toBeVisible();
   await assistant.getByRole('button', { name: 'ร่างคำขอให้ช่วยต่อ' }).click();
   await expect(composer).toHaveValue(/^ร่างเดิม[\s\S]*ประชุมสังเคราะห์/);
+  await shortcut.click();
   await assistant.getByRole('button', { name: 'ซ่อน', exact: true }).click();
   await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: false })).toHaveCount(0);
   await assistant.getByRole('button', { name: 'พักการตรวจปฏิทิน' }).click();
   await expect(assistant.getByText('พักอยู่')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'ย่อแถบงาน' }).click();
+  await expect(shortcut).toBeVisible();
+  await shortcut.click();
+  await expect(assistant).toBeVisible();
   assert.deepEqual(await app.evaluate(() => globalThis.activeAssistantActions), [
     ['activeAssistantSetEnabled', { enabled: true }],
     ['activeAssistantDismiss', { id: 'a'.repeat(32) }],
