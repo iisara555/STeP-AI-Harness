@@ -1,3 +1,4 @@
+import '../skills/creative/creative-unit-lead/scripts/capacity-budget.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile, readdir } from 'node:fs/promises';
@@ -98,10 +99,10 @@ test('STeP Skill Authoring Standard', async (t) => {
       ...evals.needsDirectModelSideCoverage,
     ]);
 
-    assert.equal(registered.length, 58);
+    assert.equal(registered.length, 59);
     assert.deepEqual([...new Set(registered)].sort(), [...covered].sort());
     assert.equal(evals.directModelSideBenchmark.skills.length, 26);
-    assert.equal(evals.needsDirectModelSideCoverage.length, 32);
+    assert.equal(evals.needsDirectModelSideCoverage.length, 33);
   });
 
   await t.test('Standard v2 is enforced on new document-review without forcing legacy migration', async () => {
@@ -203,8 +204,23 @@ test('STeP Skill Authoring Standard', async (t) => {
   await t.test('manifest integrity includes the new Skill, process and Playbook', async () => {
     const integrity = await loadAndValidateManifests(resolve('manifest'));
     assert.equal(integrity.valid, true, integrity.errors.join('\n'));
-    assert.equal(integrity.summary.skillsCount, 58);
-    assert.equal(integrity.summary.routerSkillsCount, 57);
+    assert.equal(integrity.summary.skillsCount, 59);
+    assert.equal(integrity.summary.routerSkillsCount, 58);
     assert.equal(integrity.summary.playbooksCount, 5);
   });
+});
+
+
+test('creative-unit-lead is a scoped registered draft with all leadership references and candidate evals', async () => {
+  const registry = (await readFile('manifest/skills.yaml', 'utf8')).replace(/\r\n/g, '\n');
+  const router = (await readFile('manifest/router-index.yaml', 'utf8')).replace(/\r\n/g, '\n');
+  const block = registry.slice(registry.indexOf('  creative-unit-lead:\n')).split(/\n  (?=[a-z0-9-]+:\s*$)/m)[0];
+  assert.match(block, /stage:\s*draft/);
+  const route = router.slice(router.indexOf('  - name: creative-unit-lead\n')).split(/\n  - name:/)[0];
+  assert.match(route, /primary: \[cc\]/);
+  assert.match(route, /consumers: \[\]/);
+  for (const authority of ['budget-allocation', 'procurement-approval', 'hr-performance-evaluation', 'brand-alteration']) assert.ok(route.includes(authority));
+  const spec = JSON.parse(await readFile('evals/skills/creative-unit-lead.json', 'utf8'));
+  assert.equal(spec.cases.length, 29);
+  assert.equal(spec.baseline.modelSideRun, 'not-yet-run');
 });

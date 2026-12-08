@@ -691,6 +691,27 @@ skills:
       mandatory: [step-writing-rule, human-approval-rule]
       optional: [creative-brief-template]
 
+  # Candidate registered for CC review, not an approved policy or personnel authority.
+  creative-unit-lead:
+    owner: cc
+    version: 0.1.0
+    domain: [creative]
+    process: [creative.branding]
+    service: [creative-marketing]
+    path: skills/creative/creative-unit-lead/SKILL.md
+    description: ช่วยหัวหน้าหน่วย Creative Design ตัดสินใจจัดคิวงานหลายงาน กำลังทีมตามทักษะ ต้นทุน เวลา คุณภาพ และการพัฒนาทีม โดยไม่อนุมัติงบ ประเมินบุคลากร หรือมอบหมายงานจริง
+    governance:
+      owner: cc
+      reviewer: [hd, afp, qs]
+      approvedBy: []
+      reviewedAt: "2026-12-08"
+      reviewCycle: { months: 6 }
+      lifecycle:
+        stage: draft
+    references:
+      mandatory: [human-approval-rule, data-classification-rule]
+      optional: [cc-iso-document-register]
+
   evidence-before-approval:
     owner: qs
     version: 1.0.0
