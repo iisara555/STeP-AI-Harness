@@ -4,11 +4,19 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 ## In flight
 
 - **Active personal assistant pilot (2026-12-06).** Desktop shows the same opt-in Calendar suggestions as Cloud Workspace and lets staff pause checks, hide a suggestion, or add it to the chat composer for review. The Gateway does the read-only daily check. Rollout needs the Gateway feature setting and Desktop's managed `activeAssistantGateway`, followed by organization-account verification on both clients.
+
+- **Creative Unit Lead phase 2 (2026-12-08, design proposal).** Compared public GitLab/Sourcegraph handbooks, Atlassian Team Playbook, NN/g, Kanban and Design Council; added four methods, monthly review, urgent-change example and offline calculation helper. Sixteen candidate evals; 19 pure JS arithmetic and guard assertions passed in sandbox, Node test/full Harness CI and model-side checks pending. Remains pre-registration, no policy, deployment or authority change.
+
+- **Creative Unit Lead (2026-12-08, design proposal).** Draft management decision Skill and synthetic eval candidates for skills, people, budget, capacity/time and quality. Pre-registration only under `docs/proposals/creative-unit-lead/`; CC/HD/AFP/QS/ai-admin scope and routing require review; no runtime or release change. Full pilot validation and provenance review pending.
+
+- **Shared creative methods phase 2 (2026-12-07, proposed).** Added five references for question design, evidence-grounded insight, four-lens selection, community and creative practice. Seven existing Skills extended (one overlaps phase 1; eleven unique overall), five v2 Skills upgraded this phase, three legacy eval debts replaced by synthetic four-dimension candidates, four existing eval files extended, and both workspace safeDocs lists include all 13 reference/index files. Public course outlines only; no paid content. Pending CI, plugin generator comparison, owner provenance and model-side review. No route/lifecycle change.
+
+- **Shared creative methods (2026-12-07, proposed).** Seven optional method references outside organization knowledge; five existing Skills linked, two v3 upgrades, incremental eval assertions. Pending provenance/licensing review, same-input model comparison, full validation and generated-plugin check. No lifecycle promotion or routing changes.
 
 - **Run of Show Skill v1.1 (2026-12-06).** Added Show Caller commands, cross-stage reconciliation, media placeholders and production readiness checks to the existing v3 Skill. The production workbook template keeps the 19 source-layout columns and adds host responsibility and status/evidence fields. Examples and evals use synthetic data. CC and QS review is pending before operational use of the revision.
 
@@ -33,6 +41,8 @@ _Last updated: 2026-12-06_
 - **Organization knowledge from the organization's server (`claude/desktop-org-knowledge-feed`, 2026-12-04).** The owner chose to edit Skills and knowledge from the web admin page and keep them on ik-node-01 instead of the public repository (knowledge first). Desktop's Knowledge Pack refresh now reads `<organizationAi.url>/v1/knowledge/manifest.json` with the organization Google ID token while the employee is signed in to "AI ขององค์กร" (token sent only to that origin, every file still SHA-256 checked); 404 keeps the public GitHub pack, other failures keep the installed pack. Needs the Webapp PRs that add the web editor and the gateway feed, then a Desktop release. Skills from the server come next.
 
 - **Knowledge Pack dates and release notes (2026-12-04).** Desktop formats organization pack dates in Thai. The 0.6.52 notes briefly explain receipt image reading and the organization sign-in requirement for the new feed.
+
+- **Organization Knowledge catalog (`codex/knowledge-catalog`, 2026-12-04).** Organized all 32 registered organization documents by topic, added staff search phrases to the registry and evidence headings, and restored missing documents in npm and CLI workspace installations. The existing Desktop retrieval corpus remains 61/61, staff paraphrases improved from 16/38 to 38/38, and follow-ups remain 8/8. The 13 controlled document copies matched the bundled MIS snapshot for revision and effective date. Release checks compare the AI registry, staff guide, npm allowlist, CLI installations and downloadable Knowledge Pack. Current public holiday questions keep public search even when the catalog matches an internal holiday notice. Pending owner review and verification on the live MIS and Cloud Workspace deployment.
 
 - **Receipt check reads pictures with "AI ขององค์กร" (`claude/receipt-org-vision`, 2026-12-04).** Owner chose to have the organization gateway's picture reader (Claude Haiku 5.5, `routes.images`) read receipts. The receipt page treated every OpenAI-compatible connection as text only. It now lets the organization preset read the picture when the gateway lists the chosen model's `input_modalities` with `image` (`receiptReader` in `electron/receipt-status.ts`), under the same policy and consent. A model list loaded by an older app version is reloaded once on the receipt page. The web side is Webapp PR "Receipt check: AI reads the receipt picture". Waits on the owner: merge, then a Desktop release.
 

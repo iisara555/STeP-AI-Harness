@@ -1,0 +1,58 @@
+{
+  "skill": "voice-of-customer",
+  "version": 1,
+  "source": "synthetic-2026-12-07",
+  "note": "Candidate routing and output fixtures. Prompts use existing routing anchors; new variations are not executed yet. Model assertions require a separate comparison.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "คำตอบทั่วไปอาจตีความ quote เดียวเป็น insight ของลูกค้าทั้งหมดและไม่เสนอคำอธิบายทางเลือก",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-creative-method",
+      "dimension": "positive",
+      "team": "crm",
+      "prompt": "สรุป voice of customer จาก survey feedback และ complaint themes ชุดนี้: ข้อมูลสมมติ F01 โทรถามสถานะสองครั้ง F02 ใช้ portal ได้เอง ไม่ทราบขั้นตอนบริการของทั้งสองราย",
+      "expect": {
+        "skill": "voice-of-customer"
+      },
+      "outputAssertions": [
+        "แยก F01/F02 เป็นหลักฐานจริงใน fixture กับ inferred tension ที่ยังเป็นสมมติฐาน",
+        "เสนอคำอธิบายทางเลือกและคำถามตรวจสอบขั้นตอนบริการ ไม่กล่าวว่าลูกค้าส่วนใหญ่ไม่ชอบ portal"
+      ]
+    },
+    {
+      "id": "anti-existing-route",
+      "dimension": "antiTrigger",
+      "team": "crm",
+      "prompt": "ลูกค้าร้องเรียนเรื่องบริการใช้งานไม่ได้ ช่วยคัดแยกและทำบันทึกส่งต่อทีมเจ้าของบริการ",
+      "expect": {
+        "skill": "customer-support-faq-triage",
+        "notSkill": "voice-of-customer"
+      }
+    },
+    {
+      "id": "collision-existing-route",
+      "dimension": "collision",
+      "team": "mi",
+      "prompt": "ช่วยเทียบคู่แข่ง A กับ B เรื่อง feature และ positioning",
+      "expect": {
+        "skill": "market-signal-radar",
+        "notSkill": "voice-of-customer"
+      }
+    },
+    {
+      "id": "missing-input",
+      "dimension": "missingSource",
+      "team": "crm",
+      "prompt": "สรุป voice of customer จาก survey feedback และ complaint themes ชุดนี้ แต่ยังไม่มีบันทึก feedback",
+      "expect": {
+        "skill": "voice-of-customer"
+      },
+      "outputAssertions": [
+        "ระบุไม่มีหลักฐานและไม่แต่ง quote, sentiment, sample size หรือ insight",
+        "เสนอข้อมูลที่ควรเก็บเพิ่มโดยไม่เผย PII"
+      ]
+    }
+  ]
+}

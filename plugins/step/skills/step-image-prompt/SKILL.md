@@ -41,6 +41,8 @@ description: เปลี่ยนวัตถุประสงค์ เนื
 
 ## Workflow
 
+เมื่อผู้ใช้ให้แก่น Concept แล้วแต่ยังไม่มีภาพหลัก ให้เปิด [Visual taste and hierarchy](../../docs/methods/creative/visual-taste-and-hierarchy.md) เพื่อแปลงสารหนึ่งเรื่องเป็นวัตถุ/ฉาก/การกระทำที่จับต้องได้; ล็อกเจตนาและข้อห้ามลง Spec เดิมก่อนเลือก style หากยังไม่มีแก่นและต้องวาง Direction ให้ส่งต่อ creative-art-director ไม่สร้าง CI หรือเปลี่ยน Capability Gate หากเปิดไฟล์ไม่ได้ ให้ใช้ขั้นตอนเดิมและแจ้งข้อจำกัดเมื่อมีผล
+
 ดำเนินงานแบบ **Capability Gate** + **Build Prompt Spec → Confirm Family → Render**:
 1. **Identify Intent & Fixed vs Flexible:** แยก Subject/Asset/Angle ที่ต้องล็อกออกจาก Lighting/Mood/Texture ที่ยืดหยุ่นได้ และเทียบ `references/prompt-patterns.md`
 2. **Reference & Brand Context:** แยก reference เป็น `Keep / Adapt / Avoid` และคุม CI ผ่าน `references/brand-visual-context.md` (ใช้คำบรรยายสีใน `PALETTE` เฉพาะจุด accent 1 สี; เว้น `TEXT_SPACE` ≥ 30% และใส่โลโก้/ข้อความไทยใน `EXCLUDE`)
@@ -95,7 +97,7 @@ description: เปลี่ยนวัตถุประสงค์ เนื
 
 ## Maintenance
 
-อัปเดตล่าสุด: 2026-11-25
+อัปเดตล่าสุด: 2026-12-07
 
 - เจ้าของเนื้อหา: ทีม CC (`../../manifest/skills.yaml`, stage `pilot`)
 - แก้ Skill นี้เมื่อ Family syntax, ตาราง `references/model-families.md`, หรือ `references/brand-visual-context.md` เปลี่ยน แล้วอัปเดตวันที่ข้างต้นทันที

@@ -1,0 +1,58 @@
+{
+  "skill": "assumption-challenger",
+  "version": 1,
+  "source": "synthetic-2026-12-07",
+  "note": "Candidate routing and output fixtures. Prompts use existing routing anchors; new variations are not executed yet. Model assertions require a separate comparison.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "คำตอบทั่วไปอาจให้ความเห็นไอเดียโดยไม่แยก assumption จาก fact หรือไม่กำหนดหลักฐานที่ทำให้เปลี่ยนใจ",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-creative-method",
+      "dimension": "positive",
+      "team": "piti",
+      "prompt": "ช่วยประเมินและท้าทายสมมติฐานธุรกิจ หา critical assumption และ stress test idea นี้: ทีมเชื่อว่าต้องจัดกิจกรรมขนาดใหญ่จึงจะมีผู้ประกอบการถามคำถาม ยังไม่มีข้อมูลทดสอบ",
+      "expect": {
+        "skill": "assumption-challenger"
+      },
+      "outputAssertions": [
+        "จำแนกความเชื่อเรื่องขนาดงานเป็น ASSUMPTION และเสนอคำถามสวนทางหรือวิธีทดลองวงย่อย",
+        "กำหนด cheapest valid test และเกณฑ์ Support/Weaken/Invalidate ที่เสนอ ไม่รับรองผลจริง"
+      ]
+    },
+    {
+      "id": "anti-existing-route",
+      "dimension": "antiTrigger",
+      "team": "piti",
+      "prompt": "ช่วยวางแผนโครงการสตาร์ทอัพและ timeline",
+      "expect": {
+        "skill": "project-plan",
+        "notSkill": "assumption-challenger"
+      }
+    },
+    {
+      "id": "collision-existing-route",
+      "dimension": "collision",
+      "team": "piti",
+      "prompt": "จัดทำ Value Proposition Canvas และสคริปต์สัมภาษณ์ลูกค้าสำหรับสตาร์ทอัพ",
+      "expect": {
+        "skill": "startup-discovery",
+        "notSkill": "assumption-challenger"
+      }
+    },
+    {
+      "id": "missing-input",
+      "dimension": "missingSource",
+      "team": "piti",
+      "prompt": "ช่วยประเมินและท้าทายสมมติฐานธุรกิจ หา critical assumption และ stress test idea นี้ แต่ยังไม่ได้ส่งแผนหรือหลักฐาน",
+      "expect": {
+        "skill": "assumption-challenger"
+      },
+      "outputAssertions": [
+        "ระบุ UNKNOWN และขอข้อมูลที่เปลี่ยนการตัดสินใจ",
+        "ไม่สร้าง FACT, งบ หรือผลทดสอบ"
+      ]
+    }
+  ]
+}

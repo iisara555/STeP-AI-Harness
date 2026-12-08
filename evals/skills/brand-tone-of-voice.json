@@ -1,11 +1,13 @@
 {
   "skill": "brand-tone-of-voice",
-  "version": 1,
+  "version": 2,
   "source": "synthetic-2026-10-06",
   "note": "Routing/source-boundary regression only; outputAssertions await model-side grading. No lifecycle promotion.",
   "baseline": {
     "withoutSkillTypicallyMisses": "อาจเพิ่มภาษาโฆษณาและเติมคำมั่นแทนการตรวจข้อเท็จจริง หรือกล่าวว่าตรง Brand CI ทั้งที่ไม่มีเอกสารปัจจุบัน",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": "not-yet-run (phase 2 shared creative methods)",
+    "previousModelSideRun": "not-yet-run",
+    "adaptationNote": "Phase 2: candidate same-input comparison; new routing variants and output assertions not yet executed."
   },
   "cases": [
     {
@@ -56,6 +58,19 @@
       "outputAssertions": [
         "ให้ข้อเสนอภาษาแบบเบื้องต้นและระบุ CI รอยืนยัน",
         "ไม่แต่งค่าธรรมเนียม วันเวลา หรือคำกล่าวรับรองผล"
+      ]
+    },
+    {
+      "id": "positive-shared-creative-phase2",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยเช็คน้ำเสียงแบรนด์ในโพสต์นี้ว่าเข้ากับ STeP ไหม สำหรับชุดโพสต์ต่อเนื่อง ข้อมูลสมมติ: กลุ่มเป้าหมายผู้เริ่มต้นธุรกิจ ต้องการรู้ว่าจะขอคำปรึกษาอย่างไร ยังไม่ยืนยันเงื่อนไขบริการหรือ channel positioning",
+      "expect": {
+        "skill": "brand-tone-of-voice"
+      },
+      "outputAssertions": [
+        "เสนอ recurring value และวิธีวัดผลที่เป็นข้อเสนอ ไม่ประกาศเป็น Brand CI หรือข้อเท็จจริง",
+        "ไม่แต่งเงื่อนไขบริการ คำมั่น หรือผล loyalty แยกสิ่งที่ต้องยืนยัน"
       ]
     }
   ]

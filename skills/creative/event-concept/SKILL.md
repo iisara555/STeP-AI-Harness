@@ -38,6 +38,8 @@ Skill นี้ใช้พัฒนาธีมงาน โซนประส�
 
 ## Workflow
 
+เมื่อเลือก Big Idea และ Signature Moment เปิด [Outcome-driven thinking](../../../docs/methods/creative/outcome-driven-thinking.md) แยกผลทันทีจากสิ่งที่ผู้ร่วมงานทำต่อหลังจบ เชื่อมกับ Next Action และเกณฑ์สังเกตที่เสนอ ถ้าต้องการมุมใหม่ใช้ [Creative thinking](../../../docs/methods/creative/creative-thinking.md) เฉพาะช่วงคิดทางเลือก ไม่เปลี่ยนข้อกำหนดพื้นที่ งบ หรือความปลอดภัย หากเปิดไฟล์เสริมไม่ได้ ใช้ workflow เดิมและระบุข้อจำกัดเมื่อมีผลต่อคำตอบ
+
 ดำเนินงานตามกรอบใน `references/concept-and-spatial-guide.md`:
 1. **Understand Context:** สกัดเป้าหมาย ผู้ชมหลัก Key message พื้นที่ ระยะเวลา และข้อจำกัดจากต้นทาง โดยไม่ตีความ Requirement ที่คลุมเครือเป็นข้อบังคับใหม่
 2. **Define Concept:** สร้าง `Concept Statement` 1 ประโยคที่เชื่อมเป้าหมาย สื่อสารชัด ขยายหลายสื่อได้ และไม่อ้างผลลัพธ์ที่ไร้หลักฐาน พร้อม `Concept Rationale` สั้น ๆ
@@ -94,7 +96,7 @@ Skill นี้ใช้พัฒนาธีมงาน โซนประส�
 
 ## Maintenance
 
-อัปเดตล่าสุด: 2026-11-25
+อัปเดตล่าสุด: 2026-12-07
 
 - เจ้าของเนื้อหา: ทีม CC (`manifest/skills.yaml`, stage `pilot`)
 - แก้ Skill นี้เมื่อกระบวนการจัดงานของทีม CC, ทะเบียน `docs/knowledge/cc-iso-document-register.md`, หรือขอบเขตเทียบกับ `event-run-of-show` เปลี่ยน แล้วอัปเดตวันที่ข้างต้นทันที
