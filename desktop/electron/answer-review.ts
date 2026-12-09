@@ -55,7 +55,8 @@ export function skillChecklist(skill: string) {
  * employee's [รอยืนยัน] facts itself. Add a provider here only with an eval:review result that matches these.
  */
 const REVIEWED_PROVIDERS = new Set(['antigravity', 'claude']);
-export const skillReviewSupported = (connection: { provider: string }) => REVIEWED_PROVIDERS.has(connection.provider);
+export const skillReviewSupported = (connection: { provider: string; reviewCapable?: boolean }) =>
+  REVIEWED_PROVIDERS.has(connection.provider) || connection.reviewCapable === true;
 
 /**
  * Detect a short pure intake/clarification question (no finished headings, tables, code blocks, or concrete policy/amount answers)

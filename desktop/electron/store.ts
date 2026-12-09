@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Connection, DraftMeta, Session, Settings } from '../src/types';
 import { documentText, markdownDocument, validateDocument, documentImageIds } from '../src/draft';
 import { parseDocumentOutput } from '../src/document-output';
@@ -8,6 +8,7 @@ import type { DocumentAssetRecord } from './document-assets';
 
 export class Store {
   private db: DatabaseSync;
+  private ftsHash = new Map<string, string>();
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec(
@@ -30,6 +31,7 @@ export class Store {
     }
     // Rebuild at startup to backfill older databases and recover an interrupted index update.
     this.db.exec('DELETE FROM session_search');
+    this.ftsHash.clear();
     for (const session of this.list<Session>('session')) this.index(session);
   }
   get<T>(kind: string, id: string): T | undefined {
@@ -54,19 +56,18 @@ export class Store {
     }
   }
   private index(s: Session) {
+    const content = [
+      s.title,
+      s.project,
+      s.draft,
+      ...s.messages.filter(m => m.role !== 'status').map(m => m.text),
+      ...(s.files || []).map(f => f.name + '\n' + f.text),
+    ].join('\n');
+    const digest = createHash('sha256').update(content).digest('hex');
+    if (this.ftsHash.get(s.id) === digest) return;
     this.db.prepare('DELETE FROM session_search WHERE id=?').run(s.id);
-    this.db
-      .prepare('INSERT INTO session_search(id,content) VALUES (?,?)')
-      .run(
-        s.id,
-        [
-          s.title,
-          s.project,
-          s.draft,
-          ...s.messages.filter(m => m.role !== 'status').map(m => m.text),
-          ...(s.files || []).map(f => f.name + '\n' + f.text),
-        ].join('\n'),
-      );
+    this.db.prepare('INSERT INTO session_search(id,content) VALUES (?,?)').run(s.id, content);
+    this.ftsHash.set(s.id, digest);
   }
   search(query: string) {
     const text = query.trim().slice(0, 200);
@@ -440,7 +441,10 @@ export class Store {
   }
   remove(kind: string, id: string) {
     this.db.prepare('DELETE FROM records WHERE kind=? AND id=?').run(kind, id);
-    if (kind === 'session') this.db.prepare('DELETE FROM session_search WHERE id=?').run(id);
+    if (kind === 'session') {
+      this.db.prepare('DELETE FROM session_search WHERE id=?').run(id);
+      this.ftsHash.delete(id);
+    }
   }
   connections() {
     return this.list<Connection>('connection');
