@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { compatibleRun } from '../../src/modules/providers/compatible.js';
 import { skillReviewSupported } from '../electron/answer-review';
 import { assistantWorkingFacts, preserveUserFacts, type HistoryTurn } from '../electron/checkpoint';
 import { CHECKPOINT_SYSTEM } from '../electron/compact';
@@ -10,8 +11,32 @@ import { RETRYABLE_CODES } from '../electron/retry';
 import { Store } from '../electron/store';
 import { combineUsage } from '../electron/usage';
 
-test('PERF-002: RETRYABLE_CODES includes PROVIDER_STREAM_INCOMPLETE and skillReviewSupported honors reviewCapable opt-in', () => {
-  assert.equal(RETRYABLE_CODES.has('PROVIDER_STREAM_INCOMPLETE'), true);
+test('PERF-002: empty complete compatible streams map to retryable PROVIDER_EMPTY_RESPONSE while partial streams stay PROVIDER_STREAM_INCOMPLETE, and skillReviewSupported honors reviewCapable', async () => {
+  assert.equal(RETRYABLE_CODES.has('PROVIDER_EMPTY_RESPONSE'), true);
+  assert.equal(RETRYABLE_CODES.has('PROVIDER_STREAM_INCOMPLETE'), false);
+  const fakeFetch = (body: string) => async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  const emptyComplete = `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
+  const partialCut = `data: ${JSON.stringify({ choices: [{ delta: { content: 'Partial' } }] })}\n\n`;
+  await assert.rejects(
+    () =>
+      compatibleRun(
+        'hi',
+        { baseUrl: 'https://fixture.invalid/v1', model: 'm', protocol: 'openai' },
+        { signal: new AbortController().signal, key: 'k' },
+        fakeFetch(emptyComplete),
+      ),
+    /PROVIDER_EMPTY_RESPONSE/,
+  );
+  await assert.rejects(
+    () =>
+      compatibleRun(
+        'hi',
+        { baseUrl: 'https://fixture.invalid/v1', model: 'm', protocol: 'openai' },
+        { signal: new AbortController().signal, key: 'k' },
+        fakeFetch(partialCut),
+      ),
+    /PROVIDER_STREAM_INCOMPLETE/,
+  );
   assert.equal(skillReviewSupported({ provider: 'antigravity' }), true);
   assert.equal(skillReviewSupported({ provider: 'claude' }), true);
   // Weak/unvetted compatible models remain disabled by default.

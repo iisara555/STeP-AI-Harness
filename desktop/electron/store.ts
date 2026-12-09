@@ -31,6 +31,7 @@ export class Store {
     }
     // Rebuild at startup to backfill older databases and recover an interrupted index update.
     this.db.exec('DELETE FROM session_search');
+    this.ftsHash.clear();
     for (const session of this.list<Session>('session')) this.index(session);
   }
   get<T>(kind: string, id: string): T | undefined {

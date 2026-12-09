@@ -544,7 +544,8 @@ export async function compatibleRun(
       }
       text += "\n\n```step-tool\n" + request.replace(/`/g, "\\u0060") + "\n```";
     }
-    if (!ended || !text.trim()) throw new Error("PROVIDER_STREAM_INCOMPLETE");
+    if (!ended) throw new Error("PROVIDER_STREAM_INCOMPLETE");
+    if (!text.trim()) throw new Error("PROVIDER_EMPTY_RESPONSE");
     return text;
   } catch (error) {
     if (signal.aborted)
