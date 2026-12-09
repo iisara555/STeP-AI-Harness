@@ -30,6 +30,8 @@ standardVersion: 3
 
 ## Workflow
 
+- งานที่คำสุภาพ ระดับภาษา หรือเงื่อนไขโดยนัยเปลี่ยนความหมาย: เปิด [Thai context and intent](../../../docs/methods/intelligence/thai-context-and-intent.md) ก่อนปรับสำนวน; คงคำขอ เงื่อนไข และสถานะเดิม ไม่เพิ่มคำนำหน้า/คำมั่นที่ไม่ทราบ. ถ้าเปิดไม่ได้ใช้กฎและ workflow เดิม; งานแก้สะกดสั้นไม่ต้องโหลด.
+
 - เฉพาะ Caption ข่าว และประชาสัมพันธ์: เปิด [Humanizer and copy gates](../../../docs/methods/creative/humanizer-and-copy-gates.md) เลือกโครงตามช่องทางและตรวจข้ออ้าง; เรื่องคนจริงหรือข่าวหลายมุม เปิด [Authentic storytelling](../../../docs/methods/creative/authentic-storytelling.md) เสริมกฎเดิม (ไม่ใช้แทนสารบรรณ; หากเปิดไม่ได้ให้ใช้ workflow เดิมและแจ้งข้อจำกัด)
 - เอกสารหลายหัวข้อ/หลายรอบ: ใช้ [coauthoring และ reader check](../../../docs/document-coauthoring.md) (งานสั้นทำตรงคำขอ; ระบุ author-review เมื่อยังไม่มี independent reader)
 - **Writing Modes** — เลือกเฉพาะที่ตรงคำขอ: Email, ข้อความ/หนังสือทางการ, Internal message, Report section, Executive communication, Announcement, Caption/Public communication, Rewrite/Polish
@@ -83,4 +85,4 @@ AI ช่วยร่าง ปรับภาษา และชี้จุด
 
 ## Maintenance
 
-อัปเดตล่าสุด: 2026-12-07 — ทบทวนเมื่อกติกา ช่องทาง หรือวิธีตรวจร่างเปลี่ยน (ผู้ดูแลตาม registry เดิม)
+อัปเดตล่าสุด: 2026-12-09 — ทบทวนเมื่อกติกา ช่องทาง หรือวิธีตรวจร่างเปลี่ยน (ผู้ดูแลตาม registry เดิม)
