@@ -376,6 +376,13 @@ export const en: Record<string, string> = {
   'package.json หรือเครื่องมือรันสคริปต์เปลี่ยนระหว่างรออนุญาต ตรวจคำสั่งแล้วกดรันใหม่':
     'The package.json or package manager changed while waiting for approval. Review the command and run it again.',
   ทำตามแผนแบบต่อเนื่อง: 'Continue through the plan',
+  ขอบเขตงานต่อเนื่อง: 'Continuation budget',
+  'เร็ว (2 นาที)': 'Quick (2 minutes)',
+  'ปกติ (10 นาที)': 'Standard (10 minutes)',
+  'งานลึก (30 นาที)': 'Deep (30 minutes)',
+  'งานยาว (60 นาที)': 'Extended (60 minutes)',
+  'สูงสุด {0} รอบ / {1} นาที หยุดรับงานเพิ่มเมื่อใช้ถึง 50,000 token ที่รายงาน':
+    'Up to {0} rounds / {1} minutes; stop new calls at 50,000 reported tokens',
   'สูงสุด 3 รอบ / 10 นาที หยุดรับงานเพิ่มเมื่อใช้ถึง 50,000 token ที่รายงาน':
     'Up to 3 rounds / 10 minutes; stop new calls at 50,000 reported tokens',
   'งานต่อเนื่องรอบ {0}/{1}': 'Continuation round {0}/{1}',

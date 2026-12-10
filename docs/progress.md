@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 ## In flight
+
+- **B1 bounded continuation profiles (2026-12-10, draft).** Added explicit Quick/Standard/Deep/Extended selection for approved Desktop plans, host input validation and consent fingerprint binding. Default 3 rounds/10 minutes and 50k reported-token admission cap unchanged; opt-in profiles extend time/rounds but not token ceiling. Existing no-progress, approval, permission and cancellation rules remain. Added pure budget/payload checks and synthetic five-step execution test. Full CI, Electron and live 30–60-minute tests pending. Webapp pin/UI integration awaits published Desktop release; no release/deploy.
 
 - **Long Task Performance & Reliability Hardening P0/P1 (`PERF-002`, `PERF-005`, `PERF-007`, 2026-12-09).** Separated empty complete streams (`PROVIDER_EMPTY_RESPONSE`, retryable) from truncated partial streams (`PROVIDER_STREAM_INCOMPLETE`, non-retryable) in `src/modules/providers/compatible.js`, preserved provider-reported `costUsd` in `combineUsage()` (`desktop/electron/usage.ts`), added `reviewCapable` opt-in on `skillReviewSupported()` (`desktop/electron/answer-review.ts`), extended compaction checkpointing (`desktop/electron/checkpoint.ts`, `desktop/electron/compact.ts`) to preserve assistant-discovered file paths, resolved error codes, and verified figures, and skipped redundant SQLite FTS5 trigram rebuilds on metadata-only `Store.put('session', ...)` saves (`desktop/electron/store.ts`), covered by `desktop/test/long-task-perf-hardening.test.ts`.
 

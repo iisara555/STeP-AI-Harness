@@ -832,7 +832,7 @@ export function ConversationView({ v }: { v: AppView }) {
                   plan={session.workPlan}
                   running={running || submitting}
                   continuation={session.longTask}
-                  onExecute={continuous =>
+                  onExecute={(continuous, profile) =>
                     withWritableForPlan(async () => {
                       setWorkflow('');
                       workflowRef.current = '';
@@ -844,6 +844,7 @@ export function ConversationView({ v }: { v: AppView }) {
                         retry: false,
                         coordinator: false,
                         autoContinue: continuous,
+                        ...(profile ? { continuationProfile: profile } : {}),
                       });
                     })
                   }
