@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 ## In flight
+
+- **A3 Desktop preview loopback restriction (2026-12-10, draft).** Removed the unconditional on-disk HTML localhost exception and removed allowed-host exemptions from the preview request policy. Added a legacy-caller regression test. Public CDNs and local inline scripts remain; local HTTP development preview now needs a separate authorized workflow. Full Desktop CI and Electron smoke pending; browser DNS connection pinning and default-off external network remain open. No release.
 
 - **Long Task Performance & Reliability Hardening P0/P1 (`PERF-002`, `PERF-005`, `PERF-007`, 2026-12-09).** Separated empty complete streams (`PROVIDER_EMPTY_RESPONSE`, retryable) from truncated partial streams (`PROVIDER_STREAM_INCOMPLETE`, non-retryable) in `src/modules/providers/compatible.js`, preserved provider-reported `costUsd` in `combineUsage()` (`desktop/electron/usage.ts`), added `reviewCapable` opt-in on `skillReviewSupported()` (`desktop/electron/answer-review.ts`), extended compaction checkpointing (`desktop/electron/checkpoint.ts`, `desktop/electron/compact.ts`) to preserve assistant-discovered file paths, resolved error codes, and verified figures, and skipped redundant SQLite FTS5 trigram rebuilds on metadata-only `Store.put('session', ...)` saves (`desktop/electron/store.ts`), covered by `desktop/test/long-task-perf-hardening.test.ts`.
 
