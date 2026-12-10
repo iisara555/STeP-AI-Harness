@@ -102,7 +102,8 @@ try {
   await expect(shortcut).toBeVisible();
   const shortcutBox = await shortcut.locator('.assistant-mascot-rig').boundingBox();
   assert.ok(shortcutBox && shortcutBox.width >= 20 && shortcutBox.height >= 14, 'live mascot rig has visible size');
-  assert.equal(await shortcut.locator('.assistant-mascot-still').evaluate(el => getComputedStyle(el).display), 'none');
+  await expect(shortcut.locator('svg.assistant-mascot-rig')).toHaveCount(1);
+  await expect(shortcut.locator('.assistant-mascot-stage img')).toHaveCount(0);
   assert.equal(await shortcut.evaluate(button => button.previousElementSibling?.textContent?.trim()), 'เริ่มงานใหม่');
   const composer = page.locator('textarea').first();
   await composer.fill('ร่างเดิม');
@@ -110,10 +111,11 @@ try {
   await expect(assistant.getByText('พักอยู่')).toBeVisible();
   // Manual ear-wiggle button is gone; ear animation starts automatically and respects reduced motion.
   await expect(assistant.getByRole('button', { name: 'กระดิกหู' })).toHaveCount(0);
-  await expect(assistant.locator('.assistant-mascot-motion')).toHaveJSProperty('complete', true);
+  await expect(assistant.locator('svg.assistant-mascot-rig')).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(assistant.locator('.assistant-mascot-motion')).toBeHidden();
-  await expect(assistant.locator('.assistant-mascot-still')).toBeVisible();
+  const body = assistant.locator('[data-part="body"]');
+  await expect(body).toHaveAttribute('transform', 'translate(130 199) rotate(0) scale(1 1) translate(-130 -199)');
+  await expect(assistant.locator('.assistant-mascot-stage img')).toHaveCount(0);
   await assistant.getByRole('button', { name: 'อนุญาตให้อ่านปฏิทินทุกวัน' }).click();
   await expect(shortcut.locator('.assistant-count-pill')).toHaveText('1');
   await assistant.getByRole('button', { name: 'ตรวจตอนนี้เลย' }).click();
