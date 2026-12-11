@@ -452,7 +452,7 @@ export function useWorkspace() {
     }
   }, [api]);
   const installLocalWhisper = useCallback(
-    async (modelId: LocalWhisperModelId = 'typhoon-asr-realtime') => {
+    async (modelId?: LocalWhisperModelId) => {
       if (!api) return undefined;
       setLocalWhisper(prev => (prev ? { ...prev, installing: true } : prev));
       try {

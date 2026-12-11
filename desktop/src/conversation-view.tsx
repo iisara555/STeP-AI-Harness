@@ -193,7 +193,9 @@ export function ConversationView({ v }: { v: AppView }) {
     onSaved: message => notify(message, 'info'),
     onDiscarded: id => void cleanupEmptySession(id),
   });
-  const recordingBusy = meetingRecorder.state !== 'idle';
+  const [dictating, setDictating] = useState(false);
+  const meetingRecordingBusy = meetingRecorder.state !== 'idle';
+  const recordingBusy = meetingRecordingBusy || dictating;
   // Keep everyday chat uncluttered: show meeting audio controls here only when using /meeting-summary or working with audio.
   const meetingChatContext = Boolean(
     forced?.name === 'meeting-summary' ||
@@ -1239,7 +1241,7 @@ export function ConversationView({ v }: { v: AppView }) {
                   }
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    void action(send);
+                    if (!dictating) void action(send);
                   }
                 }}
               />
@@ -1283,14 +1285,6 @@ export function ConversationView({ v }: { v: AppView }) {
                   >
                     {attachingFiles ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
                   </button>
-                  {snapshot.policy?.features.voice && (
-                    <VoiceButton
-                      key={session?.id || 'composer'}
-                      api={api}
-                      disabled={running || pastingImage || recordingBusy || attachingFiles}
-                      onText={text => setQuery(q => (q ? q + '\n' : '') + text)}
-                    />
-                  )}
                   {snapshot.policy?.features.vision && (
                     <button
                       className="icon"
@@ -1569,6 +1563,15 @@ export function ConversationView({ v }: { v: AppView }) {
                       </div>
                     )}
                   </div>
+                  {(snapshot.policy?.features.voice || (snapshot.policy?.features.dictation && snapshot.policy.features.localWhisper)) && (
+                    <VoiceButton
+                      key={session?.id || 'composer'}
+                      api={api}
+                      disabled={running || submitting || pastingImage || meetingRecordingBusy || attachingFiles}
+                      onBusy={setDictating}
+                      onText={text => setQuery(q => (q ? q + '\n' : '') + text)}
+                    />
+                  )}
                   {running && query.trim() ? (
                     // Typed while the task runs: the send button asks a side question (the task keeps running). Enter still
                     // keeps the text for the next turn, so a follow-up is never answered as a side question by accident.
@@ -1598,7 +1601,7 @@ export function ConversationView({ v }: { v: AppView }) {
                     <button
                       className="send"
                       title={t('ส่งคำขอ (Enter) · ขึ้นบรรทัดใหม่ (Shift+Enter)')}
-                      disabled={(!query.trim() && !files.some(file => file.imagePreview)) || submitting || pastingImage}
+                      disabled={(!query.trim() && !files.some(file => file.imagePreview)) || submitting || pastingImage || dictating}
                       onClick={() => void action(send)}
                     >
                       {submitting ? (
