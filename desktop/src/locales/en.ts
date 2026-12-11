@@ -2790,10 +2790,10 @@ export const en: Record<string, string> = {
   ดาวน์โหลดส่วนเสริมเสียง: 'Download the voice add-on',
   พิมพ์ด้วยเสียงในเครื่อง: 'On-device voice dictation',
   'ตัวถอดเสียงในเครื่อง (ออฟไลน์)': 'On-device transcription (offline)',
-  'ถอดเสียงบนเครื่องของคุณ แนะนำ OpenThai 2.1 ASR Edge สำหรับประชุมภาษาไทยและพิมพ์ด้วยเสียง ทุกไฟล์โมเดลตรวจ SHA-256 ก่อนติดตั้ง':
-    'Transcribe on this device. OpenThai 2.1 ASR Edge is recommended for Thai meetings and dictation. Model files are checked against their SHA-256 hashes before installation.',
+  'ถอดเสียงประชุมและพิมพ์ด้วยเสียงบนเครื่องของคุณ VISAI OpenSpeech แม่นที่สุดสำหรับภาษาไทย เหมาะกับเครื่องที่มี RAM 12 GB ขึ้นไป ทุกไฟล์ตรวจ SHA-256 ก่อนติดตั้ง':
+    'Transcribe meetings and dictate on this device. VISAI OpenSpeech is the most accurate for Thai and suits computers with 12 GB of RAM or more. Every file is checked against its SHA-256 hash before installation.',
   ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง: 'On-device transcription is not installed',
-  'OpenThai 2.1 ASR Edge (ภาษาไทย · แนะนำ)': 'OpenThai 2.1 ASR Edge (Thai · recommended)',
+  'VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.7 GB)': 'VISAI OpenSpeech (Thai · most accurate · 1.7 GB)',
   'Typhoon ASR Real-Time (ภาษาไทย)': 'Typhoon ASR Real-Time (Thai)',
   'ติดตั้งตัวถอดเสียงสำหรับใช้บนเครื่อง หรือเลือกบัญชี AI ที่รองรับไฟล์เสียง':
     'Install the on-device transcriber or select an AI account that supports audio files',

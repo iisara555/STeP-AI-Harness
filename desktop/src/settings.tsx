@@ -196,7 +196,7 @@ export function SettingsPanel({
   const [knowledgePackNote, setKnowledgePackNote] = useState('');
   const [knowledgePackError, setKnowledgePackError] = useState<unknown>();
   const [whisperState, setWhisperState] = useState<LocalWhisperStatus | null>(externalWhisper ?? null);
-  const [whisperModel, setWhisperModel] = useState<LocalWhisperModelId>(externalWhisper?.modelId || 'openthai-2.1-asr-edge');
+  const [whisperModel, setWhisperModel] = useState<LocalWhisperModelId>(externalWhisper?.modelId || 'typhoon-asr-realtime');
   const [whisperNote, setWhisperNote] = useState('');
   const [whisperError, setWhisperError] = useState<unknown>();
   const [busy, setBusy] = useState('');
@@ -778,7 +778,7 @@ export function SettingsPanel({
           <h2>{t('ตัวถอดเสียงประชุมในเครื่อง (ออฟไลน์)')}</h2>
           <p className="small muted">
             {t(
-              'ถอดเสียงบนเครื่องของคุณ แนะนำ OpenThai 2.1 ASR Edge สำหรับประชุมภาษาไทยและพิมพ์ด้วยเสียง ทุกไฟล์โมเดลตรวจ SHA-256 ก่อนติดตั้ง',
+              'ถอดเสียงประชุมและพิมพ์ด้วยเสียงบนเครื่องของคุณ VISAI OpenSpeech แม่นที่สุดสำหรับภาษาไทย เหมาะกับเครื่องที่มี RAM 12 GB ขึ้นไป ทุกไฟล์ตรวจ SHA-256 ก่อนติดตั้ง',
             )}
           </p>
           <div className="folder-row">
@@ -808,10 +808,10 @@ export function SettingsPanel({
                   onChange={e => setWhisperModel(e.target.value as LocalWhisperModelId)}
                 >
                   <option
-                    value="openthai-2.1-asr-edge"
-                    disabled={whisperState?.availableModels?.some(m => m.id === 'openthai-2.1-asr-edge' && !m.supported)}
+                    value="visai-openspeech-beam4"
+                    disabled={whisperState?.availableModels?.some(m => m.id === 'visai-openspeech-beam4' && !m.supported)}
                   >
-                    {t('OpenThai 2.1 ASR Edge (ภาษาไทย · แนะนำ)')}
+                    {t('VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.7 GB)')}
                   </option>
                   <option
                     value="typhoon-asr-realtime"

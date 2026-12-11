@@ -124,7 +124,6 @@ import { assertPrivateTrialPath } from './receipt-trial-path';
 import { installOcr, ocrComponentCurrent } from './components';
 import { validateKeybindings } from '../src/commands';
 import { reviewedVoiceText, validateWav, Voice } from './voice';
-import { OPENTHAI_MODEL } from './openthai';
 import {
   DEFAULT_LOCAL_ASR_MODEL,
   LocalWhisperManager,
@@ -874,8 +873,9 @@ async function main() {
     if (managedVoice()) return voice.status();
     if (!policyState.policy.features.dictation) return { installed: false, enabled: false };
     const local = await localWhisper.status();
-    const enabled = local.enabled && local.availableModels?.some(model => model.id === OPENTHAI_MODEL && model.supported);
-    return { enabled: Boolean(enabled), installed: Boolean(enabled && local.installed && local.modelId === OPENTHAI_MODEL) };
+    // Dictation reads with whichever on-device model is installed (the meeting transcriber), or installs the default.
+    const enabled = local.enabled && local.availableModels?.some(model => model.supported);
+    return { enabled: Boolean(enabled), installed: Boolean(enabled && local.installed) };
   }
   function cancelDictation() {
     voiceGeneration++;
@@ -3976,7 +3976,7 @@ async function main() {
         if (voiceInstalling) throw new Error('COMPONENT_BUSY');
         voiceInstalling = true;
         try {
-          await localWhisper.install(OPENTHAI_MODEL, progress => emit({ sessionId: '', type: 'local-whisper', whisperProgress: progress }));
+          await localWhisper.install(undefined, progress => emit({ sessionId: '', type: 'local-whisper', whisperProgress: progress }));
           emit({ sessionId: '', type: 'changed' });
           return dictationStatus();
         } finally {
@@ -4011,7 +4011,7 @@ async function main() {
         const wav = validateWav(input.wav);
         const response = (async () => {
           if (!(await dictationStatus()).installed) throw new Error('VOICE_DISABLED');
-          const result = await localWhisper.transcribeSingleWavChunk(wav, { signal: controller.signal, modelId: OPENTHAI_MODEL });
+          const result = await localWhisper.transcribeSingleWavChunk(wav, { signal: controller.signal });
           if (generation !== voiceGeneration || controller.signal.aborted) throw new Error('CANCELLED');
           return reviewedVoiceText(result.text);
         })();
@@ -6424,6 +6424,7 @@ async function main() {
     questions.close();
     cancelDictation();
     localWhisper.cancelInstall();
+    localWhisper.close();
     meetingRecordPermissionUntil = 0;
     meetingRecordTicketUntil = 0;
     meetingRecordSessionId = '';

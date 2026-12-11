@@ -509,7 +509,7 @@ export function DocumentTools({
                       const preferredModel: LocalWhisperModelId =
                         localWhisper.availableModels?.find(m => m.recommended && m.supported)?.id ||
                         localWhisper.availableModels?.find(m => m.supported)?.id ||
-                        'openthai-2.1-asr-edge';
+                        'typhoon-asr-realtime';
                       return (
                         <button
                           type="button"

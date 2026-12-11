@@ -8,21 +8,24 @@ import { boundedCommand } from '../../src/utils/bounded-command.js';
 import type { LocalWhisperModelId, LocalWhisperProgress, LocalWhisperStatus } from '../src/types';
 import type { Policy } from './policy';
 import {
-  installOpenThaiPython,
-  installedOpenThaiPython,
-  openThaiArgs,
-  OPENTHAI_FILES,
-  OPENTHAI_MODEL,
-  OPENTHAI_REVISION,
-  openThaiSupported,
-} from './openthai';
+  installVisaiPython,
+  installedVisaiPython,
+  visaiArgs,
+  visaiFitsMemory,
+  VISAI_FILES,
+  VISAI_MODEL,
+  VISAI_MODEL_REVISION,
+  visaiSupported,
+  VisaiWorker,
+} from './visai';
 
 /** Pinned official upstream releases verified by SHA-256. */
 export const LOCAL_WHISPER_RELEASE = 'b5907';
 export const SHERPA_ONNX_RELEASE = 'v2.0.3';
-export const DEFAULT_LOCAL_ASR_MODEL: LocalWhisperModelId = OPENTHAI_MODEL;
+/** The recommended model where it runs and fits in memory (`defaultModelForPlatform`), otherwise Typhoon. */
+export const DEFAULT_LOCAL_ASR_MODEL: LocalWhisperModelId = VISAI_MODEL;
 
-export type LocalAsrEngine = 'openthai-onnx' | 'sherpa-onnx' | 'whisper-cpp';
+export type LocalAsrEngine = 'visai-onnx' | 'sherpa-onnx' | 'whisper-cpp';
 
 export type LocalAsrModelFile = {
   fileName: string;
@@ -50,15 +53,15 @@ export type LocalWhisperModelSpec = {
 const TYPHOON_ONNX_BASE = 'https://huggingface.co/juti-ai/typhoon-asr-realtime-onnx/resolve/main';
 
 export const LOCAL_WHISPER_MODELS: Record<LocalWhisperModelId, LocalWhisperModelSpec> = {
-  [OPENTHAI_MODEL]: {
-    ...OPENTHAI_FILES[0],
-    id: OPENTHAI_MODEL,
-    engine: 'openthai-onnx',
-    sizeMb: 141,
-    label: 'OpenThai 2.1 ASR Edge (ภาษาไทย · ~141 MB)',
-    shortLabel: 'OpenThai 2.1 ASR Edge',
+  [VISAI_MODEL]: {
+    ...VISAI_FILES[0],
+    id: VISAI_MODEL,
+    engine: 'visai-onnx',
+    sizeMb: 1_680,
+    label: 'VISAI OpenSpeech (ภาษาไทยแม่นที่สุด ใส่วรรคตอนและตัวเลข · ~1.7 GB · ใช้ RAM ~4 GB)',
+    shortLabel: 'VISAI OpenSpeech',
     recommended: true,
-    files: OPENTHAI_FILES,
+    files: VISAI_FILES,
   },
   'typhoon-asr-realtime': {
     id: 'typhoon-asr-realtime',
@@ -624,12 +627,15 @@ export type LocalWhisperDeps = {
   extractSherpa?: typeof extractSherpaOnnxTarBz2;
   detectSystemCli?: (platform?: NodeJS.Platform) => string | null;
   allowTestHosts?: boolean;
+  installVisaiPython?: typeof installVisaiPython;
+  visaiWorker?: (command: { python: string; args: string[]; env?: Record<string, string> }) => Pick<VisaiWorker, 'read' | 'stop'>;
+  fitsVisai?: () => boolean;
 };
 
 /**
  * Manages offline local meeting transcription inside appData:
- * - Default engine: iApp OpenThai 2.1 ASR Edge (TDT ONNX)
- * - Existing installations and explicit selections can still use Typhoon ASR Real-Time or Whisper.
+ * - Default engine: VISAI OpenSpeech, beam 4 (ONNX via VISAI's runtime in a private Python), on machines with 12 GB+
+ * - Otherwise Typhoon ASR Real-Time; existing installations and explicit selections keep Typhoon or Whisper.
  * - Multilingual option: Whisper Large-v3 Turbo (GGML via whisper.cpp with Flash Attention `-fa` and greedy `-bo 1 -bs 1`)
  * - Every runtime archive and model weight is SHA-256 verified before activation
  */
@@ -637,6 +643,8 @@ export class LocalWhisperManager {
   private installController?: AbortController;
   private currentProgress?: LocalWhisperProgress;
   private verifiedRuntimeKey = '';
+  /** VISAI keeps its model loaded between pieces (visai.ts); one runner per installed model and thread count. */
+  private visai?: { key: string; worker: Pick<VisaiWorker, 'read' | 'stop'> };
 
   constructor(
     private root: string,
@@ -707,10 +715,10 @@ export class LocalWhisperManager {
     platformNote?: string;
   } {
     const key = this.platformKey();
-    if (engine === 'openthai-onnx') {
-      const binaryPath = installedOpenThaiPython(this.root, this.platform());
+    if (engine === 'visai-onnx') {
+      const binaryPath = installedVisaiPython(this.root, this.platform());
       return {
-        supported: openThaiSupported(this.platform(), this.arch()),
+        supported: visaiSupported(this.platform(), this.arch()),
         runtimeInstalled: Boolean(binaryPath),
         runtimeSource: binaryPath ? 'bundled-download' : 'none',
         binaryPath,
@@ -774,7 +782,7 @@ export class LocalWhisperManager {
   }
 
   private defaultModelForPlatform(): LocalWhisperModelId {
-    if (this.resolveRuntimeForEngine('openthai-onnx').supported) return DEFAULT_LOCAL_ASR_MODEL;
+    if (this.resolveRuntimeForEngine('visai-onnx').supported && (this.deps.fitsVisai ?? visaiFitsMemory)()) return DEFAULT_LOCAL_ASR_MODEL;
     if (this.resolveRuntimeForEngine('sherpa-onnx').supported) return 'typhoon-asr-realtime';
     return 'large-v3-turbo-q5_0';
   }
@@ -832,6 +840,12 @@ export class LocalWhisperManager {
     this.installController?.abort();
   }
 
+  /** Lets go of a loaded model (VISAI) now instead of after its idle time, e.g. when the app quits. */
+  close() {
+    this.visai?.worker.stop();
+    this.visai = undefined;
+  }
+
   async install(
     modelId: LocalWhisperModelId = this.defaultModelForPlatform(),
     onProgress?: (progress: LocalWhisperProgress) => void,
@@ -863,9 +877,9 @@ export class LocalWhisperManager {
       let runtimeSha256: string | undefined;
       let runtimeSource: 'bundled-download' | 'system' = rt.runtimeSource === 'system' ? 'system' : 'bundled-download';
 
-      if (modelSpec.engine === 'openthai-onnx') {
+      if (modelSpec.engine === 'visai-onnx') {
         report({ phase: 'runtime', percent: 0 });
-        const python = await installOpenThaiPython(this.root, ctl.signal, this.deps.runner);
+        const python = await (this.deps.installVisaiPython ?? installVisaiPython)(this.root, ctl.signal, this.deps.runner);
         runtimeSha256 = await fileSha256(python, ctl.signal);
       }
 
@@ -929,8 +943,13 @@ export class LocalWhisperManager {
         if (existingValid) continue;
 
         const tempPath = join(stage, fileSpec.fileName);
-        const weightStart = totalFiles === 1 ? 0 : i === 0 ? 0 : 90 + Math.floor(((i - 1) / Math.max(1, totalFiles - 1)) * 10);
-        const weightSpan = totalFiles === 1 ? 100 : i === 0 ? 90 : Math.max(2, Math.floor(10 / Math.max(1, totalFiles - 1)));
+        // Progress follows bytes: files before this one, then this one's share of the whole download.
+        const totalBytes = modelSpec.files.reduce((sum, f) => sum + f.maxBytes, 0) || 1;
+        const doneBytes = modelSpec.files.slice(0, i).reduce((sum, f) => sum + f.maxBytes, 0);
+        const weightStart = Math.floor((doneBytes * 100) / totalBytes);
+        const weightSpan = Math.max(1, Math.floor((fileSpec.maxBytes * 100) / totalBytes));
+        await mkdir(dirname(tempPath), { recursive: true, mode: 0o700 });
+        await mkdir(dirname(finalPath), { recursive: true, mode: 0o700 });
         report({ phase: 'model', percent: weightStart });
         await downloadSha256Verified(
           {
@@ -954,8 +973,8 @@ export class LocalWhisperManager {
       const manifest: InstallManifest = {
         schemaVersion: 2,
         release:
-          modelSpec.engine === 'openthai-onnx'
-            ? OPENTHAI_REVISION
+          modelSpec.engine === 'visai-onnx'
+            ? VISAI_MODEL_REVISION
             : modelSpec.engine === 'sherpa-onnx'
               ? SHERPA_ONNX_RELEASE
               : LOCAL_WHISPER_RELEASE,
@@ -987,6 +1006,7 @@ export class LocalWhisperManager {
       throw new Error('COMPONENT_BUSY');
     }
     this.verifiedRuntimeKey = '';
+    this.close();
     await rm(this.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
     return this.status();
   }
@@ -1016,7 +1036,7 @@ export class LocalWhisperManager {
       for (const f of modelSpec.files) {
         const info = await lstat(join(modelDir, f.fileName));
         if (!info.isFile() || info.isSymbolicLink() || info.size < 16) throw new Error('WHISPER_NOT_INSTALLED');
-        if (modelSpec.engine === 'openthai-onnx' && (await fileSha256(join(modelDir, f.fileName), signal)) !== f.sha256)
+        if (modelSpec.engine === 'visai-onnx' && (await fileSha256(join(modelDir, f.fileName), signal)) !== f.sha256)
           throw new Error('WHISPER_CHECKSUM_FAILED');
       }
       this.verifiedRuntimeKey = checkKey;
@@ -1063,22 +1083,16 @@ export class LocalWhisperManager {
         ),
       );
 
-      if (engine === 'openthai-onnx') {
-        const entry = modelSpec.files.find(f => f.fileName === 'edge_onnx.py');
-        if (!entry || (await fileSha256(join(modelDir, entry.fileName), options.signal)) !== entry.sha256)
-          throw new Error('WHISPER_CHECKSUM_FAILED');
-        const result = await runner(binaryPath, openThaiArgs(modelDir, inputPath, threads), {
-          cwd: work,
-          signal: options.signal,
-          timeout: 180_000,
-          limit: 120_000,
-          env: { ...cleanEnv, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1' },
-        });
+      if (engine === 'visai-onnx') {
+        const key = `${binaryPath}:${modelDir}:${threads}`;
+        if (this.visai?.key !== key) {
+          this.visai?.worker.stop();
+          const command = { python: binaryPath, args: visaiArgs(modelDir, threads), env: cleanEnv };
+          this.visai = { key, worker: (this.deps.visaiWorker ?? (c => new VisaiWorker(c)))(command) };
+        }
+        const [text] = await this.visai.worker.read([inputPath], options.signal);
         if (options.signal?.aborted) throw new Error('CANCELLED');
-        if (result.code !== 0) throw new Error('AUDIO_TRANSCRIPTION_FAILED');
-        const parsed = JSON.parse(result.output.trim());
-        if (typeof parsed?.text !== 'string') throw new Error('AUDIO_TRANSCRIPTION_FAILED');
-        return { text: normalizeThaiAsrText(parsed.text), backendLabel: `${modelSpec.shortLabel} ในเครื่อง` };
+        return { text: normalizeThaiAsrText(text), backendLabel: `${modelSpec.shortLabel} ในเครื่อง` };
       }
 
       if (engine === 'sherpa-onnx') {

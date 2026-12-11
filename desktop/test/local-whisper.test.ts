@@ -33,7 +33,7 @@ function sha256Hex(data: Buffer): string {
 }
 
 test('every pinned Local ASR model file and runtime (sherpa-onnx & whisper.cpp) carries a valid 64-char SHA-256 and HTTPS URL', () => {
-  assert.equal(DEFAULT_LOCAL_ASR_MODEL, 'openthai-2.1-asr-edge');
+  assert.equal(DEFAULT_LOCAL_ASR_MODEL, 'visai-openspeech-beam4');
   for (const model of Object.values(LOCAL_WHISPER_MODELS)) {
     assert.match(model.sha256, /^[a-f0-9]{64}$/, `model ${model.id} sha256 must be 64 lowercase hex chars`);
     assert.match(model.url, /^https:\/\//);
@@ -344,12 +344,13 @@ test('LocalWhisperManager still installs Typhoon ASR, normalizes Thai, detects t
       runner: mockRunner,
       extractSherpa: mockExtractSherpa,
       allowTestHosts: true,
+      fitsVisai: () => true,
     });
 
     const before = await mgr.status();
     assert.equal(before.supported, true);
     assert.equal(before.installed, false);
-    assert.equal(before.engine, 'openthai-onnx');
+    assert.equal(before.engine, 'visai-onnx');
     assert.equal(before.modelId, DEFAULT_LOCAL_ASR_MODEL);
 
     const phases: string[] = [];
@@ -401,43 +402,70 @@ test('LocalWhisperManager still installs Typhoon ASR, normalizes Thai, detects t
   }
 });
 
-test('OpenThai dispatches PCM to the verified runner and rejects a changed runner', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'step-openthai-mgr-'));
-  const model = LOCAL_WHISPER_MODELS[DEFAULT_LOCAL_ASR_MODEL];
+test('VISAI keeps one loaded runner for the verified model and rejects a changed file', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'step-visai-mgr-'));
+  const model = LOCAL_WHISPER_MODELS['visai-openspeech-beam4'];
   const originals = model.files;
-  const venv = join(root, 'runtime-openthai', 'venv');
+  const venv = join(root, 'runtime-visai', 'venv');
   const modelDir = join(root, 'models', model.id);
   const binDir = join(venv, 'Scripts');
   const python = join(binDir, 'python.exe');
-  const specBytes = Buffer.from('synthetic OpenThai asset fixture');
+  const bytes = Buffer.from('synthetic VISAI asset fixture');
   try {
     await mkdir(binDir, { recursive: true });
-    await mkdir(modelDir, { recursive: true });
-    await writeFile(python, specBytes);
+    await mkdir(join(modelDir, 'runtime', 'speech_server'), { recursive: true });
+    await writeFile(python, bytes);
     await writeFile(join(venv, 'step-dependencies-1'), '');
-    for (const file of originals) await writeFile(join(modelDir, file.fileName), specBytes);
-    model.files = originals.map(file => ({ ...file, sha256: sha256Hex(specBytes) }));
+    for (const file of originals) await writeFile(join(modelDir, file.fileName), bytes);
+    model.files = originals.map(file => ({ ...file, sha256: sha256Hex(bytes) }));
     await writeFile(
       join(root, 'manifest.json'),
-      JSON.stringify({ schemaVersion: 2, modelId: model.id, runtimeSource: 'bundled-download', runtimeSha256: sha256Hex(specBytes) }),
+      JSON.stringify({ schemaVersion: 2, modelId: model.id, runtimeSource: 'bundled-download', runtimeSha256: sha256Hex(bytes) }),
     );
     const wav = buildPcm16kWav(Buffer.alloc(32000));
+    const started: { python: string; args: string[] }[] = [];
+    let stopped = 0;
     const manager = new LocalWhisperManager(root, defaultPolicy, {
       platform: 'win32',
       arch: 'x64',
-      runner: async (command: string, args: string[]) => {
-        assert.equal(command, python);
-        assert.ok(args.includes(modelDir));
-        assert.deepEqual(await readFile(args.at(-2)!), wav);
-        return { code: 0, output: JSON.stringify({ text: 'ส\u0E4D\u0E32นักงาน' }), stderr: '' };
+      visaiWorker: command => {
+        started.push(command);
+        return {
+          read: async (paths: string[]) => {
+            assert.deepEqual(await readFile(paths[0]), wav);
+            return ['ส\u0E4D\u0E32นักงาน'];
+          },
+          stop: () => void stopped++,
+        };
       },
     });
     assert.equal((await manager.status()).installed, true);
     assert.equal((await manager.transcribeSingleWavChunk(wav)).text, 'สำนักงาน');
-    await writeFile(join(modelDir, 'edge_onnx.py'), 'synthetic changed runner');
-    await assert.rejects(manager.transcribeSingleWavChunk(wav), /WHISPER_CHECKSUM_FAILED/);
+    assert.equal((await manager.transcribeSingleWavChunk(wav)).backendLabel, 'VISAI OpenSpeech ในเครื่อง');
+    assert.equal(started.length, 1, 'the model loads once for both pieces');
+    assert.equal(started[0].python, python);
+    assert.ok(started[0].args.includes(modelDir) && started[0].args.includes(join(modelDir, 'runtime')));
+    manager.close();
+    assert.equal(stopped, 1);
+    // A changed file on disk fails the SHA-256 check before any reading on a fresh instance.
+    await writeFile(join(modelDir, 'runtime', 'speech_server', 'runtime.py'), 'synthetic changed runtime');
+    const fresh = new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', visaiWorker: () => assert.fail() });
+    await assert.rejects(fresh.transcribeSingleWavChunk(wav), /WHISPER_CHECKSUM_FAILED/);
   } finally {
     model.files = originals;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('VISAI is the default only where it runs and fits in memory', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'step-visai-default-'));
+  try {
+    const status = async (deps: Record<string, unknown>) =>
+      (await new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', ...deps }).status()).modelId;
+    assert.equal(await status({ fitsVisai: () => true }), 'visai-openspeech-beam4');
+    assert.equal(await status({ fitsVisai: () => false }), 'typhoon-asr-realtime');
+    assert.equal(await status({ platform: 'win32', arch: 'arm64', fitsVisai: () => true }), 'large-v3-turbo-q5_0');
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
