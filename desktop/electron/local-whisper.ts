@@ -826,12 +826,14 @@ export class LocalWhisperManager {
     });
     const anySupported = availableModels.some(m => m.supported);
     const visaiNeedsMemory = this.resolveRuntimeForEngine('visai-onnx').supported && !this.visaiFits();
-    const platformNote =
+    const engineNote =
       (!anySupported ? rt.platformNote : undefined) ||
-      (visaiNeedsMemory ? 'VISAI OpenSpeech ใช้กับเครื่องที่มี RAM 12 GB ขึ้นไป เครื่องนี้จึงใช้ Typhoon ASR' : undefined) ||
       availableModels
         .map(m => this.resolveRuntimeForEngine(LOCAL_WHISPER_MODELS[m.id].engine))
         .find(engineRt => !engineRt.supported && engineRt.platformNote)?.platformNote;
+    // The memory note adds to an engine's note (e.g. Homebrew for Whisper on macOS) instead of hiding it.
+    const memoryNote = visaiNeedsMemory ? 'VISAI OpenSpeech ใช้กับเครื่องที่มี RAM 12 GB ขึ้นไป เครื่องนี้จึงใช้ Typhoon ASR' : undefined;
+    const platformNote = [engineNote, memoryNote].filter(Boolean).join(' ') || undefined;
 
     return {
       enabled,
