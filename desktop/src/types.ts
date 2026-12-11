@@ -656,7 +656,7 @@ export type UpdateState = {
   url?: string;
   checkedAt?: string;
 };
-export type LocalWhisperModelId = 'typhoon-asr-realtime' | 'large-v3-turbo-q5_0';
+export type LocalWhisperModelId = 'visai-openspeech-beam4' | 'typhoon-asr-realtime' | 'large-v3-turbo-q5_0';
 export type LocalWhisperProgress = {
   phase: 'runtime' | 'extracting' | 'model' | 'transcribing';
   percent: number;
@@ -673,13 +673,15 @@ export type LocalWhisperStatus = {
   modelInstalled: boolean;
   modelId: LocalWhisperModelId;
   modelLabel: string;
-  engine: 'sherpa-onnx' | 'whisper-cpp';
+  engine: 'visai-onnx' | 'sherpa-onnx' | 'whisper-cpp';
   installing: boolean;
   progress?: LocalWhisperProgress;
   platformNote?: string;
   availableModels: {
     id: LocalWhisperModelId;
     label: string;
+    /** Short model name, without size or notes. */
+    name: string;
     sizeMb: number;
     recommended?: boolean;
     supported: boolean;
