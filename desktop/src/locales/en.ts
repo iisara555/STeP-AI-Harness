@@ -4208,4 +4208,6 @@ export const en: Record<string, string> = {
     'Brought the assistant mascot to life continuously with cursor eye-tracking and ambient glances, organic blinking, single-ear perks, head tilts, ear bounces, and subtle breathing.',
   'อัปเกรด Skill "ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)" (/underdog-creative-ops) เป็น v4.3 รองรับการคิดแคมเปญรอบเดียวและโหมดเวิร์กช็อปร่วมกับทีม':
     'Upgraded Underdog Creative Ops (/underdog-creative-ops) to v4.3 with single-turn campaign ideation and collaborative team workshop mode.',
+  'แก้ภาพมาสคอตผู้ช่วยซ้อนกันในแถบด้านข้าง และเพิ่มอริยาบถตามสถานะจริง 6 แบบ (ทักทาย ครุ่นคิด กำลังทำงาน สำเร็จ พัก/สลีป และแจ้งเตือน) ทั้งธีมสว่างและมืด':
+    'Fixed the double-mascot overlap in the sidebar shortcut and added 6 contextual activity moods (greeting, thinking, working, success, sleep, and alert) cleanly on light and dark themes.',
 };

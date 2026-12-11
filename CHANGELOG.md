@@ -14,6 +14,11 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 - ชุดติดตั้งมีไฟล์ให้เปิดไฟล์เดียวที่หน้าแรก (`Install-STeP-AI`): ตัวอัปเดต แจ้งปัญหา และตรวจก่อนแนบ ย้ายไปอยู่ในโฟลเดอร์ `Tools` และเครื่องที่อัปเดตจะลบไฟล์เดิมที่หน้าแรกให้เอง (ย้อนกลับได้)
 - ตัวติดตั้งและ START-HERE ชี้ไปที่ไฟล์เดียว `Install-STeP-AI` ไม่มีข้อความ "วิธีติดตั้งแบบนี้เลิกใช้แล้ว" ขัดกันอีก หน้าต่างติดตั้ง อัปเดต และแจ้งปัญหาใช้ภาษาไทยทั้งหมด และ `step-ai --help` แยกคำสั่งของพนักงานออกจากคำสั่งผู้ดูแลระบบ
 
+## Desktop v0.6.61 (2026-12-08)
+
+- แก้บั๊กภาพมาสคอตซ้อนกันสองตัวในแถบด้านข้าง (ถอดกฎ `.assistant-shortcut img { display: block; }` ที่ชนะ `.assistant-mascot-still { display: none; }` และเพิ่ม regression check ใน `desktop/test/active-assistant-smoke.mjs`)
+- เปลี่ยนมาสคอตผู้ช่วยเป็นแอนิเมชันสไตล์ Stop Motion จากภาพขนนุ่มจริง 6 ท่า (`greeting`, `thinking`, `working`, `success`, `sleep`, `alert`) ที่ตัดขอบสะอาดรองรับ Dark Mode พร้อมลำดับเฟรมตามสถานะการทำงานจริง (`useMascotActivityMood` + `STOP_MOTION_LOOPS`) ใน `desktop/src/active-assistant.tsx` และ `desktop/src/App.tsx` โดยถอด rig 3 ชิ้นแยกหู/ตา SVG ออกทั้งหมดและยังคงเคารพ `prefers-reduced-motion: reduce`
+
 ## Desktop v0.6.60 (2026-12-08)
 
 - มาสคอตผู้ช่วยมีชีวิตตลอดเวลา (`desktop/src/active-assistant.tsx`, `desktop/src/assistant-mascot.css`): แยกหัวและหูซ้าย–ขวาคู่กับชั้นตา SVG ที่กลอกตามองตามเมาส์/กวาดสายตาอัตโนมัติ กระพริบตาและกระพริบซ้ำ ยกหูข้างเดียว เอียงคอ กระดิกหู และหายใจต่อเนื่องทั้งในแถบด้านข้างและกล่องผู้ช่วย (เคารพ `prefers-reduced-motion: reduce`)

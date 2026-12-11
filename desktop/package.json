@@ -1,6 +1,6 @@
 {
   "name": "@step-cmu/desktop",
-  "version": "0.6.60",
+  "version": "0.6.61",
   "license": "MIT",
   "private": true,
   "description": "Local STeP employee workspace",

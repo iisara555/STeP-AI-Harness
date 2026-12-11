@@ -6,6 +6,14 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.61',
+    items: () => [
+      t(
+        'แก้ภาพมาสคอตผู้ช่วยซ้อนกันในแถบด้านข้าง และเพิ่มอริยาบถตามสถานะจริง 6 แบบ (ทักทาย ครุ่นคิด กำลังทำงาน สำเร็จ พัก/สลีป และแจ้งเตือน) ทั้งธีมสว่างและมืด',
+      ),
+    ],
+  },
+  {
     version: '0.6.60',
     items: () => [
       t(

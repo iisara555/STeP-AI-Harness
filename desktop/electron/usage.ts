@@ -1,10 +1,11 @@
 import type { TokenCount } from './providers';
-const fields = ['input', 'output', 'total', 'cachedInput', 'cacheWriteInput'] as const;
-/** Keep optional cache observations absent until a provider actually reports them. */
+const fields = ['input', 'output', 'total', 'cachedInput', 'cacheWriteInput', 'costUsd'] as const;
+const optionalFields = new Set<string>(['cachedInput', 'cacheWriteInput', 'costUsd']);
+/** Keep optional cache and provider-cost observations absent until a provider actually reports them. */
 export function combineUsage(a: TokenCount, b: TokenCount, operation: 'sum' | 'max' | 'delta' = 'sum'): TokenCount {
   const result: TokenCount = { input: 0, output: 0, total: 0 };
   for (const key of fields) {
-    if (key === 'cachedInput' || key === 'cacheWriteInput') {
+    if (optionalFields.has(key)) {
       if (a[key] === undefined && b[key] === undefined) continue;
     }
     const left = a[key] ?? 0,

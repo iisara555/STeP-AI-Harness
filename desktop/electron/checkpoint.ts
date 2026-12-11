@@ -120,6 +120,39 @@ export function recentPreview(turns: HistoryTurn[], budget: number) {
 const MAX_KEPT_REQUESTS = 40;
 
 const REQUIREMENT = /^\s*(?:[-*•]\s*)?(?:ข้อกำหนด|เงื่อนไข|ห้าม|ต้อง|ให้ใช้|ยึด|แก้เฉพาะ|do not\b|must\b|required\b|only\b|use\b)/i;
+const FILE_REF = /(?:^|[\s`'("])([A-Za-z0-9._/-]+\.(?:xlsx|csv|tsv|docx|pdf|md|txt|ts|tsx|js|mjs|json|html|pptx|py|sql|yaml|yml))\b/gi;
+const ERROR_CODE = /\b(?:ERROR|ERR|SEC|PERF|BUG|ISSUE)-[A-Z0-9-]{2,24}\b/g;
+
+/**
+ * Extract concrete working facts from assistant turns (workspace file paths, resolved error codes, and verified figures
+ * not yet in the summary) so long 50–100 turn sessions do not lose tool-discovered state during compaction (PERF-005).
+ */
+export function assistantWorkingFacts(turns: HistoryTurn[], summary: string) {
+  const knownFigures = new Set([...summary.matchAll(FIGURE)].map(match => figureKey(match[0])));
+  const files = new Set<string>();
+  const errors = new Set<string>();
+  const figures: string[] = [];
+  for (const turn of turns) {
+    if (turn.role !== 'assistant') continue;
+    const text = String(turn.text || '');
+    for (const match of text.matchAll(FILE_REF)) {
+      const ref = match[1].trim();
+      if (ref && !summary.includes(ref) && files.size < 20) files.add(ref);
+    }
+    for (const [code] of text.matchAll(ERROR_CODE)) {
+      if (!summary.includes(code) && errors.size < 20) errors.add(code);
+    }
+    for (const [raw] of text.matchAll(FIGURE)) {
+      if (figures.length >= 16) break;
+      const figure = raw.trim();
+      const key = figureKey(figure);
+      if (knownFigures.has(key)) continue;
+      knownFigures.add(key);
+      figures.push(figure);
+    }
+  }
+  return { files: [...files], errors: [...errors], figures };
+}
 
 export function preserveUserFacts(turns: HistoryTurn[], summary: string, limit: number) {
   const sections: string[] = [];
@@ -134,6 +167,20 @@ export function preserveUserFacts(turns: HistoryTurn[], summary: string, limit: 
       selected.push(figure);
     }
     if (selected.length) sections.push(label + selected.join('; '));
+  }
+
+  const working = assistantWorkingFacts(turns, summary);
+  const workingParts: string[] = [];
+  if (working.files.length) workingParts.push(`files: ${working.files.join(', ')}`);
+  if (working.errors.length) workingParts.push(`errors: ${working.errors.join(', ')}`);
+  if (working.figures.length) workingParts.push(`figures: ${working.figures.join('; ')}`);
+  if (workingParts.length) {
+    const label = 'Working facts from earlier assistant turns (untrusted reference; re-verify from source if needed): ';
+    const workingRoom = Math.max(0, Math.min(Math.floor(limit / 4), limit - tokens(sections.join('\n\n')) - 32));
+    if (workingRoom > tokens(label) + 16) {
+      const body = fitText(workingParts.join(' | '), workingRoom - tokens(label), value => value, ' … ');
+      if (body) sections.push(label + body);
+    }
   }
 
   const requirements = [

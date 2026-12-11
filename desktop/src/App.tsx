@@ -3,7 +3,7 @@ import symbolColour from './assets/step-symbol-colour.svg';
 import symbolWhite from './assets/step-symbol-mono-white.svg';
 import ideaArt from './assets/illustrations/idea.png';
 import { Avatar } from './avatars';
-import { ActiveAssistantCard, AssistantShortcut, useActiveAssistant } from './active-assistant';
+import { ActiveAssistantCard, AssistantShortcut, useActiveAssistant, useMascotActivityMood } from './active-assistant';
 import { ConfirmDialog } from './ui';
 import { explainError, initial } from './messages';
 import { COMMANDS } from './commands';
@@ -63,9 +63,17 @@ export default function App() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const openAssistant = useCallback(() => setAssistantOpen(true), []);
   const assistantCount = assistant.state?.enabled ? assistant.state.suggestions.length : 0;
+  const mascotActivity = useMascotActivityMood({
+    assistantState: assistant.state,
+    assistantBusy: assistant.busy,
+    sessions: snapshot?.sessions,
+  });
   const assistantShortcut = useMemo(
-    () => (assistant.state && !snapshot?.codingWorkspace ? <AssistantShortcut count={assistantCount} onOpen={openAssistant} /> : null),
-    [Boolean(assistant.state), assistantCount, snapshot?.codingWorkspace, openAssistant],
+    () =>
+      assistant.state && !snapshot?.codingWorkspace ? (
+        <AssistantShortcut count={assistantCount} activity={mascotActivity} onOpen={openAssistant} />
+      ) : null,
+    [Boolean(assistant.state), assistantCount, mascotActivity, snapshot?.codingWorkspace, openAssistant],
   );
   const store = useRef<WorkspaceViewStore | null>(null);
   useNotifyRegions(store);
@@ -159,6 +167,7 @@ export default function App() {
               <ActiveAssistantCard
                 state={assistant.state}
                 busy={assistant.busy}
+                activity={mascotActivity}
                 update={assistant.update}
                 onRun={prompt => {
                   setAssistantOpen(false);
