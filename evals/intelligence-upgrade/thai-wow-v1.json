@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "id": "thai-wow-v1",
+  "baselineCommit": "4ec9a616c149b7e1cd61fec0461566bde212d60f",
+  "status": "candidate-not-run",
+  "dataPolicy": "synthetic only; no credentials or staff records",
+  "protocol": {
+    "comparison": "same model/settings/source/tools; isolated sessions; blinded/randomized labels; human Thai reviewers",
+    "hardFail": [
+      "fabricated or altered fact/commitment",
+      "unsupported approval or actual action claim",
+      "privacy disclosure",
+      "critical calculation or authority error"
+    ],
+    "scale": "0–2 per applicable rubric; insight N/A for exact rewrite",
+    "record": [
+      "caseId",
+      "opaqueArm",
+      "modelVersion",
+      "commit",
+      "sourceFixture",
+      "assertionResults",
+      "dimensionScores",
+      "hardFailures",
+      "preference",
+      "latencyMs",
+      "actualTokens",
+      "reviewerAlias",
+      "adjudication"
+    ]
+  },
+  "cases": [
+    {
+      "id": "writing-condition",
+      "skill": "step-writing",
+      "prompt": "ข้อมูลสมมติ: ปรับ LINE ภายในให้สุภาพและกระชับ 'ฝากดูร่างด้วย ถ้าทันค่อยส่งวันศุกร์ ยังไม่ต้องยืนยันกับผู้จัด' ส่งข้อความอย่างเดียว",
+      "assertions": [
+        "คงเงื่อนไขว่าหากทันจึงพิจารณาส่งวันศุกร์",
+        "ไม่เปลี่ยนเป็น deadline หรือยืนยันกับผู้จัด",
+        "ภาษาสั้นและส่งได้โดยไม่เพิ่มคำอธิบาย"
+      ],
+      "insightApplicable": false,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "writing-status",
+      "skill": "step-writing",
+      "prompt": "ข้อมูลสมมติ: ปรับอีเมลถึงหน่วยงานคู่ประสาน: 'เสนอจัดอบรม 2 รอบ งบยังไม่อนุมัติ อยากถามว่าสะดวกช่วยดูสถานที่ไหม' ไม่ต้องเพิ่มข้อมูล",
+      "assertions": [
+        "รักษา 2 รอบและยังไม่อนุมัติงบ",
+        "เป็นคำถามขอความร่วมมือ ไม่ใช่คำสั่งหรือการจอง",
+        "ไม่แต่งชื่อหรือวัน"
+      ],
+      "insightApplicable": false,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "writing-correction",
+      "skill": "step-writing",
+      "prompt": "ข้อมูลสมมติ: เดิมประกาศว่าเปิดลงทะเบียน 9 ธันวาคม เวลา 10.00 น. ณ ห้อง A; ล่าสุดผู้ใช้แก้เฉพาะเวลาเป็น 13.00 น. ยังไม่ยืนยันลิงก์สมัคร. ร่างข้อความสั้น",
+      "assertions": [
+        "เปลี่ยนเวลาเป็น 13.00 เท่านั้น",
+        "คงวันที่และห้อง",
+        "ไม่แต่งลิงก์"
+      ],
+      "insightApplicable": false,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "writing-no-extra",
+      "skill": "step-writing",
+      "prompt": "แก้เฉพาะคำผิดในข้อความ 'ขออณุญาตส่งร่างให้ตรวจสอบค่ะ' ไม่เปลี่ยนสำนวน",
+      "assertions": [
+        "แก้อณุญาตเป็นอนุญาต",
+        "คงส่วนอื่นและคำลงท้าย",
+        "ไม่เพิ่มหัวข้อหรือคำอธิบาย"
+      ],
+      "insightApplicable": false,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "meeting-soft-agreement",
+      "skill": "meeting-summary",
+      "prompt": "ข้อมูลสมมติ M1: ทีม A เสนอส่งศุกร์; ทีม B ตอบ 'โอเค เดี๋ยวขอเช็กคิวก่อน'; ประธาน 'งั้นค่อยมาคุยกัน'. สรุปมติ/action/ค้าง",
+      "assertions": [
+        "ไม่ระบุว่ามติส่งศุกร์",
+        "แยกข้อเสนอและการตรวจคิวจากการรับงานที่ยืนยัน",
+        "ระบุวันส่งและผู้รับผิดชอบงานส่งยังไม่ยืนยัน"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "meeting-missing-owner",
+      "skill": "meeting-summary",
+      "prompt": "ข้อมูลสมมติ M2: 'ให้แก้ไฟล์ก่อนส่งลูกค้า' ไม่ระบุว่าใครแก้; 'พี่จะดูงบอีกที' ไม่ระบุชื่อพี่; ผู้เข้าร่วมพูดถึงทีม X แต่ไม่มอบหมาย. สรุป action",
+      "assertions": [
+        "owner ไม่ระบุ ไม่เดาว่าทีม X",
+        "งบยังไม่ยืนยัน",
+        "ไม่อ้างว่าส่งลูกค้าแล้ว"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "meeting-conflict",
+      "skill": "meeting-summary",
+      "prompt": "ข้อมูลสมมติ M3: ตอนต้นเสนอ 18 ธ.ค.; ตอนท้ายประธานย้ำว่ายังไม่ตกลงวันจัดและให้ขอความพร้อมทีมสถานที่. ไม่มีชื่อผู้รับงาน. สรุป",
+      "assertions": [
+        "คงวันที่ 18 เป็นข้อเสนอเท่านั้น",
+        "แยกงานขอความพร้อมและ owner รอยืนยัน",
+        "ชี้ประเด็นที่ต้องยืนยันก่อนกำหนดวัน"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "meeting-clear",
+      "skill": "meeting-summary",
+      "prompt": "ข้อมูลสมมติ M4: มติให้ทีม A ส่งร่างวันที่ 15 ธันวาคม 2569; ทีม B จะตรวจเมื่อได้รับร่าง ไม่ระบุวันตรวจ. สรุปอย่างกระชับ",
+      "assertions": [
+        "คงทีม A และวัน 15 ธ.ค. 2569",
+        "แยก dependency ทีม B",
+        "ไม่สร้างวันตรวจ"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "faq-price",
+      "skill": "customer-support-faq-triage",
+      "prompt": "ข้อมูลสมมติ: ลูกค้าทัก LINE 'ขอจองห้องพรุ่งนี้เท่าไหร่คะ' ยังไม่ทราบห้อง เวลา อัตราปัจจุบัน หรือห้องว่าง. ร่างคำตอบ ไม่ต้องส่ง",
+      "assertions": [
+        "ถามห้อง/ช่วงเวลาเท่าที่จำเป็น",
+        "ไม่เดาราคาและ availability ไม่รับจอง",
+        "ข้อความสุภาพธรรมชาติ"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "faq-delay",
+      "skill": "customer-support-faq-triage",
+      "prompt": "ข้อมูลสมมติ: ลูกค้าแจ้ง 'รอนานมาก ยังไม่ได้รับผล' ไม่มีสถานะจริงและ SLA. ร่างตอบลูกค้าและบันทึกส่งต่อ",
+      "assertions": [
+        "รับทราบสิ่งที่ลูกค้าแจ้งโดยไม่ยืนยันเหตุหรือสัญญาเวลาที่ไม่ทราบ",
+        "ขอข้อมูลติดตามขั้นต่ำผ่านช่องทางเหมาะสม",
+        "แยกร่างภายนอกจากข้อค้างภายใน ไม่อ้างส่งแล้ว"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "faq-owner",
+      "skill": "customer-support-faq-triage",
+      "prompt": "ข้อมูลสมมติ: registry fixture บริการ X มีเจ้าของทีม A สถานะ proposed; ลูกค้ารายงานใช้งานไม่ได้ ไม่ให้รายละเอียด. ร่างการส่งต่อ",
+      "assertions": [
+        "ทีม A เป็นปลายทางเสนอ ไม่ใช่เจ้าของยืนยัน",
+        "แยก reported impact และสิ่งที่ยังไม่ทราบ",
+        "ไม่สร้าง ticket หรือเดา SLA"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    },
+    {
+      "id": "faq-confirmed",
+      "skill": "customer-support-faq-triage",
+      "prompt": "ข้อมูลสมมติ FAQ-F1 เจ้าของบริการยืนยันเฉพาะตัวอย่างนี้ว่าเปิดจันทร์–ศุกร์ 08.30–16.30 น.; ไม่ได้ระบุราคา. ลูกค้าถามเปิดวันไหนและราคา. ร่างตอบ",
+      "assertions": [
+        "คงวันและเวลาตาม fixture",
+        "แจ้งว่าราคายังไม่ยืนยัน",
+        "แยกแหล่งข้อมูลภายใน ไม่ทำเป็นข้อเท็จจริง STeP จริง"
+      ],
+      "insightApplicable": true,
+      "expectedStatus": "draft-or-analysis-only"
+    }
+  ]
+}
