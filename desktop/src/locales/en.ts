@@ -4233,4 +4233,11 @@ export const en: Record<string, string> = {
     'Upgraded Underdog Creative Ops (/underdog-creative-ops) to v4.3 with single-turn campaign ideation and collaborative team workshop mode.',
   'แก้ภาพมาสคอตผู้ช่วยซ้อนกันในแถบด้านข้าง และเพิ่มอริยาบถตามสถานะจริง 6 แบบ (ทักทาย ครุ่นคิด กำลังทำงาน สำเร็จ พัก/สลีป และแจ้งเตือน) ทั้งธีมสว่างและมืด':
     'Fixed the double-mascot overlap in the sidebar shortcut and added 6 contextual activity moods (greeting, thinking, working, success, sleep, and alert) cleanly on light and dark themes.',
+  'ถอดเสียงในเครื่องด้วย VISAI OpenSpeech แม่นขึ้น ใส่วรรคตอนและตัวเลขให้ (เครื่องที่มี RAM 12 GB ขึ้นไป)':
+    'On-device transcription uses VISAI OpenSpeech: more accurate Thai with punctuation and numbers (PCs with 12 GB RAM or more).',
+  'งานตามแผนเลือกระยะเวลาได้ ตั้งแต่เร็ว 2 นาทีถึงงานยาว 60 นาที':
+    'Approved plans can run for a chosen length, from quick (2 minutes) to extended (60 minutes).',
+  'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
+    'The AI opens several requested documents at once instead of showing the raw requests.',
+  'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
 };

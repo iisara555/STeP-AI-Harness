@@ -10,7 +10,7 @@
 
 ภาพใช้ข้อมูลตัวอย่าง หน้าจอและตัวเลือกอาจต่างตามรุ่นและการตั้งค่าขององค์กร
 
-**รุ่นที่เผยแพร่ล่าสุด** [**STeP Desktop v0.6.61**](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.61) ดูสิ่งที่เปลี่ยนในแต่ละรุ่นที่ [CHANGELOG](../CHANGELOG.md#desktop-v0661-2026-12-08)
+**รุ่นที่เผยแพร่ล่าสุด** [**STeP Desktop v0.6.62**](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.62) ดูสิ่งที่เปลี่ยนในแต่ละรุ่นที่ [CHANGELOG](../CHANGELOG.md#desktop-v0662-2026-12-11)
 
 ## เริ่มใช้งาน
 
@@ -157,4 +157,4 @@ AI ได้รับโครงและชื่อช่องที่ร�
 
 อ่าน [ภาพรวม STeP AI](../README.md) หรือ [รายละเอียดสำหรับผู้ดูแลและนักพัฒนา](../docs/desktop-development.md) เมื่อต้องตั้งค่าระบบ ทดสอบ หรือสร้างตัวติดตั้ง
 
-รุ่นที่เผยแพร่ล่าสุด [STeP Desktop v0.6.61](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.61) การใช้งานในหน่วยงานให้ยึดรุ่นที่ผู้ดูแลอนุมัติ
+รุ่นที่เผยแพร่ล่าสุด [STeP Desktop v0.6.62](https://github.com/iisara555/STeP-AI-Harness/releases/tag/desktop-v0.6.62) การใช้งานในหน่วยงานให้ยึดรุ่นที่ผู้ดูแลอนุมัติ
