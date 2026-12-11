@@ -123,9 +123,9 @@ import type { TokenCount } from './providers';
 import { assertPrivateTrialPath } from './receipt-trial-path';
 import { installOcr, ocrComponentCurrent } from './components';
 import { validateKeybindings } from '../src/commands';
+import { downloadSizeLabel } from '../src/download-size';
 import { reviewedVoiceText, validateWav, Voice } from './voice';
 import {
-  DEFAULT_LOCAL_ASR_MODEL,
   LocalWhisperManager,
   MAX_LOCAL_WAV_CHUNKS,
   isLocalWhisperModelId,
@@ -3707,8 +3707,9 @@ async function main() {
       case 'localWhisperStatus':
         return localWhisper.status();
       case 'localWhisperInstall': {
-        const modelId = input?.modelId === undefined ? DEFAULT_LOCAL_ASR_MODEL : input.modelId;
-        if (!isLocalWhisperModelId(modelId)) throw new Error('INVALID_INPUT');
+        // No model named: the manager picks VISAI only where it runs and fits in memory, otherwise Typhoon.
+        const modelId = input?.modelId;
+        if (modelId !== undefined && !isLocalWhisperModelId(modelId)) throw new Error('INVALID_INPUT');
         const result = await localWhisper.install(modelId, progress => {
           emit({ sessionId: '', type: 'local-whisper', whisperProgress: progress });
         });
@@ -3963,13 +3964,18 @@ async function main() {
       case 'voiceInstall': {
         const generation = voiceGeneration;
         if (!(await dictationStatus()).enabled) throw new Error('VOICE_DISABLED');
+        // Local dictation installs the model the manager recommends for this computer; say how much it downloads.
+        const localModel = managedVoice() ? undefined : (await localWhisper.status()).availableModels?.find(model => model.recommended);
         const consent = await dialog.showMessageBox(window!, {
           type: 'question',
           buttons: [tm('ยกเลิก'), tm('ดาวน์โหลดส่วนเสริมเสียง')],
           defaultId: 0,
           cancelId: 0,
           message: tm('ดาวน์โหลดโมเดลและตัวถอดเสียงที่ผู้ดูแลรับรอง'),
-          detail: tm('ระบบตรวจ SHA-256 ก่อนติดตั้ง เสียงถอดข้อความในเครื่อง และคุณตรวจข้อความก่อนส่งให้ AI'),
+          detail: [
+            ...(localModel ? [tm('{0} · ขนาดดาวน์โหลดประมาณ {1}', localModel.name, downloadSizeLabel(localModel.sizeMb))] : []),
+            tm('ระบบตรวจ SHA-256 ก่อนติดตั้ง เสียงถอดข้อความในเครื่อง และคุณตรวจข้อความก่อนส่งให้ AI'),
+          ].join('\n'),
         });
         if (consent.response !== 1 || generation !== voiceGeneration) throw new Error('CANCELLED');
         if (managedVoice()) return voice.install();

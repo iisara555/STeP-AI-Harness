@@ -6,7 +6,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
-- ถอดเสียงในเครื่อง: เพิ่ม VISAI OpenSpeech (ภาษาไทยแม่นที่สุด ใส่วรรคตอนและตัวเลข) เป็นค่าเริ่มต้นสำหรับเครื่องที่มี RAM 12 GB ขึ้นไป Typhoon ยังเลือกได้ ปุ่มไมค์พิมพ์ด้วยเสียงย้ายมาอยู่ข้างปุ่มส่ง
+- ถอดเสียงในเครื่อง: เพิ่ม VISAI OpenSpeech (ภาษาไทยแม่นที่สุด ใส่วรรคตอนและตัวเลข) เป็นค่าเริ่มต้นสำหรับเครื่องที่มี RAM 12 GB ขึ้นไป เครื่องที่ RAM น้อยกว่าใช้ Typhoon ปุ่มติดตั้งบอกขนาดดาวน์โหลด (VISAI 1.75 GB) ปุ่มไมค์พิมพ์ด้วยเสียงอยู่ข้างปุ่มส่ง แสดงเมื่อนโยบายองค์กรเปิด `dictation`
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้

@@ -47,7 +47,6 @@ export type LocalWhisperModelSpec = {
   maxBytes: number;
   label: string;
   shortLabel: string;
-  recommended?: boolean;
 };
 
 const TYPHOON_ONNX_BASE = 'https://huggingface.co/juti-ai/typhoon-asr-realtime-onnx/resolve/main';
@@ -57,10 +56,10 @@ export const LOCAL_WHISPER_MODELS: Record<LocalWhisperModelId, LocalWhisperModel
     ...VISAI_FILES[0],
     id: VISAI_MODEL,
     engine: 'visai-onnx',
-    sizeMb: 1_680,
-    label: 'VISAI OpenSpeech (ภาษาไทยแม่นที่สุด ใส่วรรคตอนและตัวเลข · ~1.7 GB · ใช้ RAM ~4 GB)',
+    // Model + runtime files from VISAI_FILES (1,754,392,235 bytes); Python packages come on top.
+    sizeMb: 1_754,
+    label: 'VISAI OpenSpeech (ภาษาไทยแม่นที่สุด ใส่วรรคตอนและตัวเลข · 1.75 GB · ใช้ RAM ~4 GB)',
     shortLabel: 'VISAI OpenSpeech',
-    recommended: true,
     files: VISAI_FILES,
   },
   'typhoon-asr-realtime': {
@@ -781,8 +780,19 @@ export class LocalWhisperManager {
     };
   }
 
+  /** VISAI holds ~4 GB while it reads, so it is offered only on computers with enough memory (VISAI_MIN_MEMORY). */
+  private visaiFits(): boolean {
+    return (this.deps.fitsVisai ?? visaiFitsMemory)();
+  }
+
+  /** Whether this computer can install and run the model: its engine runs here and, for VISAI, there is enough memory. */
+  private modelUsable(modelId: LocalWhisperModelId): boolean {
+    const engine = LOCAL_WHISPER_MODELS[modelId].engine;
+    return this.resolveRuntimeForEngine(engine).supported && (engine !== 'visai-onnx' || this.visaiFits());
+  }
+
   private defaultModelForPlatform(): LocalWhisperModelId {
-    if (this.resolveRuntimeForEngine('visai-onnx').supported && (this.deps.fitsVisai ?? visaiFitsMemory)()) return DEFAULT_LOCAL_ASR_MODEL;
+    if (this.modelUsable(DEFAULT_LOCAL_ASR_MODEL)) return DEFAULT_LOCAL_ASR_MODEL;
     if (this.resolveRuntimeForEngine('sherpa-onnx').supported) return 'typhoon-asr-realtime';
     return 'large-v3-turbo-q5_0';
   }
@@ -802,19 +812,23 @@ export class LocalWhisperManager {
     const modelInstalled = Boolean(manifest && this.isModelPresent(activeModelId));
     const installed = enabled && rt.runtimeInstalled && modelInstalled;
 
+    const recommendedId = this.defaultModelForPlatform();
     const availableModels = (Object.values(LOCAL_WHISPER_MODELS) as LocalWhisperModelSpec[]).map(m => {
       const engineRt = this.resolveRuntimeForEngine(m.engine);
       return {
         id: m.id,
         label: m.label,
+        name: m.shortLabel,
         sizeMb: m.sizeMb + (engineRt.downloadSpec?.sizeMb || 0),
-        recommended: m.recommended,
-        supported: engineRt.supported,
+        recommended: m.id === recommendedId,
+        supported: this.modelUsable(m.id),
       };
     });
     const anySupported = availableModels.some(m => m.supported);
+    const visaiNeedsMemory = this.resolveRuntimeForEngine('visai-onnx').supported && !this.visaiFits();
     const platformNote =
       (!anySupported ? rt.platformNote : undefined) ||
+      (visaiNeedsMemory ? 'VISAI OpenSpeech ใช้กับเครื่องที่มี RAM 12 GB ขึ้นไป เครื่องนี้จึงใช้ Typhoon ASR' : undefined) ||
       availableModels
         .map(m => this.resolveRuntimeForEngine(LOCAL_WHISPER_MODELS[m.id].engine))
         .find(engineRt => !engineRt.supported && engineRt.platformNote)?.platformNote;
@@ -858,6 +872,7 @@ export class LocalWhisperManager {
     const modelSpec = LOCAL_WHISPER_MODELS[modelId];
     const rt = this.resolveRuntimeForEngine(modelSpec.engine);
     if (!rt.supported) throw new Error('WHISPER_UNSUPPORTED');
+    if (modelSpec.engine === 'visai-onnx' && !this.visaiFits()) throw new Error('VISAI_NEEDS_MEMORY');
 
     const ctl = new AbortController();
     this.installController = ctl;

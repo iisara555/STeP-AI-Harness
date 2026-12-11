@@ -2793,8 +2793,15 @@ export const en: Record<string, string> = {
   'ถอดเสียงประชุมและพิมพ์ด้วยเสียงบนเครื่องของคุณ VISAI OpenSpeech แม่นที่สุดสำหรับภาษาไทย เหมาะกับเครื่องที่มี RAM 12 GB ขึ้นไป ทุกไฟล์ตรวจ SHA-256 ก่อนติดตั้ง':
     'Transcribe meetings and dictate on this device. VISAI OpenSpeech is the most accurate for Thai and suits computers with 12 GB of RAM or more. Every file is checked against its SHA-256 hash before installation.',
   ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง: 'On-device transcription is not installed',
-  'VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.7 GB)': 'VISAI OpenSpeech (Thai · most accurate · 1.7 GB)',
-  'Typhoon ASR Real-Time (ภาษาไทย)': 'Typhoon ASR Real-Time (Thai)',
+  'VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.75 GB · RAM 12 GB ขึ้นไป)':
+    'VISAI OpenSpeech (Thai · most accurate · 1.75 GB · 12 GB RAM or more)',
+  'Typhoon ASR Real-Time (ภาษาไทย · ~162 MB)': 'Typhoon ASR Real-Time (Thai · ~162 MB)',
+  'ติดตั้งตัวถอดเสียงในเครื่อง ({0})': 'Install local transcriber ({0})',
+  'ติดตั้ง {0} ในเครื่อง ({1})': 'Install {0} on this computer ({1})',
+  ตัวถอดเสียง: 'transcriber',
+  '{0} · ขนาดดาวน์โหลดประมาณ {1}': '{0} · download size about {1}',
+  'VISAI OpenSpeech ต้องใช้เครื่องที่มี RAM 12 GB ขึ้นไป กรุณาเลือก Typhoon ASR แทน':
+    'VISAI OpenSpeech needs a computer with 12 GB of RAM or more. Please choose Typhoon ASR instead',
   'ติดตั้งตัวถอดเสียงสำหรับใช้บนเครื่อง หรือเลือกบัญชี AI ที่รองรับไฟล์เสียง':
     'Install the on-device transcriber or select an AI account that supports audio files',
   ดาวน์โหลดโมเดลและตัวถอดเสียงที่ผู้ดูแลรับรอง: 'Download the admin-approved model and transcriber',

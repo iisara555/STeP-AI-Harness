@@ -19,6 +19,7 @@ import { ThaiText } from './thai-text';
 import './document-tools.css';
 import { blankInvitationRecipient, type InvitationPresentation, type InvitationRecipient } from './invitation';
 import { InvitationQrLinks, InvitationRegister, invalidInvitationLinks } from './invitation-links';
+import { downloadSizeLabel } from './download-size';
 
 /**
  * The invitation form follows the printed letter from top to bottom, so staff fill each part where they will
@@ -506,10 +507,11 @@ export function DocumentTools({
                     </>
                   ) : (
                     (() => {
-                      const preferredModel: LocalWhisperModelId =
-                        localWhisper.availableModels?.find(m => m.recommended && m.supported)?.id ||
-                        localWhisper.availableModels?.find(m => m.supported)?.id ||
-                        'typhoon-asr-realtime';
+                      const preferred =
+                        localWhisper.availableModels?.find(m => m.recommended && m.supported) ||
+                        localWhisper.availableModels?.find(m => m.supported);
+                      const preferredModel: LocalWhisperModelId = preferred?.id || 'typhoon-asr-realtime';
+                      const size = downloadSizeLabel(preferred?.sizeMb || 0);
                       return (
                         <button
                           type="button"
@@ -522,7 +524,9 @@ export function DocumentTools({
                           }
                         >
                           <Download size={15} />
-                          {t('ติดตั้งตัวถอดเสียงในเครื่อง')}
+                          {size
+                            ? t('ติดตั้ง {0} ในเครื่อง ({1})', preferred?.name || t('ตัวถอดเสียง'), size)
+                            : t('ติดตั้งตัวถอดเสียงในเครื่อง')}
                         </button>
                       );
                     })()

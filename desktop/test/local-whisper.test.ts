@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { defaultPolicy, parsePolicy } from '../electron/policy';
+import { downloadSizeLabel } from '../src/download-size';
 import {
   DEFAULT_LOCAL_ASR_MODEL,
   LOCAL_WHISPER_MODELS,
@@ -465,6 +466,22 @@ test('VISAI is the default only where it runs and fits in memory', async () => {
     assert.equal(await status({ fitsVisai: () => true }), 'visai-openspeech-beam4');
     assert.equal(await status({ fitsVisai: () => false }), 'typhoon-asr-realtime');
     assert.equal(await status({ platform: 'win32', arch: 'arm64', fitsVisai: () => true }), 'large-v3-turbo-q5_0');
+    // Every install path reads the same choice: the recommended model, whether VISAI may be picked, and the size.
+    const small = new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', fitsVisai: () => false });
+    const offered = (await small.status()).availableModels;
+    assert.deepEqual(
+      offered.filter(m => m.recommended).map(m => m.id),
+      ['typhoon-asr-realtime'],
+    );
+    assert.equal(offered.find(m => m.id === 'visai-openspeech-beam4')?.supported, false);
+    assert.match((await small.status()).platformNote || '', /RAM 12 GB/);
+    await assert.rejects(small.install('visai-openspeech-beam4'), /VISAI_NEEDS_MEMORY/);
+    const large = await new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', fitsVisai: () => true }).status();
+    const visai = large.availableModels.find(m => m.id === 'visai-openspeech-beam4');
+    assert.equal(visai?.recommended, true);
+    assert.equal(visai?.supported, true);
+    assert.equal(downloadSizeLabel(visai?.sizeMb || 0), '1.75 GB');
+    assert.equal(large.platformNote, undefined);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

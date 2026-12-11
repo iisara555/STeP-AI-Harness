@@ -199,7 +199,8 @@ const DEFAULT_FEATURES: Record<Feature, boolean> = {
   // Images go to vision models like in other AI apps; with checks.privacy on they still pass the OCR scan first.
   vision: true,
   voice: false,
-  dictation: true,
+  // The microphone stays off until the organisation turns dictation on in its policy.
+  dictation: false,
   copilot: false,
   compatibleProviders: false,
   // Well-known AI services (OpenRouter, DeepSeek, Qwen, MiniMax, Groq, Mistral, xAI, Ollama) at their official endpoints, each with the

@@ -27,6 +27,7 @@ import { Avatar, pickableAvatars } from './avatars';
 import type { LocalWhisperModelId, LocalWhisperProgress, LocalWhisperStatus, Snapshot } from './types';
 import { language, localized, t, teamName } from './i18n';
 import { INTERACTION_STYLES, LANGUAGE_STYLES, interactionStyleId, languageStyleId } from './speaking-styles';
+import { downloadSizeLabel } from './download-size';
 
 /** Plain names for the policy switches; the technical keys are listed under the administrators' fold. */
 const featureNames: Record<string, string> = localized({
@@ -811,13 +812,13 @@ export function SettingsPanel({
                     value="visai-openspeech-beam4"
                     disabled={whisperState?.availableModels?.some(m => m.id === 'visai-openspeech-beam4' && !m.supported)}
                   >
-                    {t('VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.7 GB)')}
+                    {t('VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.75 GB · RAM 12 GB ขึ้นไป)')}
                   </option>
                   <option
                     value="typhoon-asr-realtime"
                     disabled={whisperState?.availableModels?.some(m => m.id === 'typhoon-asr-realtime' && !m.supported)}
                   >
-                    {t('Typhoon ASR Real-Time (ภาษาไทย)')}
+                    {t('Typhoon ASR Real-Time (ภาษาไทย · ~162 MB)')}
                   </option>
                   <option
                     value="large-v3-turbo-q5_0"
@@ -865,7 +866,10 @@ export function SettingsPanel({
                       ? t('ติดตั้งใหม่ / ตรวจความสมบูรณ์')
                       : whisperState?.installed
                         ? t('เปลี่ยนเป็นโมเดลที่เลือก')
-                        : t('ติดตั้งตัวถอดเสียงในเครื่อง')}
+                        : (() => {
+                            const size = downloadSizeLabel(whisperState?.availableModels?.find(m => m.id === whisperModel)?.sizeMb || 0);
+                            return size ? t('ติดตั้งตัวถอดเสียงในเครื่อง ({0})', size) : t('ติดตั้งตัวถอดเสียงในเครื่อง');
+                          })()}
                   </button>
                 )}
                 {whisperState?.installed && !whisperState.installing && (

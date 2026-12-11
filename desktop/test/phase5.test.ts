@@ -33,8 +33,10 @@ test('Phase 5 risky capabilities stay off and invalid destinations, approvals an
   );
 });
 
-test('offline dictation preserves a managed microphone opt-out without enabling custom voice artifacts', () => {
-  assert.equal(defaultPolicy().features.dictation, true);
+test('offline dictation is off until the policy turns it on and keeps a managed microphone opt-out', () => {
+  assert.equal(defaultPolicy().features.dictation, false);
+  assert.equal(parsePolicy({ features: { toolLoop: false } }).policy.features.dictation, false);
+  assert.equal(parsePolicy({ features: { dictation: true } }).policy.features.dictation, true);
   assert.equal(defaultPolicy().features.voice, false);
   assert.equal(parsePolicy({ features: { voice: false } }).policy.features.dictation, false);
   assert.equal(parsePolicy({ features: { voice: false, dictation: true } }).policy.features.dictation, true);

@@ -680,6 +680,8 @@ export type LocalWhisperStatus = {
   availableModels: {
     id: LocalWhisperModelId;
     label: string;
+    /** Short model name, without size or notes. */
+    name: string;
     sizeMb: number;
     recommended?: boolean;
     supported: boolean;
