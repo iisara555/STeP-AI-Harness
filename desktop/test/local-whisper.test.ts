@@ -542,6 +542,8 @@ test('LocalWhisperManager installs optional Whisper Large-v3 Turbo with CPU spee
       arch: 'x64',
       runner: mockRunner,
       allowTestHosts: true,
+      // The default depends on this computer's memory (visaiFitsMemory); pin it so the test means the same everywhere.
+      fitsVisai: () => true,
     });
     const before = await mgr.status();
     assert.equal(before.installed, false);
