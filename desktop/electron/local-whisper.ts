@@ -290,7 +290,13 @@ export async function downloadSha256Verified(
     if (!input.allowTestHosts && isDisallowedDownloadHost(parsed.hostname)) throw new Error('WHISPER_DOWNLOAD_FAILED');
 
     try {
-      response = await fetcher(parsed.toString(), { redirect: 'manual', signal: combinedSignal });
+      // Ask for the bytes as stored: pinned sizes and SHA-256 are of the plain file, and a compressed body's
+      // Content-Length (e.g. raw.githubusercontent.com gzips small .py files) is not the file's size.
+      response = await fetcher(parsed.toString(), {
+        redirect: 'manual',
+        signal: combinedSignal,
+        headers: { 'accept-encoding': 'identity' },
+      });
     } catch {
       throw new Error(input.signal?.aborted ? 'CANCELLED' : 'WHISPER_DOWNLOAD_FAILED');
     }
@@ -305,7 +311,10 @@ export async function downloadSha256Verified(
   }
 
   if (!response || !response.ok || !response.body) throw new Error('WHISPER_DOWNLOAD_FAILED');
-  const totalBytes = Number(response.headers.get('content-length')) || 0;
+  // A server that compresses anyway sends the compressed length: fetch hands over the plain bytes, so that length
+  // is neither the size to check nor the progress total. maxBytes still holds on the bytes received below.
+  const encoded = (response.headers.get('content-encoding') || 'identity').toLowerCase() !== 'identity';
+  const totalBytes = encoded ? 0 : Number(response.headers.get('content-length')) || 0;
   if (totalBytes > input.maxBytes) {
     await response.body.cancel().catch(() => {});
     throw new Error('WHISPER_DOWNLOAD_FAILED');
