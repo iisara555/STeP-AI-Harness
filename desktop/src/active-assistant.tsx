@@ -161,15 +161,7 @@ export function useMascotActivityMood({
   return 'idle';
 }
 
-function AssistantMascot({
-  active,
-  busy,
-  activity = 'idle',
-}: {
-  active: boolean;
-  busy: boolean;
-  activity?: MascotActivity;
-}) {
+function AssistantMascot({ active, busy, activity = 'idle' }: { active: boolean; busy: boolean; activity?: MascotActivity }) {
   const [greeting, setGreeting] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);

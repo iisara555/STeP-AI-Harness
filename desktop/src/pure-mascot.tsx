@@ -107,15 +107,7 @@ function targetPose(mood: MascotActivity, t: number, px: number, py: number, red
 }
 
 /** V.05 Pure Motion: one vector, flat fills, no props, no image assets or per-frame React renders. */
-export function LiveMascotStage({
-  width,
-  height,
-  activity = 'idle',
-}: {
-  width: number;
-  height: number;
-  activity?: MascotActivity;
-}) {
+export function LiveMascotStage({ width, height, activity = 'idle' }: { width: number; height: number; activity?: MascotActivity }) {
   const stageRef = useRef<HTMLSpanElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const activityRef = useRef(activity);
@@ -130,14 +122,21 @@ export function LiveMascotStage({
     if (!stage || !svg) return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const part = (name: string) => svg.querySelector<SVGGElement>('[data-part="' + name + '"]')!;
-    const jump = part('jump'), body = part('body'), leftEar = part('left-ear'), rightEar = part('right-ear');
-    const face = part('face'), leftEye = part('left-eye'), rightEye = part('right-eye');
-    const happy = part('happy'), closed = part('closed');
+    const jump = part('jump'),
+      body = part('body'),
+      leftEar = part('left-ear'),
+      rightEar = part('right-ear');
+    const face = part('face'),
+      leftEye = part('left-eye'),
+      rightEye = part('right-eye');
+    const happy = part('happy'),
+      closed = part('closed');
     let frame = 0;
     let mood = activityRef.current;
     let changed = performance.now();
     let previous = changed;
-    let px = 0, py = 0;
+    let px = 0,
+      py = 0;
     let visible = true;
     const q = poseRef.current;
     const draw = () => {
@@ -164,7 +163,7 @@ export function LiveMascotStage({
       const p = targetPose(mood, (now - changed) / 1000, px, py, false);
       const k = 1 - Math.exp(-Math.min(50, now - previous) / 72);
       previous = now;
-      keys.forEach((key) => (q[key] += (p[key] - q[key]) * k));
+      keys.forEach(key => (q[key] += (p[key] - q[key]) * k));
       draw();
       frame = requestAnimationFrame(animate);
     };
@@ -185,10 +184,13 @@ export function LiveMascotStage({
       if (media.matches) sync();
     });
     moodObserver.observe(stage, { attributes: true, attributeFilter: ['data-mood'] });
-    const observer = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      sync();
-    });
+    const observer =
+      typeof IntersectionObserver === 'undefined'
+        ? undefined
+        : new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            sync();
+          });
     observer?.observe(stage);
     const pointer = (event: PointerEvent) => {
       if (!visible || document.hidden || media.matches || event.pointerType === 'touch') return;
@@ -196,7 +198,10 @@ export function LiveMascotStage({
       px = clamp((event.clientX - r.left - r.width / 2) / 12, 13);
       py = clamp((event.clientY - r.top - r.height / 2) / 12, 9);
     };
-    const reset = () => { px = 0; py = 0; };
+    const reset = () => {
+      px = 0;
+      py = 0;
+    };
     window.addEventListener('pointermove', pointer, { passive: true });
     window.addEventListener('blur', reset);
     document.addEventListener('visibilitychange', sync);
@@ -219,8 +224,12 @@ export function LiveMascotStage({
         <g data-part="jump">
           <g data-part="body">
             <g fill="#FFC600">
-              <g data-part="left-ear"><path d="M123 48 C85 38 60 65 32 102 C9 132 3 153 20 167 C39 183 64 167 79 141 L109 82Z" /></g>
-              <g data-part="right-ear"><path d="M137 48 C175 38 200 65 228 102 C251 132 257 153 240 167 C221 183 196 167 181 141 L151 82Z" /></g>
+              <g data-part="left-ear">
+                <path d="M123 48 C85 38 60 65 32 102 C9 132 3 153 20 167 C39 183 64 167 79 141 L109 82Z" />
+              </g>
+              <g data-part="right-ear">
+                <path d="M137 48 C175 38 200 65 228 102 C251 132 257 153 240 167 C221 183 196 167 181 141 L151 82Z" />
+              </g>
               <path d="M130 43 C87 43 53 77 57 132 L58 153 C58 174 67 185 80 192 C83 215 114 219 123 196 L137 196 C146 219 177 215 180 192 C193 185 202 174 202 153 L203 132 C207 77 173 43 130 43Z" />
             </g>
             <g data-part="face">
