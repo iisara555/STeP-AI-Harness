@@ -4,6 +4,12 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
+_Last updated: 2026-12-10_
+
+## In flight
+
+- **A3 Desktop preview loopback restriction (2026-12-10, draft).** Removed the unconditional on-disk HTML localhost exception and removed allowed-host exemptions from the preview request policy. Added a legacy-caller regression test; `chat-smoke.mjs` now checks in the real app that a workspace deck's scripts run while loopback styles, images and modules stay blocked (public CDN loading stays covered by `security.test.ts`). Public CDNs and local inline scripts remain; local HTTP development preview now needs a separate authorized workflow. Full Desktop CI and Electron smoke pending; browser DNS connection pinning and default-off external network remain open. No release.
+
 _Last updated: 2026-12-11_
 
 ## In flight
