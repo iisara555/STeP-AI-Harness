@@ -86,7 +86,9 @@
     "claims-case-expert",
     "event-planner-pro",
     "sustainable-event",
-    "step-calendar-scheduler"
+    "step-calendar-scheduler",
+    "creative-unit-lead",
+    "underdog-creative-ops"
   ],
   "note": "Many skills in needsDirectModelSideCoverage already have routing/authority regression tests. This list means they are not directly represented in pilot-30-v1 model-side benchmark.",
   "evalFiles": "evals/skills/<skill>.json",
@@ -95,7 +97,6 @@
   },
   "legacyWithoutEvals": [
     "afp-operations-lookup",
-    "assumption-challenger",
     "audit-evidence-matrix",
     "audit-interview-coach",
     "browser-form-assistant",
@@ -110,15 +111,13 @@
     "innovation-okr-mapping",
     "iso9001-audit-readiness",
     "lab-result-review",
-    "learning-designer",
     "management-review-prep",
     "project-pre-mortem",
     "qms-risk-opportunity-review",
     "step-brand",
     "step-skill-authoring",
     "team-weekly-review",
-    "vercel-deploy",
-    "voice-of-customer"
+    "vercel-deploy"
   ],
   "legacyCeiling": 40,
   "ratchetNote": "Skills registered before per-Skill evals existed. The list may only shrink: adding evals/skills/<skill>.json requires removing the Skill here, and a new Skill cannot be added here."

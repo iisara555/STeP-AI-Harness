@@ -1212,8 +1212,8 @@ export class WorkService {
       // web_search hits are shown as the answer's sources.
       const browsed = new Set<string>();
       let searchUsage: TokenCount = { input: 0, output: 0, total: 0 };
-      // Every chat or draft turn reads the organization's own documents first (a lookup Skill such as hr-policy-lookup
-      // depends on them). A public web search still follows unless the documents clearly answer the question.
+      // Every chat or draft turn reads the organization's own documents first. A lookup Skill such as hr-policy-lookup
+      // depends on them. The public search intent still governs retrieval of current public facts.
       const knowledgeTurn = mode !== 'image' && (!options.draftOnly || Boolean(options.allowKnowledge));
       const knowledge = knowledgeTurn ? this.knowledge() : undefined;
       const directQuestion =
@@ -1437,13 +1437,13 @@ export class WorkService {
           await useDocumentModel(false, chosen);
         }
       }
+      // A match for an organization's own holiday notice can score highly for a national holiday question.
       const searchPublic =
         !options.isolatedQuestion &&
         !directLookup &&
         !modelTools &&
         !options.draftOnly &&
         !internal &&
-        (known[0]?.score || 0) < STRONG_MATCH &&
         mode !== 'image' &&
         !revising &&
         !session.skill &&

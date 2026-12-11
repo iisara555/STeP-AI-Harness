@@ -967,6 +967,81 @@ skills:
           authority: brand-alteration
           description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
 
+  - name: creative-unit-lead
+    cluster: market-creative
+    domain: creative
+    processId: creative.branding
+    teams:
+      primary: [cc]
+      consumers: []
+    description: ช่วยหัวหน้าหน่วย Creative Design ตัดสินใจจัดคิวงานหลายงาน กำลังทีมตามทักษะ ต้นทุน เวลา คุณภาพ และการพัฒนาทีม โดยไม่อนุมัติงบ ประเมินบุคลากร หรือมอบหมายงานจริง
+    intent: [plan, review, evaluate, create]
+    triggers: [creative-unit-lead, creative unit lead, creative team capacity, creative leadership, creative operation, designops, บริหารหน่วย Creative Design, หน่วย Creative Design, หัวหน้าหน่วย creative design, บริหารทีม creative design, จัดคิวงานออกแบบทั้งทีม, จัดคิวงานออกแบบ, จัดสรรกำลังทีมกราฟิก, กำลังทีมกราฟิก, วางแผนคนและงบหน่วยออกแบบ, วางแผนคนและงบ, หน่วยออกแบบ, บริหารคิวงานกราฟิก, บริหารหน่วยออกแบบ, บริหารงานสร้างสรรค์, ภาวะผู้นำงานสร้างสรรค์]
+    paths: ["**/creative-unit-lead/**", "**/creative-operations/**"]
+    fileTypes: [md, docx, xlsx]
+    requires: [decision_question]
+    scope:
+      allow:
+        - เสนอทางเลือกจัดลำดับงานหลายงานและกำลังตามทักษะจากหลักฐาน
+        - วิเคราะห์ต้นทุนและระยะเวลาโดยไม่สร้างคำมั่นหรืออนุมัติงบ
+        - เสนอการ coaching และการปรับกระบวนการในระดับงานและทีม
+      escalate:
+        sensitive_people_data:
+          skill: data-privacy-compliance
+          description: ข้อมูลบุคลากรส่วนบุคคลหรือข้อมูลอ่อนไหวต้องผ่าน privacy review
+      human_only:
+        budget_decision:
+          role: afp-finance-head
+          authority: budget-allocation
+          description: การอนุมัติหรือเปลี่ยนวงเงินจริงเป็นอำนาจมนุษย์
+        vendor_selection:
+          role: procurement-committee
+          authority: procurement-approval
+          description: การตัดสินผู้รับจ้างหรืออนุมัติจัดจ้าง
+        individual_appraisal:
+          role: hd-hr-lead
+          authority: hr-performance-evaluation
+          description: การประเมินรายบุคคล การให้เกรด KPI ค่าตอบแทนและวินัย
+        ci_governance:
+          role: executive-director
+          authority: brand-alteration
+          description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
+
+  - name: underdog-creative-ops
+    cluster: market-creative
+    domain: creative
+    processId: creative.branding
+    teams:
+      primary: [cc]
+      consumers: []
+    description: คิดแคมเปญแบบรอบเดียวหรือเวิร์กช็อปทีมด้วย Underdog Unlock SME แตกคอนเทนต์ ปาด-ชง-ตบ แตกข่าว PR 3 มุม ล้างกลิ่น AI ภาษาไทย และล็อกใบส่งงานกราฟิกต้นน้ำ
+    intent: [creative-ideation, create, review, plan]
+    triggers: [underdog-creative-ops, underdog creative ops, underdog unlock sme, think madly, content 9 ทิศ, ปาด ชง ตบ, ปาด-ชง-ตบ, กฎกาต้มน้ำ, ผลลัพธ์ขั้นที่สอง, 2nd-order outcome, ล้างกลิ่น ai, anti-ai-slop, grill-me บรีฟ, แตกข่าว pr 3 มุม, แตกข่าว pr, แตกข่าวประชาสัมพันธ์, ประชาสัมพันธ์ 3 มุม, ใบส่งงานล็อกต้นน้ำ, บรีฟล็อกต้นน้ำกราฟิก, วิจารณ์ร่างคอนเทนต์สองโทน, ระดมไอเดียแคมเปญแบบ underdog, โจทย์คอนเทนต์ตัน, เวิร์กช็อปคิดแคมเปญ]
+    paths: ["**/underdog-creative-ops/**"]
+    fileTypes: [md, docx]
+    requires: [creative_brief_or_topic]
+    scope:
+      allow:
+        - ระดมไอเดียแคมเปญด้วย Underdog Unlock SME, Think Madly และ Content 9 ทิศจาก human seed จริง
+        - ร่างคอนเทนต์โครงสร้าง ปาด-ชง-ตบ แตกข่าว PR 3 มุม ล้างกลิ่น AI และล็อกใบส่งงานกราฟิก
+        - ตรวจร่างและร่างสคริปต์ฟีดแบ็ก 2 โทน (อบอุ่น ปั้นน้อง / กระชับ ทันเดดไลน์)
+      escalate:
+        brand_ci_official:
+          skill: step-brand
+          description: การตรวจและอนุมัติใช้ตราสัญลักษณ์หรือ CI ทางการต้องส่งให้ step-brand
+        unit_capacity_budget:
+          skill: creative-unit-lead
+          description: การจัดคิวกำลังคนหลายงานหรือประเมินต้นทุนระดับหน่วยส่งให้ creative-unit-lead
+      human_only:
+        publish_approval:
+          role: requesting-employee
+          authority: external-submission
+          description: เจ้าของบรีฟหรือผู้มีอำนาจยืนยันข้อเท็จจริงและสั่งเผยแพร่จริงเท่านั้น
+        ci_governance:
+          role: executive-director
+          authority: brand-alteration
+          description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
+
   # --- High-Leverage Cross-Team Skills ---
   - name: evidence-before-approval
     cluster: governance-operations

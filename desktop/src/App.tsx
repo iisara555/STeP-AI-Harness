@@ -3,7 +3,9 @@ import symbolColour from './assets/step-symbol-colour.svg';
 import symbolWhite from './assets/step-symbol-mono-white.svg';
 import ideaArt from './assets/illustrations/idea.png';
 import { Avatar } from './avatars';
-import { initial } from './messages';
+import { ActiveAssistantCard, AssistantShortcut, useActiveAssistant, useMascotActivityMood } from './active-assistant';
+import { ConfirmDialog } from './ui';
+import { explainError, initial } from './messages';
 import { COMMANDS } from './commands';
 import { TitleBar, shortcutText } from './titlebar';
 import { t, useLanguage } from './i18n';
@@ -15,7 +17,7 @@ import { ConversationView } from './conversation-view';
 import { StatusBar } from './status-bar';
 import { SidePanel } from './side-panel';
 import { AppDialogs } from './app-dialogs';
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { WorkspaceViewProvider, createWorkspaceViewStore, region, useNotifyRegions, type WorkspaceViewStore } from './workspace-view';
 
 // Each region follows only the workspace values it reads (see workspace-view.tsx).
@@ -55,6 +57,24 @@ export default function App() {
     initializeWorkspace,
     commandRef,
   } = ws;
+  const { notify } = ws;
+  const assistantError = useCallback((e: unknown) => notify(explainError(e), 'error'), [notify]);
+  const assistant = useActiveAssistant(snapshot ? api?.call : undefined, assistantError);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const openAssistant = useCallback(() => setAssistantOpen(true), []);
+  const assistantCount = assistant.state?.enabled ? assistant.state.suggestions.length : 0;
+  const mascotActivity = useMascotActivityMood({
+    assistantState: assistant.state,
+    assistantBusy: assistant.busy,
+    sessions: snapshot?.sessions,
+  });
+  const assistantShortcut = useMemo(
+    () =>
+      assistant.state && !snapshot?.codingWorkspace ? (
+        <AssistantShortcut count={assistantCount} activity={mascotActivity} onOpen={openAssistant} />
+      ) : null,
+    [Boolean(assistant.state), assistantCount, mascotActivity, snapshot?.codingWorkspace, openAssistant],
+  );
   const store = useRef<WorkspaceViewStore | null>(null);
   useNotifyRegions(store);
   const avatarId = snapshot?.settings.avatar;
@@ -105,7 +125,7 @@ export default function App() {
             : view === 'schedules'
               ? t('งานตั้งเวลา')
               : session?.title || t('เริ่มต้นงานที่อยากทำ');
-  const v: AppView = { ...ws, api, snapshot, pageTitle, brandSymbol, profileAvatar };
+  const v: AppView = { ...ws, api, snapshot, pageTitle, brandSymbol, profileAvatar, assistantShortcut };
   // Published during render so a region mounting in this pass reads it; regions already mounted compare after commit.
   if (store.current) store.current.current = v;
   else store.current = createWorkspaceViewStore(v);
@@ -136,6 +156,30 @@ export default function App() {
             folder being browsed survive Settings, another page or hiding the panel; it is only hidden. */}
           <Panel />
           <Dialogs />
+          {assistantOpen && assistant.state && (
+            <ConfirmDialog
+              info
+              title={t('ผู้ช่วยของฉัน')}
+              confirmLabel={t('ปิด')}
+              onConfirm={() => setAssistantOpen(false)}
+              onCancel={() => setAssistantOpen(false)}
+            >
+              <ActiveAssistantCard
+                state={assistant.state}
+                busy={assistant.busy}
+                activity={mascotActivity}
+                update={assistant.update}
+                onRun={prompt => {
+                  setAssistantOpen(false);
+                  void ws.action(() => ws.create(prompt));
+                }}
+                onDraft={draft => {
+                  setAssistantOpen(false);
+                  void ws.action(() => ws.create(draft));
+                }}
+              />
+            </ConfirmDialog>
+          )}
         </div>
       </div>
     </WorkspaceViewProvider>

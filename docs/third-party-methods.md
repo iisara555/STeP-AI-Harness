@@ -94,3 +94,11 @@ Apache License 2.0 ให้ใช้และดัดแปลงได้โ�
 อ้างเอกสารไลบรารีสำหรับ implementation: [ExcelJS](https://github.com/exceljs/exceljs), [PptxGenJS](https://gitbrent.github.io/PptxGenJS/), [JSZip](https://stuk.github.io/jszip/), [xmldom](https://github.com/xmldom/xmldom). ไม่มี Anthropic proprietary docx/pdf/pptx/xlsx materials ใน implementation นี้
 
 ดู [Office workflow limits](office-workflows.md), [tool usability protocol](tool-usability-eval.md), [coauthoring](document-coauthoring.md) และ [Google connector](google-workspace-connector.md). Routing/contract tests ไม่ใช่หลักฐาน model usefulness, live Workspace หรือความถูกต้องกับเอกสารจริง
+
+## Shared creative methods — 7 ธันวาคม 2569 (proposed)
+
+เรียบเรียงวิธีทั่วไปจากร่าง Underdog Creative Ops ที่ผู้ใช้ส่ง ดู [วิธีคิดและขอบเขต](methods/creative/README.md) ยังไม่ยืนยัน license รายแหล่งหรือผล model-side ต้องตรวจโดยผู้ดูแลก่อน merge ไม่ได้ติดตั้ง Skill ภายนอกหรือเปลี่ยนกฎองค์กร
+
+### Phase 2 — public course outline only
+
+Source: [How To Create Prompt](https://www.skilllane.com/courses/How-To-Creative-Create-Prompt), [The Underdog Code](https://www.skilllane.com/courses/The-Underdog-Code), [Content 9 directions](https://underdog.gosalepage.co/fsz-gphj-oin/) and [Underdog Unlock SME](https://www.youtube.com/channel/UCpzQPnTegcF4hUF7GTgrvHQ). Public descriptions inform the human–AI collaboration cycle and four selection lens names; question bank, rubric, exercises, examples and evidence grid are original adaptations. No video transcripts, paid lessons, templates or code copied. Not an endorsement or license grant; owner must review provenance before merge. Model-side benefit not yet verified.

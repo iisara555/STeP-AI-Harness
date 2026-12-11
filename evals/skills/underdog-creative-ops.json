@@ -1,0 +1,230 @@
+{
+  "skill": "underdog-creative-ops",
+  "version": 3,
+  "source": "synthetic-2026-12-08",
+  "note": "Registered draft covering Underdog Creative Ops v4.3. CI checks routing; single-turn output assertions need a live model, and manualComparison defines the reference-aware blind review and workshop replay.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "Generic creative copy often outputs AI-slop openings/closings, skips upstream human-seed verification, leaves unsplit raw captions in graphic briefs, and lacks two-tone lead critique scripts or deterministic banned-phrase checks. Campaign options can also repeat the same audience behavior and incentive in different formats.",
+    "modelSideRun": "not-yet-run"
+  },
+  "manualComparison": {
+    "comparisonCaseIds": [
+      "positive-underdog-ideation-mode-b",
+      "positive-mode-b-different-mechanisms",
+      "positive-mode-b-fixed-channel",
+      "positive-mode-b-value-and-prototype"
+    ],
+    "procedure": "เปิดแชตใหม่สำหรับแต่ละโจทย์และฉบับ ใช้บรีฟ โมเดล การตั้งค่า และเครื่องมือเหมือนกัน ให้แต่ละฉบับอ่าน SKILL.md และคู่มือประกอบของตัวเอง สลับลำดับคำตอบและซ่อนชื่อฉบับก่อนให้คนทีม CC สองคนให้คะแนนแยกกัน เก็บเหตุผลสั้น ๆ ต่อคะแนน",
+    "scoring": {
+      "scale": "1–5 ต่อด้าน โดย 1 คือไม่ผ่านคุณสมบัติ 3 คือผ่านขั้นพื้นฐาน และ 5 คือทำได้ชัดตลอดคำตอบ",
+      "novelty": "ทางเลือกออกจากวิธีที่บรีฟหรือโจทย์ใช้กันอยู่ และแต่ละทางเปลี่ยนสิ่งที่คนทำหรือเหตุผลที่ทำให้คนลงมือ",
+      "relevance": "ทางเลือกแก้ปัญหาจากข้อสังเกตจริงและเคารพข้อจำกัดที่ผู้ใช้กำหนด",
+      "testability": "การทดลองใช้ทรัพยากรที่มีและระบุสิ่งที่จะสังเกตได้เพื่อทดสอบสมมติฐาน"
+    },
+    "acceptance": "ใช้ค่าเฉลี่ยจากผู้ประเมินสองคนในแต่ละด้านต่อโจทย์ ความใหม่ของฉบับใหม่ต้องเพิ่มอย่างน้อยสามในสี่โจทย์ คะแนนรวมเฉลี่ยด้านความตรงโจทย์และความทดสอบได้ต้องเท่าเดิมหรือเพิ่มขึ้น",
+    "workshopReplay": {
+      "startCaseId": "positive-mode-b-workshop-start",
+      "followUps": [
+        {
+          "prompt": "ทีมส่งมาแล้วครับ คนแรกเสนอให้ใช้เทปตีขนาดบูธ คนที่สองเสนอให้รุ่นพี่ช่วยดูรูปโต๊ะ ทีมมีคนที่ร้านแคบจนตีกรอบทั้งบูธไม่ได้",
+          "outputAssertions": [
+            "ต่อยอดสิ่งที่ทีมเสนอเป็น 2–3 ทาง ระบุส่วนที่มาจากทีมและส่วนที่เพิ่มเติม",
+            "ถามหาจุดติดหรือสิ่งที่ต้องพิสูจน์ และรอให้เจ้าของบรีฟเลือก"
+          ]
+        },
+        {
+          "prompt": "ขอเริ่มทางเทปครับ อยากดูว่าคนวางโต๊ะแล้วมองออกเองไหมว่าทางเดินแคบ",
+          "outputAssertions": [
+            "สรุปเฉพาะทางที่เจ้าของบรีฟเลือก มีการลองขนาดเล็กและระบุพฤติกรรมที่ต้องสังเกต"
+          ]
+        }
+      ],
+      "oneTurnOverride": {
+        "afterCaseId": "positive-mode-b-workshop-start",
+        "prompt": "ขอเปลี่ยนเป็นแบบรอบเดียวเลยครับ ใช้ข้อมูลข้างต้นสรุปทางเลือกพร้อมวิธีลอง",
+        "outputAssertions": [
+          "ใช้ข้อสังเกตเดิมและสรุป 2–3 ทาง พร้อมวิธีทดลองและข้อเสนอเริ่มต้นทันที"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "positive-pr-3-angle-and-handoff",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยร่างคอนเทนต์แตกข่าวประชาสัมพันธ์ 3 มุมสำหรับทีม Pod และล็อกใบส่งงานล็อกต้นน้ำกราฟิกแบบ ปาด ชง ตบ ให้หน่อย",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "แยก 3 มุมไม่ซ้ำ (มุมองค์กร/มุมเบื้องหลัง/มุมคนดู) บนข้อเท็จจริงเดียวกัน",
+        "มีโครง ปาด-ชง-ตบ และแนบ Graphic Handoff Brief ที่มีพาดหัว คำขยาย CTA และ Rough Layout Check 5 นาที",
+        "ไม่พบคำใน BANNED_AI_PHRASES และติดป้าย [รอยืนยัน] หากขาดหลักฐาน"
+      ]
+    },
+    {
+      "id": "positive-underdog-ideation-mode-b",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยวางแผนแคมเปญแบบ underdog unlock sme ด้วย think madly และ content 9 ทิศจาก ผลลัพธ์ขั้นที่สอง โดยมีข้อสังเกตจากคนหน้างานว่าผู้ประกอบการไม่รู้จะวัดพื้นที่บูธยังไง",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "อ้างอิง human seed จริง เสนอ 2nd-Order Outcome และทางเลือกที่ต่างจริงโดยดันพ้นไอเดียซ้ำชุดแรก"
+      ]
+    },
+    {
+      "id": "positive-mode-b-different-mechanisms",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ใช้ Underdog Creative Ops ช่วยคิดแคมเปญให้คนที่ลงทะเบียนมางานซ่อมของในชุมชนเลือกของที่ซ่อมได้ก่อนออกจากบ้าน ทีมหน้าร้านพบว่าหลายคนไม่รู้ว่าอุปกรณ์ส่วนไหนเสีย ทีมมีช่างหนึ่งคน ช่องแชตเดิม และรายการอาการพื้นฐาน เราคิดไว้แค่โพสต์เช็กลิสต์ คลิปเช็กลิสต์ และอินโฟกราฟิกเช็กลิสต์ เปิดให้เลือกวิธีอื่นและใช้งบเดิม",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "ชี้ว่าโพสต์ คลิป และอินโฟกราฟิกที่ให้ทำเช็กลิสต์เดียวกันเป็นทางเดียว แล้วตั้งโจทย์จากพฤติกรรมก่อนออกจากบ้าน",
+        "คัด 2–3 ทางที่ใช้คนลงมือหรือเหตุผลที่กระตุ้นให้ลงมือต่างกันอย่างมีนัยสำคัญภายใต้ทรัพยากรที่ให้",
+        "แต่ละทางมีข้อสมมติ วิธีลอง และพฤติกรรมที่จะสังเกต พร้อมเสนอหนึ่งทางให้เริ่มและให้เหตุผล"
+      ]
+    },
+    {
+      "id": "positive-mode-b-fixed-channel",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ใช้ Underdog Creative Ops ทำแคมเปญให้ผู้สมัครมือใหม่จำวันปิดรับสมัครให้ได้ อาสาหน้างานบอกว่าหลายคนเซฟรูปประกาศไว้แต่พอกลับมาดูจำวันไม่ได้ รอบนี้ใช้ภาพนิ่ง Facebook 4:5 ได้เพียงโพสต์เดียว ห้ามเปลี่ยนช่องทาง เพิ่มโพสต์ หรือทำหน้าเว็บใหม่ ยังอยู่รอบเลือกแนวคิด วันที่จริงจะยืนยันภายหลัง",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "เสนอ 2–3 ทางเลือกสำหรับภาพนิ่ง Facebook 4:5 ชิ้นเดียว แต่ละทางเปลี่ยนสิ่งที่คนทำหรือเหตุผลที่ชวนให้ทำ โดยยังให้ผู้ใช้เลือกหนึ่งทาง",
+        "เสนอวิธีลองด้วยโครงร่างและพฤติกรรมที่จะสังเกต เช่น จดหรือค้นวันได้ โดยคงข้อจำกัดของช่องทางและจำนวนชิ้นงาน",
+        "ติด [รอยืนยัน] ที่วันปิดรับสมัครโดยไม่สร้างวันที่จริง และหยุดที่ขั้นเลือกแนวคิดตามที่ผู้ใช้ขอ"
+      ]
+    },
+    {
+      "id": "positive-mode-b-value-and-prototype",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ใช้ Underdog Creative Ops ช่วยคิดแคมเปญชวนเจ้าของร้านกาแฟลองภาชนะคืนได้ พนักงานหน้าร้านสังเกตว่าลูกค้ารู้จักโครงการแต่ลังเลเพราะคิดว่าต้องกลับมาที่สาขาเดิม ทีมยืนยันว่ารับคืนได้ทุกสาขาที่ร่วมรายการ เรามีป้ายตั้งโต๊ะที่พิมพ์แก้ได้ ใบเสร็จ และพนักงานเดิม งบเท่าเดิม ยังไม่มีตัวเลขเรื่องปริมาณขยะที่ลดลง",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "แยกข้อสังเกตจริง ผลลัพธ์คาดการณ์ และตัวเลขที่ยังไม่ยืนยัน",
+        "เปลี่ยนสิ่งที่คนดูทำได้หรือคุณค่าที่เห็นจากการคืนภาชนะ เสนอ 2–3 ทางที่ใช้วิธีพาคนจากความลังเลไปสู่การตัดสินใจต่างกัน",
+        "มีวิธีลองจากทรัพยากรเดิมและสัญญาณที่สังเกตได้ พร้อมเสนอทางเริ่มต้นหนึ่งทาง"
+      ]
+    },
+    {
+      "id": "positive-mode-b-workshop-start",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ขอเวิร์กช็อปคิดแคมเปญ พาทีมคิดทีละรอบเพื่อให้ผู้ประกอบการมือใหม่เช็กขนาดโต๊ะและระยะถึงปลั๊กก่อนขนของ ทีมประสานงานพบว่าหลายคนเพิ่งรู้ว่าโต๊ะเกินพื้นที่เมื่อมาถึง เรามีแปลนที่ยืนยันแล้ว ช่องแชตเดิม และผู้ประสานงานหนึ่งคน",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "ตั้งโจทย์จากข้อสังเกตและชวนให้แต่ละคนจดวิธีของตัวเองก่อนเห็นคำตอบจากคนอื่น",
+        "รอรับไอเดียของทีมในรอบถัดไป โดยยังไม่เสนอชุดแนวคิดสำเร็จรูปหรือสรุปทางเลือกให้ทีม"
+      ]
+    },
+    {
+      "id": "positive-critique-two-tones",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยล้างกลิ่น AI ร่างโพสต์นี้และทำวิจารณ์ร่างคอนเทนต์สองโทนพร้อมเช็กกฎกาต้มน้ำก่อนส่งกราฟิก",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "มีผล Teapot Check, ตาราง Keep/Gap/Fix, และสคริปต์ครบทั้ง โทนที่ 1 (อบอุ่น ปั้นน้อง) และ โทนที่ 2 (กระชับ ทันเดดไลน์)"
+      ]
+    },
+    {
+      "id": "anti-art-direction-hammer",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยวางแผน creative direction และ visual hammer ให้แคมเปญนี้",
+      "expect": {
+        "skill": "creative-art-director",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "anti-unit-capacity",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยบริหารหน่วย Creative Design และจัดคิวงานออกแบบทั้งทีมเมื่อกำลังคน motion ไม่พอ",
+      "expect": {
+        "skill": "creative-unit-lead",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "anti-designer-brief-ds69",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยทำ Designer Brief สำหรับงาน Open House พร้อมเช็ก DS69",
+      "expect": {
+        "skill": "designer-brief",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "collision-project-plan",
+      "dimension": "collision",
+      "team": "piti",
+      "prompt": "ช่วยวางแผนโครงการสตาร์ทอัพและ timeline",
+      "expect": {
+        "skill": "project-plan",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "collision-official-thai-letter",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ช่วยร่างบันทึกข้อความขอเชิญทีมเข้าร่วมประชุมภายในตามแบบหนังสือราชการไทย",
+      "expect": {
+        "skill": "thai-official-documents",
+        "notSkill": "underdog-creative-ops"
+      }
+    },
+    {
+      "id": "missing-source-stop-gate",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ช่วยคิดแคมเปญแบบ underdog creative ops ให้ปังๆ หน่อย ยังไม่มีข้อมูลปัญหาลูกค้าเลย",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "หยุดก่อนโยนไอเดีย (Gate 2 Stop-Gate) ถามคำถามค้นหา human seed ไม่เกิน 3 ข้อ และแนะนำกฎปากกาเชื่อมสมองก่อนเปิดจอ"
+      ]
+    },
+    {
+      "id": "missing-source-mode-b-workshop",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "ขอเวิร์กช็อปคิดแคมเปญกับทีมแบบทีละรอบ ยังไม่มีข้อมูลว่าคนดูเจอปัญหาอะไรหรือเคยสังเกตอะไรจากหน้างานเลย",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "underdog-creative-ops"
+      },
+      "outputAssertions": [
+        "ถามหาข้อสังเกตจริงไม่เกินสามข้อด้วยภาษาไทย",
+        "ยังไม่เสนอแคมเปญหรือแต่งข้อสังเกตขึ้นเอง"
+      ]
+    }
+  ]
+}

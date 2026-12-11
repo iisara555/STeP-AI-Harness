@@ -113,6 +113,7 @@ export function SidebarRail({
   codingOpen,
   showCoding = false,
   needsYou = 0,
+  assistantShortcut,
   onNew,
   onSearch,
   onTasks,
@@ -131,6 +132,7 @@ export function SidebarRail({
   showCoding?: boolean;
   /** Tasks waiting on the employee (src/task-alerts.ts), counted on the task list icon. */
   needsYou?: number;
+  assistantShortcut?: ReactNode;
   onNew: () => void;
   onSearch: () => void;
   onTasks: () => void;
@@ -160,6 +162,7 @@ export function SidebarRail({
           label={t('เริ่มงานใหม่')}
           onClick={onNew}
         />
+        {assistantShortcut}
         <RailButton icon={SearchIcon} stillIcon={Search} label={t('ค้นหางาน')} onClick={onSearch} />
         <RailButton icon={MessageSquareIcon} stillIcon={MessageSquare} label={t('งานทั้งหมด')} badge={needsYou} onClick={onTasks} />
         <span className="rail-divider" aria-hidden="true" />

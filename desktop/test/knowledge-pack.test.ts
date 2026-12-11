@@ -1,13 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { OrganizationKnowledge } from '../electron/knowledge';
 import { buildKnowledgePackManifest, KnowledgePackManager, validateKnowledgePackManifest } from '../electron/knowledge-pack';
 import { defaultPolicy, parsePolicy } from '../electron/policy';
+
+test('every readable organization document is indexed, listed, and included in installations and packs', async () => {
+  const bundledRoot = resolve('..');
+  const routing = await import('../../src/modules/router/service.js');
+  const knowledge = new OrganizationKnowledge(bundledRoot, routing.loadDocumentCatalog);
+  const catalog = (await routing.loadDocumentCatalog()) as { id: string; path: string }[];
+  const documents = catalog.filter(entry => entry.path.startsWith('docs/knowledge/'));
+  const indexed = new Set((await knowledge.registry()).map(entry => entry.id));
+  const guide = await readFile(join(bundledRoot, 'docs/knowledge/README.md'), 'utf8');
+  const packageJson = JSON.parse(await readFile(join(bundledRoot, 'package.json'), 'utf8')) as { files: string[] };
+  const manifest = JSON.parse(
+    execFileSync(process.execPath, ['scripts/build-knowledge-pack.mjs'], { cwd: bundledRoot, encoding: 'utf8' }),
+  ) as { files: { path: string }[] };
+
+  const { resolveRoleFiles, resolveTeamFiles } = await import('../../src/modules/role-resolver.js');
+  const roleFiles = new Set((await resolveRoleFiles('all')).files.map((file: { relativePath: string }) => file.relativePath));
+  const teamFiles = new Set((await resolveTeamFiles('afp')).files.map((file: { relativePath: string }) => file.relativePath));
+
+  assert.ok(documents.length > 0);
+  for (const { id, path } of documents) {
+    assert.ok(indexed.has(id), `${id} must be readable in the AI registry`);
+    assert.ok(guide.includes(`](${path.slice('docs/knowledge/'.length)})`), `${path} must be listed in the guide`);
+    assert.ok(packageJson.files.includes(path), `${path} must be shipped with the npm package`);
+    assert.ok(roleFiles.has(path), `${path} must be installed in role workspaces`);
+    assert.ok(teamFiles.has(path), `${path} must be installed in team workspaces`);
+  }
+  assert.deepEqual(manifest.files.map(file => file.path).sort(), [...new Set(documents.map(entry => entry.path))].sort());
+});
 
 async function createSampleRepo(dir: string, docTitle: string, docBody: string) {
   await mkdir(join(dir, 'manifest'), { recursive: true });

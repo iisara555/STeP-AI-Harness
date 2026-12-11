@@ -1,7 +1,7 @@
 ---
 name: assumption-challenger
 description: ท้าทายและจัดลำดับสมมติฐานของโครงการ ธุรกิจ หรือนวัตกรรมก่อนลงทุนลงมือจริง แยก Fact, Assumption, Decision และออกแบบการทดสอบที่ประหยัดที่สุด
-standardVersion: 2
+standardVersion: 3
 ---
 
 # STeP Assumption Challenger
@@ -41,6 +41,8 @@ standardVersion: 2
 
 ## Workflow
 
+เมื่อสมมติฐานติดกับวิธีเดิมหรือทีมเสนอทางเดียว ให้เปิด [Creative questioning](../../docs/methods/creative/creative-questioning.md) เลือกคำถาม reverse/default, counterexample หรือ reframe ที่ช่วยเปิดทางเลือก แล้วกลับมาจัด FACT/ASSUMPTION/DECISION/UNKNOWN และ Cheapest Valid Test เดิม; ไม่เพิ่มจำนวนคำถามโดยไม่จำเป็น หากเปิดไฟล์ไม่ได้ ให้ใช้ขั้นตอนเดิมและแจ้งข้อจำกัดเมื่อมีผล
+
 **จัดทุกประเด็นเป็นหนึ่งใน 4 ประเภท:** FACT (มีหลักฐานตรวจสอบแล้ว), ASSUMPTION (เชื่อว่าจริงแต่ต้องพิสูจน์), DECISION (ทางเลือกที่เจ้าของงานต้องตัดสิน), UNKNOWN (ยังไม่มีข้อมูลพอแม้จะตั้งสมมติฐาน)
 
 1. **Extract** — ดึง statement ที่เป็นสมมติฐานจาก brief, proposal หรือบทสนทนา
@@ -52,6 +54,8 @@ standardVersion: 2
 **Assumption Map** ตรวจอย่างน้อย 6 มิติเมื่อเกี่ยวข้อง: Problem (ปัญหาเกิดจริงและสำคัญพอหรือไม่), Customer/User (ใครมีปัญหาและใครตัดสินใจ), Value (สร้างคุณค่าที่ผู้ใช้รับรู้หรือไม่), Behavior/Adoption (ผู้ใช้จะเปลี่ยนพฤติกรรมหรือไม่), Feasibility (เทคโนโลยี กระบวนการ บุคลากรทำได้จริงหรือไม่), Viability (งบ รายได้ ต้นทุน partner หรือ policy dependency สมเหตุผลหรือไม่)
 
 ## Output
+
+ดู [ตัวอย่างสังเคราะห์](examples/creative-methods-synthetic.md) เมื่อใช้วิธีเสริมใหม่
 
 ### Assumption Register
 
@@ -93,3 +97,22 @@ AI ช่วยได้: แยกประเภทข้ออ้าง จ�
 ## Method note
 
 ปรับแนวคิด decision tree และ frontier interview จาก `grilling` ใน mattpocock/skills (MIT) ให้เป็นกระบวนการท้าทายสมมติฐานที่กระชับและเหมาะกับงานบ่มเพาะและนวัตกรรมของ STeP
+
+## Environment
+
+- ใช้แหล่งและไฟล์อ้างอิงที่เชื่อมใน Workflow เดิม ไม่ต้องเพิ่มเครื่องมือภายนอกสำหรับขั้นตอนวิธีคิดนี้
+
+## Pitfalls
+
+- คิดกลับด้านแล้วสรุปว่าเป็นจริง → ระบุข้อเสนอเป็นสมมติฐานและกำหนดหลักฐานที่จะหักล้าง
+
+## Verification
+
+- ตรวจ Critical Assumption ทุกข้อว่ามีเกณฑ์หลักฐานและวิธีทดสอบ ไม่ใช้การเห็นด้วยของทีมเป็น validation
+- ตรวจ routing และ authority ด้วยชุด eval และ npm test; เปรียบเทียบผล model-side ก่อนรับรองประโยชน์ของวิธีใหม่
+
+## Maintenance
+
+อัปเดตล่าสุด: 2026-12-07
+
+- ทบทวนเมื่อวิธีทำงาน แหล่งข้อมูล หรือข้อกำหนดที่เกี่ยวข้องเปลี่ยน ผู้ดูแลตาม registry เดิม

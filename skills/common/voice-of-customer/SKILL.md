@@ -1,7 +1,7 @@
 ---
 name: voice-of-customer
 description: สังเคราะห์เสียงลูกค้า Feedback Survey Complaint และบทสนทนาเป็นธีม Pain, Need, Expectation และ Opportunity โดยรักษาความหมายเดิมและระวัง Sample Bias/PII
-standardVersion: 2
+standardVersion: 3
 ---
 
 # STeP Voice of Customer
@@ -40,6 +40,8 @@ standardVersion: 2
 
 ## Workflow
 
+เมื่อ feedback มีประเด็นความต้องการเชิงลึกที่ต้องตีความ ให้เปิด [Human insight discovery](../../../docs/methods/creative/human-insight-discovery.md) หลัง Privacy Gate แยก observation/quote จาก inferred tension และทางเลือกคำอธิบาย พร้อม source ID, sample gap และคำถามทดสอบ ไม่อ้าง insight หรือ prevalence จากสมมติฐาน หากเปิดไฟล์ไม่ได้ ให้ใช้ขั้นตอนเดิมและแจ้งข้อจำกัดเมื่อมีผล
+
 1. **Preserve Raw Meaning** — อย่า rewrite feedback ทุกชิ้นเป็นภาษาราชการก่อน coding เพราะอาจทำให้ pain จริงหาย
 2. **Code by Meaning** — จัดกลุ่มตามความหมาย: Need หรือ Job to be done, Friction หรือ Pain, Expectation, Positive driver, Confusion หรือ Information gap, Service failure, Improvement request
 3. **Separate Frequency from Severity** — เรื่องที่พูดบ่อยไม่จำเป็นต้องรุนแรงที่สุด และเรื่องรุนแรงอาจเกิดไม่บ่อย **หาก sample ไม่ represent ลูกค้าทั้งหมด ห้ามใช้คำว่า "ลูกค้าส่วนใหญ่"**
@@ -48,6 +50,8 @@ standardVersion: 2
 6. **Opportunity** — เสนอ improvement เป็น hypothesis ไม่ใช่สรุปว่าลูกค้าจะชอบแน่นอน
 
 ## Output
+
+ดู [ตัวอย่างสังเคราะห์](examples/creative-methods-synthetic.md) เมื่อใช้วิธีเสริมใหม่
 
 ```markdown
 # Voice of Customer Summary
@@ -100,3 +104,22 @@ AI ช่วยได้: สังเคราะห์ธีม จัดล�
 ## Method note
 
 ใช้หลัก knowledge-gap questionnaire และ evidence-preserving synthesis มาปรับเป็น VOC workflow สำหรับงานบริการและลูกค้าสัมพันธ์ของ STeP
+
+## Environment
+
+- ใช้แหล่งและไฟล์อ้างอิงที่เชื่อมใน Workflow เดิม ไม่ต้องเพิ่มเครื่องมือภายนอกสำหรับขั้นตอนวิธีคิดนี้
+
+## Pitfalls
+
+- สรุปความรู้สึกจากข้อความเดียว → เก็บหลักฐาน คำอธิบายอื่น และข้อจำกัด sample
+
+## Verification
+
+- ตรวจ insight กับรหัสหลักฐานไม่ระบุตัวตน และตรวจว่า hypotheses ไม่ถูกยกระดับเป็นข้อเท็จจริง
+- ตรวจ routing และ authority ด้วยชุด eval และ npm test; เปรียบเทียบผล model-side ก่อนรับรองประโยชน์ของวิธีใหม่
+
+## Maintenance
+
+อัปเดตล่าสุด: 2026-12-07
+
+- ทบทวนเมื่อวิธีทำงาน แหล่งข้อมูล หรือข้อกำหนดที่เกี่ยวข้องเปลี่ยน ผู้ดูแลตาม registry เดิม

@@ -45,6 +45,7 @@ documents:
   # AFP ไม่ได้ส่งนโยบายฉบับ STeP (25 ก.ย. 2569) — ใช้ลำดับชั้นระเบียบของหน่วยงานเหนือขึ้นไป (มช.) เป็นกรอบ
   afp-regulation-hierarchy:
     title: "ลำดับชั้นระเบียบงานการเงินและพัสดุ (ฉบับทำงาน — มีแต่ชื่อฉบับ ไม่มีเนื้อความ)"
+    keywords: [ลำดับระเบียบ, ระเบียบการเงินขัดกัน]
     path: docs/knowledge/afp-regulation-hierarchy.md
     owner: afp
     type: working-index
@@ -217,7 +218,8 @@ documents:
 
   afp-operational-circulars:
     title: 'แนวปฏิบัติงาน AFP: Lead Time, หมวดค่าใช้จ่าย A/B/BV/C และ E-Signature'
-    keywords: [ส่งเอกสารเบิกล่วงหน้า, ส่งเบิก, เบิกจ่าย, ระยะเวลาดำเนินการ, หมวด A]
+    status: active-reference
+    keywords: [ส่งเอกสารเบิกล่วงหน้า, ส่งเบิก, เบิกจ่าย, ระยะเวลาดำเนินการ, Lead Time, จ้างเหมารถตู้, เช่ารถตู้, ค่าตอบแทนวิทยากร, E-Signature, เซ็นเอกสารออนไลน์, หมวด A]
     path: docs/knowledge/afp-operational-circulars.md
     owner: afp
     documentType: team-circular
@@ -228,7 +230,8 @@ documents:
       ค่าตอบแทนวิทยากร การจ้างเหมารถตู้ ข้อควรระวังการยืมเงิน E-Signature ใน STeP MIS และเงินชดเชยคอมพิวเตอร์พกพา
   afp-category-a:
     title: 'แนวปฏิบัติ AFP หมวด A (A1–A19): ค่าใช้จ่ายที่ผ่านเงินยืมได้เลย อัตรา และเอกสารประกอบ'
-    keywords: [หมวด A, ผ่านเงินยืม, ค่าอาหารว่าง, ค่าอาหารจัดประชุม, เลี้ยงรับรอง, ค่าลงทะเบียน, นักศึกษาฝึกงาน, นักศึกษาปฏิบัติงาน, ที่พักต่างจังหวัด, เบี้ยเลี้ยงเดินทาง, บริการภายใน มช]
+    status: active-reference
+    keywords: [หมวด A, หมวด A19, เพดานเบิก A19, A19 ไม่เกิน, ผ่านเงินยืม, ค่าอาหารว่าง, ค่าอาหารจัดประชุม, เลี้ยงรับรอง, ค่าลงทะเบียน, นักศึกษาฝึกงาน, นักศึกษาปฏิบัติงาน, ที่พักต่างจังหวัด, เบี้ยเลี้ยงเดินทาง, บริการภายใน มช]
     path: docs/knowledge/afp-category-a.md
     owner: afp
     documentType: team-circular
@@ -240,6 +243,7 @@ documents:
       ที่พัก เบี้ยเลี้ยง เอกสารยืม–เคลียร์ และตัวอย่างใบเสร็จที่รับได้
   afp-bv-travel-reason:
     title: 'เหตุผลการเดินทาง หมวด BV (ค่าพาหนะ): เขียนให้ครบ 5 ส่วน'
+    status: active-reference
     keywords: [เหตุผลการเดินทาง, เขียนเหตุผล, ค่าพาหนะ, หมวด BV]
     path: docs/knowledge/afp-bv-travel-reason.md
     owner: afp
@@ -252,6 +256,7 @@ documents:
       และตัวอย่างที่สั้นเกินไป
   cc-iso-document-register:
     title: ทะเบียนเอกสารระบบคุณภาพ ทีม CC (ISO Document Register)
+    status: active-reference
     keywords: [รหัสเอกสาร QP, แบบฟอร์ม FM, WI, Revision]
     path: docs/knowledge/cc-iso-document-register.md
     owner: qs
@@ -266,6 +271,7 @@ documents:
   # ผังผู้บริหาร: สร้างจาก manifest/organization.yaml → executiveOversight (test/executive-board-document.test.js ตรวจว่าตรงกัน)
   step-executive-board:
     title: "คณะผู้บริหาร STeP และผู้กำกับดูแลแต่ละทีม (ผู้อำนวยการ รองผู้อำนวยการ ผู้ช่วยผู้อำนวยการ ผู้จัดการ)"
+    keywords: [หัวหน้าสูงสุดของ STeP, คณะผู้บริหาร, ผอ., ผู้กำกับดูแลทีม, สายบังคับบัญชา]
     path: docs/knowledge/step-executive-board.md
     owner: ga
     type: organization-reference
@@ -283,6 +289,7 @@ documents:
   # เอกสารความรู้องค์กรใน docs/ ที่ผู้ดูแลยืนยันว่าเป็นเอกสารเผยแพร่ พนักงานทุกคนอ่านได้ (2026-10-02)
   step-teams-directory:
     title: "รายชื่อ 22 ทีมของ STeP และ RSP North กลุ่มงาน 5 กลุ่ม และขอบเขตการทำงานร่วมกับ AI"
+    keywords: [องค์กรมีทีมอะไรบ้าง, รายชื่อทีม, หน้าที่ทีม, ขอบเขตบริการ, โอนงานให้ทีมอื่น, ส่งต่องานข้ามทีม]
     path: docs/knowledge/teams.md
     owner: ga
     type: organization-reference
@@ -298,7 +305,7 @@ documents:
 
   step-public-profile:
     title: "ข้อมูลทั่วไปของ STeP จากแหล่งสาธารณะ (พันธกิจ บริการ ช่องทางทางการ)"
-    keywords: [พันธกิจ, วิสัยทัศน์, อุทยานวิทยาศาสตร์และเทคโนโลยี, บริการของอุทยาน, ที่อยู่, แผนที่, การเดินทาง, เส้นทาง, พิกัด, ติดต่อ, เบอร์โทร, อีเมล, Google Maps]
+    keywords: [พันธกิจ, วิสัยทัศน์, อุทยานวิทยาศาสตร์และเทคโนโลยี, บริการของ STeP, STeP มีภารกิจ, เป้าหมายระยะยาวของ STeP, บริการของอุทยาน, ที่อยู่, แผนที่, การเดินทาง, เส้นทาง, พิกัด, ติดต่อ, เบอร์โทร, อีเมล, Google Maps]
     path: docs/knowledge/step-public-profile.md
     owner: cc
     type: organization-reference
@@ -315,6 +322,7 @@ documents:
 
   project-code-scheme:
     title: "โครงสร้างรหัสโครงการ (Project Code) ปีงบประมาณ 2569–2570"
+    keywords: [เลขโครงการแต่ละหลัก, องค์ประกอบรหัสโครงการ, รหัสแหล่งทุน, รหัสงบประมาณ]
     path: docs/knowledge/project-code-scheme.md
     owner: afp
     type: working-index
@@ -331,6 +339,7 @@ documents:
 
   step-context:
     title: "บริบทองค์กร STeP โดยสังเขป (หน่วยงาน งานหลัก ผู้รับสาร)"
+    keywords: [บริบทองค์กร STeP, ชื่อหน่วยงาน, ภาพรวม STeP, STeP มช]
     path: docs/knowledge/step-context.md
     owner: ga
     type: organization-reference
@@ -363,6 +372,7 @@ documents:
   # --- STeP Quality Layer v0.1 ---
   hr-service-channels:
     title: "ระบบและช่องทางติดต่อฝ่ายบุคคล งานด้านบุคคลของทีม HD (HR Service Channels)"
+    keywords: [ติดต่อ HR, ติดต่อทีม HD, ระบบงานบุคคล, วันหยุดนักขัตฤกษ์, วันหยุดเพิ่มเติม]
     owner: hd
     type: internal-practice
     process: people.personnel-welfare
@@ -426,6 +436,7 @@ documents:
 
   step-career-path-2569:
     title: "ประกาศอุทยานวิทยาศาสตร์และเทคโนโลยี มหาวิทยาลัยเชียงใหม่ ว่าด้วย เส้นทางความก้าวหน้าในสายอาชีพ (Career path) ของอุทยานฯ"
+    keywords: [เส้นทางการเติบโตของพนักงาน, อยากเลื่อนระดับ, เลื่อนขั้น, ขั้นความเชี่ยวชาญ, ค่าตำแหน่ง]
     owner: hd
     type: organization-announcement
     process: people.personnel-welfare
@@ -526,6 +537,7 @@ documents:
 
   qms-working-reference:
     title: "แผนที่ ISO 9001:2015 กับเอกสารของ STeP (ใช้แทน Quality Manual)"
+    keywords: [เทียบข้อกำหนด ISO กับเอกสาร STeP, แผนที่ข้อกำหนด ISO 9001, ISO clause mapping]
     path: docs/knowledge/qms-working-reference.md
     owner: qs
     type: working-index
@@ -635,6 +647,7 @@ documents:
 
   step-facility-equipment-inventory-2020:
     title: "ข้อมูลเครื่องมือ เครื่องจักร ภายในพื้นที่อาคารอำนวยการอุทยานวิทยาศาสตร์ภาคเหนือ (จ.เชียงใหม่)"
+    keywords: [ห้องปฏิบัติการ, โรงงานต้นแบบ, ศูนย์เครื่องมือ, เครื่องพิมพ์ 3 มิติ, ตรวจคุณภาพอาหาร]
     owner: les
     coOwners: [foodfabr]
     type: facility-equipment-inventory

@@ -356,6 +356,8 @@ export const CHECKPOINT_SYSTEM = [
   "## Employee instructions: requirements, preferences, format, tone and things to avoid, in the employee's own words where short.",
   '## Exact facts: every amount, number, date, percentage, quantity, name of a document or regulation and clause number (ข้อ, มาตรา, เลขที่) that the work uses, copied exactly as written, never rounded or reworded.',
   '## Decisions: what was decided and why.',
+  '## Files & verified facts: workspace file paths, line/sheet references, host-computed totals and artifact filenames discovered or created.',
+  '## Resolved errors: concrete error codes, root causes and fixes already completed so they are not repeated.',
   '## Done so far: drafts, files, sections finished, what each contains.',
   '## Open: unanswered questions, next steps, and limits of the evidence (what was not checked or not found).',
   'If the data starts with a previous checkpoint (role "summary"), return that checkpoint updated: keep every item that is still true, change what the newer turns changed, add what they added.',

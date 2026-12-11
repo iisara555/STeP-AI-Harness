@@ -1,7 +1,7 @@
 ---
 name: learning-designer
 description: ออกแบบการเรียนรู้ การอบรม Onboarding Workshop และ Microlearning จากเป้าหมายการทำงานจริง โดยกำหนด Learning Outcome, Practice, Feedback และ Assessment ที่วัดได้
-standardVersion: 2
+standardVersion: 3
 ---
 
 # STeP Learning Designer
@@ -43,6 +43,8 @@ standardVersion: 2
 
 ## Workflow
 
+เฉพาะการออกแบบฝึกทักษะความคิดสร้างสรรค์/การวิจารณ์งาน ให้เปิด [Creative taste practice](../../../docs/methods/creative/creative-taste-training.md) เลือกแบบฝึกจาก outcome ที่สังเกตได้และมี feedback กับ revision จริง; ใช้ข้อมูลสังเคราะห์หรือที่ได้รับอนุญาต ไม่ใช้คะแนนฝึกเป็นการประเมินบุคลากร หากเปิดไฟล์ไม่ได้ ให้ใช้ขั้นตอนเดิมและแจ้งข้อจำกัดเมื่อมีผล
+
 1. **Mission** — สรุปเหตุผลของการเรียนรู้เป็น 1 ประโยคที่โยงกับงานจริง
 2. **Learning Outcomes** — เขียนให้สังเกตได้ เช่น ทำได้ เลือกได้ ตรวจได้ อธิบายได้ ปฏิบัติตามขั้นตอนได้ หลีกเลี่ยง outcome ที่วัดยากอย่าง "เข้าใจดีขึ้น" โดยไม่มีพฤติกรรมประกอบ
 3. **Prior Knowledge** — ระบุสิ่งที่ผู้เรียนรู้อยู่แล้ว สิ่งที่ไม่ต้องสอนซ้ำ และ misconception ที่อาจมี
@@ -53,6 +55,8 @@ standardVersion: 2
 **Learning Architecture** เลือกให้เหมาะกับงาน: Microlearning (5-15 นาทีต่อ 1 outcome), Workshop (activity ร่วมกับ reflection), Onboarding (จากสิ่งจำเป็นวันแรก → งานจริง → reference ระยะยาว), Job Aid (checklist หรือ quick reference หน้างาน), Practice Series (ใช้ spacing และ retrieval practice เมื่อทักษะต้องจำระยะยาว)
 
 ## Output
+
+ดู [ตัวอย่างสังเคราะห์](examples/creative-methods-synthetic.md) เมื่อใช้วิธีเสริมใหม่
 
 ### Learning Blueprint
 
@@ -98,3 +102,22 @@ AI ช่วยได้: ออกแบบหลักสูตร กำห�
 ## Method note
 
 ได้แรงบันดาลใจจากหลัก mission-grounded learning, retrieval practice และ feedback loop ใน `teach` ของ mattpocock/skills (MIT) และปรับให้เป็นงานอบรมองค์กร STeP แบบไม่สร้าง learning workspace ซับซ้อน
+
+## Environment
+
+- ใช้แหล่งและไฟล์อ้างอิงที่เชื่อมใน Workflow เดิม ไม่ต้องเพิ่มเครื่องมือภายนอกสำหรับขั้นตอนวิธีคิดนี้
+
+## Pitfalls
+
+- ให้ท่องศัพท์ Creative แทนการฝึก → ให้เลือกงานตาม brief อธิบาย trade-off และแก้ชิ้นงาน
+
+## Verification
+
+- ตรวจว่า outcome มี practice, feedback และ evidence of learning โดยไม่สรุปผลการปฏิบัติงานรายบุคคล
+- ตรวจ routing และ authority ด้วยชุด eval และ npm test; เปรียบเทียบผล model-side ก่อนรับรองประโยชน์ของวิธีใหม่
+
+## Maintenance
+
+อัปเดตล่าสุด: 2026-12-07
+
+- ทบทวนเมื่อวิธีทำงาน แหล่งข้อมูล หรือข้อกำหนดที่เกี่ยวข้องเปลี่ยน ผู้ดูแลตาม registry เดิม

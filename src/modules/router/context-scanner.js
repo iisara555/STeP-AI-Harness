@@ -81,6 +81,15 @@ export const QUALIFIED_INTENT_RULES = [
       ['ฟอร์ม', 'แบบฟอร์ม', 'เว็บ', 'เว็บไซต์', 'ล็อกอิน'],
     ],
   },
+  // Campaign ideation may mention posts as source material or delivery constraints.
+  {
+    intent: 'creative-ideation',
+    any: ['เวิร์กช็อปคิดแคมเปญ'],
+    allAny: [
+      ['underdog-creative-ops', 'underdog creative ops'],
+      ['คิดแคมเปญ', 'ทำแคมเปญ', 'วางแผนแคมเปญ'],
+    ],
+  },
   {
     intent: 'social-writing',
     allAny: [

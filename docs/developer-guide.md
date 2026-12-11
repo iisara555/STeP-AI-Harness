@@ -4,17 +4,17 @@
 
 ## Version / inventory
 
-This guide references Harness source **v0.7.7** and STeP Desktop **v0.6.56**.
+This guide references Harness source **v0.7.7** and STeP Desktop **v0.6.61**.
 
 | รายการใน Harness source | จำนวน |
 | --- | --- |
 | ทีม | **22 ทีม** |
 | กลุ่ม routing | **5 กลุ่ม** |
-| Skills | **58 Skills** |
+| Skills | **60 Skills** |
 | Playbooks | **5 Playbooks** |
 | Actions | **4 Actions** |
 
-Router มีเส้นทางเลือก Skill 57 รายการ ส่วน `step-router` เป็น routing/orchestration Skill
+Router มีเส้นทางเลือก Skill 59 รายการ ส่วน `step-router` เป็น routing/orchestration Skill
 
 ต้นทาง: [Skills](../manifest/skills.yaml) · [Router index](../manifest/router-index.yaml) · [Playbooks](../manifest/playbooks.yaml) · [Actions](../manifest/actions.yaml)
 

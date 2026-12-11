@@ -14,6 +14,29 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 - ชุดติดตั้งมีไฟล์ให้เปิดไฟล์เดียวที่หน้าแรก (`Install-STeP-AI`): ตัวอัปเดต แจ้งปัญหา และตรวจก่อนแนบ ย้ายไปอยู่ในโฟลเดอร์ `Tools` และเครื่องที่อัปเดตจะลบไฟล์เดิมที่หน้าแรกให้เอง (ย้อนกลับได้)
 - ตัวติดตั้งและ START-HERE ชี้ไปที่ไฟล์เดียว `Install-STeP-AI` ไม่มีข้อความ "วิธีติดตั้งแบบนี้เลิกใช้แล้ว" ขัดกันอีก หน้าต่างติดตั้ง อัปเดต และแจ้งปัญหาใช้ภาษาไทยทั้งหมด และ `step-ai --help` แยกคำสั่งของพนักงานออกจากคำสั่งผู้ดูแลระบบ
 
+## Desktop v0.6.61 (2026-12-08)
+
+- แก้บั๊กภาพมาสคอตซ้อนกันสองตัวในแถบด้านข้าง (ถอดกฎ `.assistant-shortcut img { display: block; }` ที่ชนะ `.assistant-mascot-still { display: none; }` และเพิ่ม regression check ใน `desktop/test/active-assistant-smoke.mjs`)
+- เปลี่ยนมาสคอตผู้ช่วยเป็นแอนิเมชันสไตล์ Stop Motion จากภาพขนนุ่มจริง 6 ท่า (`greeting`, `thinking`, `working`, `success`, `sleep`, `alert`) ที่ตัดขอบสะอาดรองรับ Dark Mode พร้อมลำดับเฟรมตามสถานะการทำงานจริง (`useMascotActivityMood` + `STOP_MOTION_LOOPS`) ใน `desktop/src/active-assistant.tsx` และ `desktop/src/App.tsx` โดยถอด rig 3 ชิ้นแยกหู/ตา SVG ออกทั้งหมดและยังคงเคารพ `prefers-reduced-motion: reduce`
+
+## Desktop v0.6.60 (2026-12-08)
+
+- มาสคอตผู้ช่วยมีชีวิตตลอดเวลา (`desktop/src/active-assistant.tsx`, `desktop/src/assistant-mascot.css`): แยกหัวและหูซ้าย–ขวาคู่กับชั้นตา SVG ที่กลอกตามองตามเมาส์/กวาดสายตาอัตโนมัติ กระพริบตาและกระพริบซ้ำ ยกหูข้างเดียว เอียงคอ กระดิกหู และหายใจต่อเนื่องทั้งในแถบด้านข้างและกล่องผู้ช่วย (เคารพ `prefers-reduced-motion: reduce`)
+- รวมอัปเกรด Skill `underdog-creative-ops` เป็น v4.3 จาก [PR #498](https://github.com/iisara555/STeP-AI-Harness/pull/498) (การคิดแคมเปญรอบเดียวและโหมดเวิร์กช็อปร่วมกับทีม พร้อมตัวอย่างสังเคราะห์สองแบบและชุดตรวจ)
+
+## Desktop v0.6.59 (2026-12-08)
+
+- เพิ่ม Skill `underdog-creative-ops` (Standard v3, `Underdog Creative Ops v4.2 Complete Edition`) สำหรับทีม CC/ครีเอทีฟ ครอบคลุม Underdog Unlock SME Playbooks (`Think Madly`, `Content 9 ทิศ`, `2nd-Order Outcome`, `6 Reverse Outcomes`, `Zero-Budget 3-Layer Diff`), จังหวะ **ปาด–ชง–ตบ (System 1/2)**, แตกข่าว PR 3 มุมข้าม Pod, คำถาม **Grill-Me**, ล้างกลิ่น AI ภาษาไทย, กฎกาต้มน้ำพร้อมสคริปต์ฟีดแบ็ก 2 โทน, แม่แบบ **Graphic Handoff Brief v4.1** ใน `templates/` และตัวตรวจ `scripts/audit_output.py` พร้อมชื่อไทย "ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)"
+
+## Desktop v0.6.58 (2026-12-08)
+
+- ผู้ช่วยส่วนตัว (Active Assistant v2): มาสคอตขยับหูทักทายอัตโนมัติ (ไม่มีปุ่มกระดิกหู), แสดงป้ายจำนวนรายการที่ทางเข้า, กล่องงานรวม Calendar + Gmail + Tasks พร้อมร่างคำขอ/คำตอบที่เตรียมไว้ล่วงหน้า, ปุ่ม "ตรวจตอนนี้เลย" และแท็บตั้งค่างานอัตโนมัติรายตัว
+- Skill `creative-unit-lead` (Creative Operations & Creative Leadership Intelligence): รองรับการสแกนไฟล์อ้างอิงซ้อนชั้นใน `references/leadership/*.md`, ชื่อแสดงผลภาษาไทย "บริหารหน่วยสร้างสรรค์และภาวะผู้นำ (Creative Ops)", และคำค้นหา/trigger สำหรับ Creative Operations และภาวะผู้นำงานสร้างสรรค์
+
+## Desktop v0.6.57 (2026-12-06)
+
+- ผู้ช่วยหูตูบอยู่ใต้ปุ่มเริ่มงานใหม่ เปิดดูนัดซ้อนและคำเชิญที่ยังไม่ได้ตอบได้เมื่อองค์กรเปิดใช้และคุณอนุญาตให้อ่านปฏิทิน
+
 ## Desktop v0.6.56 (2026-12-05)
 
 - Skill ใหม่ใช้มาตรฐาน Skill Authoring v3 ครบ 13 หัวข้อ ระบุเกณฑ์ตรวจผลของแต่ละขั้น ลิงก์เอกสารที่ต้องใช้โดยตรง และกำหนดความละเอียดของคำสั่งตามความเสี่ยง

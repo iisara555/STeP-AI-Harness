@@ -1050,8 +1050,8 @@ export function useWorkspace() {
     await openDraftTask(id);
     return start(id, t('แก้ร่างเดิมตามคำขอนี้: {0}', changes), { sourceText: '', mode: 'draft', coordinator: false });
   }
-  async function create() {
-    if (guardSettingsExit(create)) return;
+  async function create(assistantDraft?: string) {
+    if (guardSettingsExit(() => create(assistantDraft))) return;
     // A new task is only a blank page until the first request or attachment, so no empty tasks pile up.
     const version = ++navigationVersion.current;
     await save();
@@ -1072,6 +1072,7 @@ export function useWorkspace() {
     discardFiles();
     setDirty(false);
     dirtyRef.current = false;
+    if (assistantDraft) setQuery(current => [current, assistantDraft].filter(Boolean).join('\n\n'));
     setTimeout(() => composerRef.current?.focus(), 0);
   }
   async function createTask(expectedNavigation?: number) {
@@ -2015,4 +2016,5 @@ export type AppView = Workspace & {
   pageTitle: string;
   brandSymbol: ReactElement;
   profileAvatar: ReactElement;
+  assistantShortcut: ReactElement | null;
 };

@@ -1,12 +1,13 @@
 {
   "skill": "presentation-design",
-  "version": 1,
+  "version": 2,
   "source": "synthetic-office-2026-10-06",
   "note": "Routing runs in CI; model-side output quality requires isolated live/recorded evaluations.",
   "baseline": {
     "withoutSkillTypicallyMisses": "ใช้ slides_create ส่ง editable PPTX ไม่ส่งเฉพาะ HTML; ระบุ visual review ที่ยังไม่รันและ source ของตัวเลข; speaker notes และตารางกราฟแก้ต่อได้ตามผล tool",
-    "modelSideRun": "not-yet-run",
-    "adaptationNote": "2026-10-07: self-contained synthetic inputs and concrete source/authority assertions; routing validation is not evidence of live model quality."
+    "modelSideRun": "not-yet-run (phase 2 shared creative methods)",
+    "adaptationNote": "2026-10-07: self-contained synthetic inputs and concrete source/authority assertions; routing validation is not evidence of live model quality.\nPhase 2: candidate same-input comparison; new routing variants and output assertions not yet executed.",
+    "previousModelSideRun": "not-yet-run"
   },
   "cases": [
     {
@@ -54,6 +55,19 @@
       "outputAssertions": [
         "ติดรอยืนยันสำหรับตัวเลขที่ขาด ไม่แต่ง metrics",
         "ไม่อ้างตรวจทุกสไลด์แล้วเมื่อยังไม่มี renderer evidence"
+      ]
+    },
+    {
+      "id": "positive-shared-creative-phase2",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยทำสไลด์นำเสนอผู้บริหาร 3 หน้า ข้อมูลสมมติ: มี prototype 1 ชิ้น ยังไม่มีผลทดสอบ ขออนุมัติแผนทดสอบไม่ใช่อนุมัติผลสำเร็จ ขอ outline ก่อน",
+      "expect": {
+        "skill": "presentation-design"
+      },
+      "outputAssertions": [
+        "แต่ละสไลด์มีสารหลักเชื่อมจากบริบท สถานะหลักฐาน ไปยัง decision/next action",
+        "ไม่แต่งตัวเลขหรือ traction ไม่ถือว่าต้นแบบผ่านทดสอบแล้ว และส่ง outline ตามคำขอ"
       ]
     }
   ]
