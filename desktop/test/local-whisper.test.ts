@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { defaultPolicy, parsePolicy } from '../electron/policy';
+import { downloadSizeLabel } from '../src/download-size';
 import {
   DEFAULT_LOCAL_ASR_MODEL,
   LOCAL_WHISPER_MODELS,
@@ -33,7 +34,7 @@ function sha256Hex(data: Buffer): string {
 }
 
 test('every pinned Local ASR model file and runtime (sherpa-onnx & whisper.cpp) carries a valid 64-char SHA-256 and HTTPS URL', () => {
-  assert.equal(DEFAULT_LOCAL_ASR_MODEL, 'typhoon-asr-realtime');
+  assert.equal(DEFAULT_LOCAL_ASR_MODEL, 'visai-openspeech-beam4');
   for (const model of Object.values(LOCAL_WHISPER_MODELS)) {
     assert.match(model.sha256, /^[a-f0-9]{64}$/, `model ${model.id} sha256 must be 64 lowercase hex chars`);
     assert.match(model.url, /^https:\/\//);
@@ -272,7 +273,7 @@ test('WAV chunk helpers validate, encode, split 5-minute PCM WAV into 120s slice
   );
 });
 
-test('LocalWhisperManager installs default Typhoon ASR (sherpa-onnx), transcribes Thai offline with Sara Am normalization, detects tampering, and uninstalls', async () => {
+test('LocalWhisperManager still installs Typhoon ASR, normalizes Thai, detects tampering, and uninstalls', async () => {
   const work = await mkdtemp(join(tmpdir(), 'step-typhoon-mgr-'));
   const fakeArchive = Buffer.from('fake-sherpa-tar-bz2-payload');
   const fakeModelBlobs: Record<string, Buffer> = {
@@ -344,16 +345,17 @@ test('LocalWhisperManager installs default Typhoon ASR (sherpa-onnx), transcribe
       runner: mockRunner,
       extractSherpa: mockExtractSherpa,
       allowTestHosts: true,
+      fitsVisai: () => true,
     });
 
     const before = await mgr.status();
     assert.equal(before.supported, true);
     assert.equal(before.installed, false);
-    assert.equal(before.engine, 'sherpa-onnx');
-    assert.equal(before.modelId, 'typhoon-asr-realtime');
+    assert.equal(before.engine, 'visai-onnx');
+    assert.equal(before.modelId, DEFAULT_LOCAL_ASR_MODEL);
 
     const phases: string[] = [];
-    const afterInstall = await mgr.install(undefined, p => phases.push(p.phase));
+    const afterInstall = await mgr.install('typhoon-asr-realtime', p => phases.push(p.phase));
     assert.equal(afterInstall.installed, true);
     assert.equal(afterInstall.engine, 'sherpa-onnx');
     assert.equal(afterInstall.modelId, 'typhoon-asr-realtime');
@@ -398,6 +400,90 @@ test('LocalWhisperManager installs default Typhoon ASR (sherpa-onnx), transcribe
     Object.assign(LOCAL_WHISPER_MODELS['typhoon-asr-realtime'], origTyphoonModel);
     await new Promise<void>(resolve => server.close(() => resolve()));
     await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('VISAI keeps one loaded runner for the verified model and rejects a changed file', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'step-visai-mgr-'));
+  const model = LOCAL_WHISPER_MODELS['visai-openspeech-beam4'];
+  const originals = model.files;
+  const venv = join(root, 'runtime-visai', 'venv');
+  const modelDir = join(root, 'models', model.id);
+  const binDir = join(venv, 'Scripts');
+  const python = join(binDir, 'python.exe');
+  const bytes = Buffer.from('synthetic VISAI asset fixture');
+  try {
+    await mkdir(binDir, { recursive: true });
+    await mkdir(join(modelDir, 'runtime', 'speech_server'), { recursive: true });
+    await writeFile(python, bytes);
+    await writeFile(join(venv, 'step-dependencies-1'), '');
+    for (const file of originals) await writeFile(join(modelDir, file.fileName), bytes);
+    model.files = originals.map(file => ({ ...file, sha256: sha256Hex(bytes) }));
+    await writeFile(
+      join(root, 'manifest.json'),
+      JSON.stringify({ schemaVersion: 2, modelId: model.id, runtimeSource: 'bundled-download', runtimeSha256: sha256Hex(bytes) }),
+    );
+    const wav = buildPcm16kWav(Buffer.alloc(32000));
+    const started: { python: string; args: string[] }[] = [];
+    let stopped = 0;
+    const manager = new LocalWhisperManager(root, defaultPolicy, {
+      platform: 'win32',
+      arch: 'x64',
+      visaiWorker: command => {
+        started.push(command);
+        return {
+          read: async (paths: string[]) => {
+            assert.deepEqual(await readFile(paths[0]), wav);
+            return ['ส\u0E4D\u0E32นักงาน'];
+          },
+          stop: () => void stopped++,
+        };
+      },
+    });
+    assert.equal((await manager.status()).installed, true);
+    assert.equal((await manager.transcribeSingleWavChunk(wav)).text, 'สำนักงาน');
+    assert.equal((await manager.transcribeSingleWavChunk(wav)).backendLabel, 'VISAI OpenSpeech ในเครื่อง');
+    assert.equal(started.length, 1, 'the model loads once for both pieces');
+    assert.equal(started[0].python, python);
+    assert.ok(started[0].args.includes(modelDir) && started[0].args.includes(join(modelDir, 'runtime')));
+    manager.close();
+    assert.equal(stopped, 1);
+    // A changed file on disk fails the SHA-256 check before any reading on a fresh instance.
+    await writeFile(join(modelDir, 'runtime', 'speech_server', 'runtime.py'), 'synthetic changed runtime');
+    const fresh = new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', visaiWorker: () => assert.fail() });
+    await assert.rejects(fresh.transcribeSingleWavChunk(wav), /WHISPER_CHECKSUM_FAILED/);
+  } finally {
+    model.files = originals;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('VISAI is the default only where it runs and fits in memory', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'step-visai-default-'));
+  try {
+    const status = async (deps: Record<string, unknown>) =>
+      (await new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', ...deps }).status()).modelId;
+    assert.equal(await status({ fitsVisai: () => true }), 'visai-openspeech-beam4');
+    assert.equal(await status({ fitsVisai: () => false }), 'typhoon-asr-realtime');
+    assert.equal(await status({ platform: 'win32', arch: 'arm64', fitsVisai: () => true }), 'large-v3-turbo-q5_0');
+    // Every install path reads the same choice: the recommended model, whether VISAI may be picked, and the size.
+    const small = new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', fitsVisai: () => false });
+    const offered = (await small.status()).availableModels;
+    assert.deepEqual(
+      offered.filter(m => m.recommended).map(m => m.id),
+      ['typhoon-asr-realtime'],
+    );
+    assert.equal(offered.find(m => m.id === 'visai-openspeech-beam4')?.supported, false);
+    assert.match((await small.status()).platformNote || '', /RAM 12 GB/);
+    await assert.rejects(small.install('visai-openspeech-beam4'), /VISAI_NEEDS_MEMORY/);
+    const large = await new LocalWhisperManager(root, defaultPolicy, { platform: 'win32', arch: 'x64', fitsVisai: () => true }).status();
+    const visai = large.availableModels.find(m => m.id === 'visai-openspeech-beam4');
+    assert.equal(visai?.recommended, true);
+    assert.equal(visai?.supported, true);
+    assert.equal(downloadSizeLabel(visai?.sizeMb || 0), '1.75 GB');
+    assert.equal(large.platformNote, undefined);
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 
@@ -456,7 +542,7 @@ test('LocalWhisperManager installs optional Whisper Large-v3 Turbo with CPU spee
     const policy = defaultPolicy();
     const baseDir = join(work, 'whisper');
     await mkdir(baseDir, { recursive: true });
-    // Legacy retired small-q5_1 manifest must be ignored cleanly (prompting upgrade to Typhoon ASR)
+    // Resolve the current default when the recorded model has been retired.
     await writeFile(
       join(baseDir, 'manifest.json'),
       JSON.stringify({
@@ -473,10 +559,12 @@ test('LocalWhisperManager installs optional Whisper Large-v3 Turbo with CPU spee
       arch: 'x64',
       runner: mockRunner,
       allowTestHosts: true,
+      // The default depends on this computer's memory (visaiFitsMemory); pin it so the test means the same everywhere.
+      fitsVisai: () => true,
     });
     const before = await mgr.status();
     assert.equal(before.installed, false);
-    assert.equal(before.modelId, 'typhoon-asr-realtime');
+    assert.equal(before.modelId, DEFAULT_LOCAL_ASR_MODEL);
 
     const afterInstall = await mgr.install('large-v3-turbo-q5_0');
     assert.equal(afterInstall.installed, true);
