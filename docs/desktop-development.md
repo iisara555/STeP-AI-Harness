@@ -29,6 +29,8 @@ Vault browser sign-in now follows the [Hermes-style workflow](desktop-vault-herm
 
 ## Local HTML previews
 
+Workspace HTML and staged artifacts now share the same public-only HTTP(S) request policy (draft): no automatic loopback exception for on-disk files. Local development servers are not reachable from this preview; use a separately authorized development workflow. Inline HTML/CSS/JS and public CDN resources remain supported. DNS checking in a browser request hook does not establish connection-level DNS pinning; full network isolation remains separate.
+
 The right-panel preview converts renderer CSS geometry to native DIP bounds using the application zoom factor. Local HTML defaults to **Fit to panel** (Thai: **พอดีพื้นที่**), with **Actual size** (**ขนาดจริง**) available per tab. Responsive HTML first lays out at the actual panel width; overflowing fixed slides fit width and, when vertical scrolling is locked, height. Below Chromium’s 25% native zoom floor, a temporary isolated-world CSS layout scale is restored on refit, actual-size mode and fullscreen. Source files, sandbox/permission boundaries and ordinary web tabs are unchanged. Long responsive reports retain vertical scrolling. The synthetic `html-preview-smoke.mjs` regression covers zoom, narrow/short windows, resize, reload and fullscreen return; it does not establish employee Windows/macOS acceptance.
 
 ## Office tools in Desktop 0.5.27

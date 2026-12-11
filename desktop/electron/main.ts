@@ -1,3 +1,4 @@
+import { isContinuationProfile } from '../src/continuation-budget';
 import { copilotDeviceLogin } from './copilot-auth';
 import { unscanned, credentialsOnly } from './checks';
 import { TERMS_VERSION } from '../src/terms-version';
@@ -3335,7 +3336,6 @@ async function main() {
               id,
               html,
               url => void openBrowserTab({ url }).catch(() => {}),
-              change ? undefined : { allowedHosts: ['127.0.0.1'] },
             );
           } catch (error) {
             browsers.delete(id);
@@ -5482,6 +5482,9 @@ async function main() {
           if (unavailable) throw new Error(unavailable);
         }
         if (input.autoContinue && workflow !== 'execute') throw new Error('INVALID_INPUT');
+        const continuationProfile = input.continuationProfile;
+        if (continuationProfile !== undefined && (input.autoContinue !== true || !isContinuationProfile(continuationProfile)))
+          throw new Error('INVALID_INPUT');
         if (workflow === 'execute' && permissionMode() === 'plan') throw new Error('PLAN_MODE_BLOCKED');
         const imageRequest = !claimCase && !workflow && mode === 'chat' && input.autoImage !== false && isImageRequest(text);
         const requested =
@@ -5656,6 +5659,7 @@ async function main() {
                 String(coordinated),
                 String(aside),
                 String(input.autoContinue === true),
+                continuationProfile || '',
                 sourceDigest,
                 conversationDigest,
                 ...(autoDocument ? [allowIds.join(',')] : []),
@@ -5765,6 +5769,7 @@ async function main() {
             : service.run(id, text, combinedSource, true, skill || undefined, workMode, selectedImageModel, requestFiles, {
                 retry: input.retry === true,
                 autoContinue: input.autoContinue === true,
+                ...(isContinuationProfile(continuationProfile) ? { continuationProfile } : {}),
                 images: selected.flatMap(a => a.images || []),
                 filePreviews: selected.map(a => sentImagePreview(a.images)),
                 onAccepted: () => acceptRequest(),

@@ -138,3 +138,9 @@ test('HTML preview blocks loopback, metadata and DNS-rebound HTTP URLs while all
     assert.equal(await isAllowedPreviewRequest(blocked, isOwn, publicDns), false, blocked);
   assert.equal(await isAllowedPreviewRequest('https://rebind.example/beacon', isOwn, privateDns), false);
 });
+
+test('HTML preview never grants a loopback exemption even if a legacy caller supplies allowedHosts', async () => {
+  const { isAllowedPreviewRequest } = await import('../electron/html-preview');
+  const legacy = { allowedHosts: ['127.0.0.1'], dnsResolve: async () => [{ address: '127.0.0.1', family: 4 }] };
+  assert.equal(await isAllowedPreviewRequest('http://127.0.0.1:8080/', () => false, legacy), false);
+});
