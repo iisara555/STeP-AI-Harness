@@ -4,21 +4,23 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## In flight
 
-- **Pure Motion mascot V.05 (2026-12-10, draft).** Owner selected the flat yellow floppy-eared prototype, white eye highlights and exaggerated movement with no props. Replaced stop-motion rendering with one interpolated SVG, retained existing assistant activity mapping, paused offscreen/hidden animation and respected reduced motion. Updated Electron smoke assertions for a single SVG and a still reduced-motion pose. Build, formatting, Electron smoke, CI and visual acceptance pending; no release.
+- **Desktop 0.6.62 release (2026-12-11).** Owner approved (2026-12-11) one combined round: merged #505 (preview loopback), #504 (continuation profiles), #508 (bare JSON tool requests) and #503 (Pure Motion mascot V.05) on top of VISAI OpenSpeech (#506) and the downloader fix (#507), then this version bump and release. Next: Webapp moves its harness pin to `desktop-v0.6.62` and deploys :10000. Harness #501 stays parked (needs a measured A/B before merge).
 
-- **B1 bounded continuation profiles (2026-12-10, draft).** Added explicit Quick/Standard/Deep/Extended selection for approved Desktop plans, host input validation and consent fingerprint binding. Default 3 rounds/10 minutes and 50k reported-token admission cap unchanged; opt-in profiles extend time/rounds but not token ceiling. Existing no-progress, approval, permission and cancellation rules remain. Added pure budget/payload checks and synthetic five-step execution test. Full CI, Electron and live 30–60-minute tests pending. Webapp pin/UI integration awaits published Desktop release; no release/deploy.
+- **Pure Motion mascot V.05 (2026-12-10, merged 2026-12-11, ships in 0.6.62).** Owner selected the flat yellow floppy-eared prototype, white eye highlights and exaggerated movement with no props. One interpolated SVG keeps the existing assistant activity mapping, pauses offscreen/hidden and respects reduced motion. CI green; visual acceptance by the owner after release.
 
-- **A3 Desktop preview loopback restriction (2026-12-10, draft).** Removed the unconditional on-disk HTML localhost exception and removed allowed-host exemptions from the preview request policy. Added a legacy-caller regression test; `chat-smoke.mjs` now checks in the real app that a workspace deck's scripts run while loopback styles, images and modules stay blocked (public CDN loading stays covered by `security.test.ts`). Public CDNs and local inline scripts remain; local HTTP development preview now needs a separate authorized workflow. Full Desktop CI and Electron smoke pending; browser DNS connection pinning and default-off external network remain open. No release.
+- **B1 bounded continuation profiles (2026-12-10, merged 2026-12-11, ships in 0.6.62).** Explicit Quick/Standard/Deep/Extended selection for approved Desktop plans (1/2, 3/10 default, 8/30, 12/60 rounds/minutes), host validation and consent fingerprint binding; 50k reported-token admission cap, no-progress, approval and cancellation rules unchanged. CI green; live 30–60-minute runs still to be measured. Webapp UI for the profiles is separate.
+
+- **A3 Desktop preview loopback restriction (2026-12-10, merged 2026-12-11, ships in 0.6.62).** HTML previews no longer get an automatic localhost exemption; workspace and artifact previews share the public-only request policy (`chat-smoke.mjs` checks loopback stays blocked). Local HTTP development preview needs a separate authorized workflow; DNS connection pinning and default-off external network remain open.
 
 _Last updated: 2026-12-11_
 
 ## In flight
 
-- **JSON ของเครื่องมือโผล่ในคำตอบ (2026-12-11).** เจ้าของเห็นคำตอบเป็น `{"tool":"reference","input":"step-context",...}` สองบรรทัด สาเหตุ: AI เขียนคำขอสองอันเป็น JSON เปล่าแยกบรรทัด ไม่มีกรอบ `step-tool` แต่ `looseRequest` ใน `desktop/src/tools.ts` รับได้แค่คำขอเดียวทั้งข้อความ `JSON.parse` จึงล้ม ไม่มีอะไรรัน และข้อความดิบกลายเป็นคำตอบ แก้: อ่านหลายคำขอทั้งแบบ JSON เปล่า/กรอบ json ทีละอัน และบรรทัดคำขอที่ปิดท้ายหลังข้อความสั้น ๆ รอ: เจ้าของ merge, ปล่อย Desktop รุ่นถัดไป, และ Webapp เลื่อน harness pin + deploy
+- **JSON ของเครื่องมือโผล่ในคำตอบ (2026-12-11).** เจ้าของเห็นคำตอบเป็น `{"tool":"reference","input":"step-context",...}` สองบรรทัด สาเหตุ: AI เขียนคำขอสองอันเป็น JSON เปล่าแยกบรรทัด ไม่มีกรอบ `step-tool` แต่ `looseRequest` ใน `desktop/src/tools.ts` รับได้แค่คำขอเดียวทั้งข้อความ `JSON.parse` จึงล้ม ไม่มีอะไรรัน และข้อความดิบกลายเป็นคำตอบ แก้: อ่านหลายคำขอทั้งแบบ JSON เปล่า/กรอบ json ทีละอัน และบรรทัดคำขอที่ปิดท้ายหลังข้อความสั้น ๆ merge แล้ว 2026-12-11 ออกใน 0.6.62 เหลือ Webapp เลื่อน harness pin + deploy
 
 - **VISAI OpenSpeech และไมค์ข้างปุ่มส่ง (2026-12-11).** เจ้าของเปลี่ยนจาก OpenThai เป็น VISAI OpenSpeech (beam 4) สำหรับถอดเสียงในเครื่อง
   เป็นค่าเริ่มต้นของการติดตั้งใหม่บน Windows x64 / macOS / Linux x64 ที่มี RAM 12 GB ขึ้นไป (โหลด 1.75 GB, ใช้ RAM ราว 4 GB) เครื่องเล็กกว่านั้นได้ Typhoon และเลือก VISAI ไม่ได้ ทุกปุ่มติดตั้งใช้การเลือกเดียวกัน
