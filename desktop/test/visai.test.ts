@@ -98,11 +98,9 @@ test('VISAI pins every file and package; beam search graphs only', () => {
   assert.match(visaiRequirements(), /^onnxruntime==1\.21\.1 --hash=sha256:/m);
   assert.equal(visaiFitsMemory(16 * 1024 ** 3), true);
   assert.equal(visaiFitsMemory(8 * 1024 ** 3), false);
-  const args = visaiArgs('/m', 4);
-  assert.deepEqual(
-    args.slice(-3),
-    ['/m/runtime', '/m', '4'].map(p => p.replace(/\//g, process.platform === 'win32' ? '\\' : '/')),
-  );
+  const modelDir = join(tmpdir(), 'visai-model');
+  const args = visaiArgs(modelDir, 4);
+  assert.deepEqual(args.slice(-3), [join(modelDir, 'runtime'), modelDir, '4']);
   assert.ok(args.includes('-I') && args.includes('-c'));
 });
 
