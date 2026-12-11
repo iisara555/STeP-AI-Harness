@@ -8,6 +8,8 @@ _Last updated: 2026-12-10_
 
 ## In flight
 
+- **B1 bounded continuation profiles (2026-12-10, draft).** Added explicit Quick/Standard/Deep/Extended selection for approved Desktop plans, host input validation and consent fingerprint binding. Default 3 rounds/10 minutes and 50k reported-token admission cap unchanged; opt-in profiles extend time/rounds but not token ceiling. Existing no-progress, approval, permission and cancellation rules remain. Added pure budget/payload checks and synthetic five-step execution test. Full CI, Electron and live 30–60-minute tests pending. Webapp pin/UI integration awaits published Desktop release; no release/deploy.
+
 - **A3 Desktop preview loopback restriction (2026-12-10, draft).** Removed the unconditional on-disk HTML localhost exception and removed allowed-host exemptions from the preview request policy. Added a legacy-caller regression test; `chat-smoke.mjs` now checks in the real app that a workspace deck's scripts run while loopback styles, images and modules stay blocked (public CDN loading stays covered by `security.test.ts`). Public CDNs and local inline scripts remain; local HTTP development preview now needs a separate authorized workflow. Full Desktop CI and Electron smoke pending; browser DNS connection pinning and default-off external network remain open. No release.
 
 _Last updated: 2026-12-11_
