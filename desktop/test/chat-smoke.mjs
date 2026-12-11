@@ -376,22 +376,24 @@ try {
   assert.match(opened.text, /Browser fixture/);
   await page.getByRole('button', { name: 'ปิดเว็บนี้' }).click();
   await page.locator('.browser-tab').waitFor({ state: 'detached' });
-  // An HTML file (a slide deck) previews in the Web tab as in a browser: stylesheets, images and module libraries
-  // from the web load and its scripts run; other local files do not.
+  // An HTML file (a slide deck) previews in the Web tab as in a browser and its scripts run, but other local files and
+  // this computer's own servers (loopback) are never reachable from it, not even for a workspace file. Loading public
+  // CDN libraries is covered by security.test.ts (isAllowedPreviewRequest), since CI has no public site to load.
   const origin = 'http://127.0.0.1:' + server.address().port;
   await writeFile(join(home, 'private.js'), 'window.leaked = true;');
   await writeFile(
     join(workspace, 'deck.html'),
     `<html><head><title>Deck</title><link rel="stylesheet" href="${origin}/beacon-css"></head><body><img src="${origin}/beacon-img">` +
       `<script src="${new URL('file://' + join(home, 'private.js')).href}"></script>` +
-      `<script type="module">import { scene } from '${origin}/lib.mjs';document.title = 'Deck ready ' + scene + (window.leaked ? ' leaked' : '');</script></body></html>`,
+      `<script type="module">let scene = 'blocked';try { ({ scene } = await import('${origin}/lib.mjs')); } catch {}` +
+      `document.title = 'Deck ready ' + scene + (window.leaked ? ' leaked' : '');</script></body></html>`,
   );
   await page.evaluate(() => window.step.call('previewHtml', { path: 'deck.html' }));
   await page.locator('.browser-tab.active').waitFor();
   await expect
     .poll(async () => (await page.evaluate(() => window.step.call('browserDock', { action: 'state' }))).tabs.map(tab => tab.title))
-    .toEqual(['Deck ready 3']);
-  await expect.poll(() => [...beacons].sort()).toEqual(['/beacon-css', '/beacon-img']);
+    .toEqual(['Deck ready blocked']);
+  assert.deepEqual([...beacons], []);
   await assert.rejects(
     page.evaluate(() => window.step.call('previewHtml', { path: 'new.txt' })),
     /INVALID_PATH/,

@@ -3336,7 +3336,6 @@ async function main() {
               id,
               html,
               url => void openBrowserTab({ url }).catch(() => {}),
-              change ? undefined : { allowedHosts: ['127.0.0.1'] },
             );
           } catch (error) {
             browsers.delete(id);
