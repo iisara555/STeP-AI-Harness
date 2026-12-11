@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import JSZip from 'jszip';
 import { defaultPolicy, parsePolicy } from '../electron/policy';
 import { downloadSizeLabel } from '../src/download-size';
@@ -233,6 +234,58 @@ test('downloadSha256Verified follows redirects, verifies SHA-256, rejects tamper
           destPath: join(work, 'too-big.bin'),
           allowTestHosts: true,
         }),
+      /WHISPER_DOWNLOAD_FAILED/,
+    );
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('downloadSha256Verified asks for the plain file and checks the size of the bytes, not a gzip length', async () => {
+  // A small text file grows when gzipped (the VISAI runtime's 68-byte __init__.py came back as 87 bytes).
+  const payload = Buffer.from('"""Synthetic package marker."""\n__all__ = []\n');
+  const zipped = gzipSync(payload);
+  assert.ok(zipped.length > payload.length);
+  const work = await mkdtemp(join(tmpdir(), 'step-whisper-gzip-'));
+  const asked: string[] = [];
+  const server = createServer((req, res) => {
+    asked.push(String(req.headers['accept-encoding']));
+    // /always ignores the request and compresses anyway; /polite compresses only when gzip is accepted.
+    if (req.url === '/always' || /gzip/.test(String(req.headers['accept-encoding']))) {
+      res.setHeader('content-encoding', 'gzip');
+      res.setHeader('content-length', String(zipped.length));
+      res.end(zipped);
+      return;
+    }
+    res.setHeader('content-length', String(payload.length));
+    res.end(payload);
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const port = (server.address() as AddressInfo).port;
+    for (const path of ['polite', 'always']) {
+      const dest = join(work, `${path}.py`);
+      const digest = await downloadSha256Verified({
+        url: `http://127.0.0.1:${port}/${path}`,
+        sha256: sha256Hex(payload),
+        maxBytes: payload.length,
+        destPath: dest,
+        allowTestHosts: true,
+      });
+      assert.equal(digest, sha256Hex(payload));
+      assert.deepEqual(await readFile(dest), payload);
+    }
+    assert.deepEqual(asked, ['identity', 'identity']);
+    // The size limit still holds on the plain bytes.
+    await assert.rejects(
+      downloadSha256Verified({
+        url: `http://127.0.0.1:${port}/always`,
+        sha256: sha256Hex(payload),
+        maxBytes: payload.length - 1,
+        destPath: join(work, 'small.py'),
+        allowTestHosts: true,
+      }),
       /WHISPER_DOWNLOAD_FAILED/,
     );
   } finally {
