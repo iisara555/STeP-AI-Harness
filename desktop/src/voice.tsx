@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, Square } from './icons';
+import { LoaderCircle, Mic, Square } from './icons';
 import type { DesktopAPI } from './types';
 import { explainError } from './messages';
 import { t } from './i18n';
@@ -33,7 +33,17 @@ export async function audioWav(blob: Blob) {
   samples.forEach((n, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, n)) * 32767, true));
   return bytes;
 }
-export function VoiceButton({ api, onText, disabled }: { api: DesktopAPI; onText: (text: string) => void; disabled: boolean }) {
+export function VoiceButton({
+  api,
+  onText,
+  onBusy,
+  disabled,
+}: {
+  api: DesktopAPI;
+  onText: (text: string) => void;
+  onBusy: (busy: boolean) => void;
+  disabled: boolean;
+}) {
   const [recording, setRecording] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -46,16 +56,23 @@ export function VoiceButton({ api, onText, disabled }: { api: DesktopAPI; onText
     return () => {
       alive.current = false;
       clearTimeout(timer.current);
-      if (recorder.current?.state === 'recording') recorder.current.stop();
+      if (recorder.current?.state === 'recording') {
+        recorder.current.onstop = null;
+        recorder.current.stop();
+      }
       tracks.current?.getTracks().forEach(t => t.stop());
       void api.call('voiceCancel').catch(() => {});
+      onBusy(false);
     };
-  }, [api]);
+  }, [api, onBusy]);
   const start = async () => {
     setError('');
     setBusy(true);
+    onBusy(true);
     try {
       const status = await api.call('voiceStatus');
+      if (!alive.current) return;
+      if (!status.enabled) throw new Error('VOICE_DISABLED');
       if (!status.installed) {
         await api.call('voiceInstall');
         if (!alive.current) return;
@@ -90,7 +107,10 @@ export function VoiceButton({ api, onText, disabled }: { api: DesktopAPI; onText
           } catch (e) {
             if (alive.current) setError(explainError(e));
           } finally {
-            if (alive.current) setBusy(false);
+            if (alive.current) {
+              setBusy(false);
+              onBusy(false);
+            }
           }
         })();
       capture.start(1000);
@@ -101,27 +121,42 @@ export function VoiceButton({ api, onText, disabled }: { api: DesktopAPI; onText
     } catch (e) {
       tracks.current?.getTracks().forEach(t => t.stop());
       void api.call('voiceCancel').catch(() => {});
-      if (alive.current) setError(explainError(e));
+      if (alive.current) {
+        setError(explainError(e));
+        onBusy(false);
+      }
     } finally {
       if (alive.current) setBusy(false);
     }
   };
   return (
-    <>
+    <div className="composer-dictation">
       <button
-        className="quiet"
-        aria-label={recording ? t('หยุดบันทึกเสียง') : t('พิมพ์ด้วยเสียง')}
-        disabled={disabled || busy}
+        type="button"
+        className={`icon composer-mic${recording ? ' active' : ''}`}
+        aria-label={busy ? t('กำลังเตรียมเสียง…') : recording ? t('หยุดบันทึกเสียง') : t('พิมพ์ด้วยเสียง')}
+        aria-pressed={recording}
+        aria-busy={busy}
+        disabled={busy || (disabled && !recording)}
         title={t('ถอดเสียงในเครื่อง ตรวจข้อความก่อนส่งให้ AI')}
-        onClick={() => (recording ? recorder.current?.stop() : void start())}
+        onClick={() => {
+          if (recorder.current?.state === 'recording') recorder.current.stop();
+          else if (!recording) void start();
+        }}
       >
-        {recording ? <Square size={16} /> : <Mic size={16} />} {busy ? t('กำลังเตรียมเสียง…') : recording ? t('หยุด') : t('เสียง')}
+        {busy ? (
+          <LoaderCircle size={18} className="spin" aria-hidden="true" />
+        ) : recording ? (
+          <Square size={18} aria-hidden="true" />
+        ) : (
+          <Mic size={18} aria-hidden="true" />
+        )}
       </button>
       {error && (
         <span className="small" role="alert">
           {error}
         </span>
       )}
-    </>
+    </div>
   );
 }

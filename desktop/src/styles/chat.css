@@ -113,6 +113,26 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.composer-dictation {
+  position: relative;
+  flex: 0 0 auto;
+}
+.composer-dictation .composer-mic {
+  min-width: 36px;
+  min-height: 36px;
+}
+.composer-dictation [role='alert'] {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  max-width: min(260px, 75vw);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
 .composer-usage {
   display: flex;
   flex-wrap: wrap;

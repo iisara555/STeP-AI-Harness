@@ -10,6 +10,15 @@ _Last updated: 2026-12-10_
 
 - **B1 bounded continuation profiles (2026-12-10, draft).** Added explicit Quick/Standard/Deep/Extended selection for approved Desktop plans, host input validation and consent fingerprint binding. Default 3 rounds/10 minutes and 50k reported-token admission cap unchanged; opt-in profiles extend time/rounds but not token ceiling. Existing no-progress, approval, permission and cancellation rules remain. Added pure budget/payload checks and synthetic five-step execution test. Full CI, Electron and live 30–60-minute tests pending. Webapp pin/UI integration awaits published Desktop release; no release/deploy.
 
+_Last updated: 2026-12-11_
+
+## In flight
+
+- **VISAI OpenSpeech และไมค์ข้างปุ่มส่ง (2026-12-11).** เจ้าของเปลี่ยนจาก OpenThai เป็น VISAI OpenSpeech (beam 4) สำหรับถอดเสียงในเครื่อง
+  เป็นค่าเริ่มต้นของการติดตั้งใหม่บน Windows x64 / macOS / Linux x64 ที่มี RAM 12 GB ขึ้นไป (โหลด 1.75 GB, ใช้ RAM ราว 4 GB) เครื่องเล็กกว่านั้นได้ Typhoon และเลือก VISAI ไม่ได้ ทุกปุ่มติดตั้งใช้การเลือกเดียวกัน
+  เครื่องที่ติดตั้ง Typhoon ไว้แล้วไม่เปลี่ยนเอง วัดบน FLEURS ไทย 100 ประโยค CER 7.6% เทียบ Typhoon 13.6% โมเดลโหลดค้างไว้ระหว่างอัดประชุม
+  ปล่อยเมื่อว่าง 5 นาที ไมค์พิมพ์ด้วยเสียงอยู่ข้างปุ่มส่ง ปิดเป็นค่าเริ่มต้นจนนโยบายองค์กรเปิด `dictation` และใช้ตัวถอดเสียงที่ติดตั้งอยู่ เว็บ :10000 ใช้ VISAI แล้ว (2026-12-11) ตัวดาวน์โหลดเคยล้มเพราะ raw.githubusercontent.com ส่งไฟล์ .py แบบ gzip แก้แล้วโดยขอ `accept-encoding: identity` เว็บต้องเลื่อน harness pin เพื่อรับการแก้นี้ รอ: ติดตั้งและถอดเสียงจริงบน Windows ของเจ้าของ
+
 - **Long Task Performance & Reliability Hardening P0/P1 (`PERF-002`, `PERF-005`, `PERF-007`, 2026-12-09).** Separated empty complete streams (`PROVIDER_EMPTY_RESPONSE`, retryable) from truncated partial streams (`PROVIDER_STREAM_INCOMPLETE`, non-retryable) in `src/modules/providers/compatible.js`, preserved provider-reported `costUsd` in `combineUsage()` (`desktop/electron/usage.ts`), added `reviewCapable` opt-in on `skillReviewSupported()` (`desktop/electron/answer-review.ts`), extended compaction checkpointing (`desktop/electron/checkpoint.ts`, `desktop/electron/compact.ts`) to preserve assistant-discovered file paths, resolved error codes, and verified figures, and skipped redundant SQLite FTS5 trigram rebuilds on metadata-only `Store.put('session', ...)` saves (`desktop/electron/store.ts`), covered by `desktop/test/long-task-perf-hardening.test.ts`.
 
 - **Assistant Mascot Stop-Motion Plush Animation & Double-Mascot Fix + Desktop v0.6.61 readiness (2026-12-08).** Removed the `.assistant-shortcut img { display: block; }` CSS override that stacked `.assistant-mascot-still` behind the animated mascot (verified via `getComputedStyle(...).display === 'none'` in `desktop/test/active-assistant-smoke.mjs`), replaced the 3-part ear-rig and SVG eyes with pure frame-by-frame Stop-Motion plush animation using the 6 dark-mode-clean fluffy poses (`greeting`, `thinking`, `working`, `success`, `sleep`, `alert`) driven by `useMascotActivityMood` + `STOP_MOTION_LOOPS` in `desktop/src/active-assistant.tsx` and `desktop/src/App.tsx`, and bumped Desktop to `0.6.61`.

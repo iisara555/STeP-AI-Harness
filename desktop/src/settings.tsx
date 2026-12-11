@@ -27,6 +27,7 @@ import { Avatar, pickableAvatars } from './avatars';
 import type { LocalWhisperModelId, LocalWhisperProgress, LocalWhisperStatus, Snapshot } from './types';
 import { language, localized, t, teamName } from './i18n';
 import { INTERACTION_STYLES, LANGUAGE_STYLES, interactionStyleId, languageStyleId } from './speaking-styles';
+import { downloadSizeLabel } from './download-size';
 
 /** Plain names for the policy switches; the technical keys are listed under the administrators' fold. */
 const featureNames: Record<string, string> = localized({
@@ -43,6 +44,7 @@ const featureNames: Record<string, string> = localized({
   lineGateway: 'เชื่อมต่อ LINE',
   vision: 'ให้ AI อ่านรูปภาพ',
   voice: 'สั่งงานด้วยเสียง',
+  dictation: 'พิมพ์ด้วยเสียงในเครื่อง',
   copilot: 'เชื่อมต่อ GitHub Copilot',
   compatibleProviders: 'บริการ AI ที่ผู้ดูแลกำหนดเอง',
   providerPresets: 'บริการ AI อื่นที่รู้จัก (OpenRouter, Groq ฯลฯ)',
@@ -60,7 +62,7 @@ const featureNames: Record<string, string> = localized({
   receiptVision: 'ให้ AI อ่านภาพใบเสร็จ',
   autoUpdate: 'อัปเดตแอปอัตโนมัติ',
   knowledgePackRefresh: 'อัปเดตคลังความรู้ STeP ออนไลน์',
-  localWhisper: 'ตัวถอดเสียงประชุมในเครื่อง (Typhoon ASR / Whisper ออฟไลน์)',
+  localWhisper: 'ตัวถอดเสียงในเครื่อง (ออฟไลน์)',
   claudeSubscription: 'ใช้แพ็กเกจ Claude Pro/Max',
   developmentMode: 'ให้พนักงานเปิดโหมดนักพัฒนา',
   learningReview: 'ทบทวนหาบทเรียนอัตโนมัติ',
@@ -92,6 +94,7 @@ const POLICY_GROUPS: [string, string[]][] = [
       'vision',
       'receiptVision',
       'voice',
+      'dictation',
       'localWhisper',
       'cron',
     ],
@@ -776,7 +779,7 @@ export function SettingsPanel({
           <h2>{t('ตัวถอดเสียงประชุมในเครื่อง (ออฟไลน์)')}</h2>
           <p className="small muted">
             {t(
-              'ถอดเสียงประชุมเป็นข้อความภาษาไทยในเครื่องโดยไม่อัปโหลดเสียงออกนอกเครื่อง ใช้ร่วมกับทุก AI ทั้ง Claude, Antigravity และ Ollama แนะนำ Typhoon ASR (SCB 10X · ~162 MB · เร็ว ~15× บน CPU) ทุกไฟล์ตรวจรหัส SHA-256 ก่อนติดตั้ง',
+              'ถอดเสียงประชุมและพิมพ์ด้วยเสียงบนเครื่องของคุณ VISAI OpenSpeech แม่นที่สุดสำหรับภาษาไทย เหมาะกับเครื่องที่มี RAM 12 GB ขึ้นไป ทุกไฟล์ตรวจ SHA-256 ก่อนติดตั้ง',
             )}
           </p>
           <div className="folder-row">
@@ -787,7 +790,7 @@ export function SettingsPanel({
                   ? t('ติดตั้งแล้ว · {0}', whisperState.modelLabel)
                   : whisperState?.supported === false
                     ? t('เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้งอัตโนมัติ')
-                    : t('ยังไม่ได้ติดตั้ง (แนะนำ Typhoon ASR ภาษาไทย ใช้พื้นที่ประมาณ 162 MB)')}
+                    : t('ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง')}
             </span>
           </div>
           {whisperState?.supported === false && whisperState.platformNote && (
@@ -806,10 +809,16 @@ export function SettingsPanel({
                   onChange={e => setWhisperModel(e.target.value as LocalWhisperModelId)}
                 >
                   <option
+                    value="visai-openspeech-beam4"
+                    disabled={whisperState?.availableModels?.some(m => m.id === 'visai-openspeech-beam4' && !m.supported)}
+                  >
+                    {t('VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.75 GB · RAM 12 GB ขึ้นไป)')}
+                  </option>
+                  <option
                     value="typhoon-asr-realtime"
                     disabled={whisperState?.availableModels?.some(m => m.id === 'typhoon-asr-realtime' && !m.supported)}
                   >
-                    {t('Typhoon ASR Real-Time (ภาษาไทยแม่นและเร็ว ~15× · ~162 MB · แนะนำ)')}
+                    {t('Typhoon ASR Real-Time (ภาษาไทย · ~162 MB)')}
                   </option>
                   <option
                     value="large-v3-turbo-q5_0"
@@ -857,7 +866,10 @@ export function SettingsPanel({
                       ? t('ติดตั้งใหม่ / ตรวจความสมบูรณ์')
                       : whisperState?.installed
                         ? t('เปลี่ยนเป็นโมเดลที่เลือก')
-                        : t('ติดตั้งตัวถอดเสียงในเครื่อง')}
+                        : (() => {
+                            const size = downloadSizeLabel(whisperState?.availableModels?.find(m => m.id === whisperModel)?.sizeMb || 0);
+                            return size ? t('ติดตั้งตัวถอดเสียงในเครื่อง ({0})', size) : t('ติดตั้งตัวถอดเสียงในเครื่อง');
+                          })()}
                   </button>
                 )}
                 {whisperState?.installed && !whisperState.installing && (
