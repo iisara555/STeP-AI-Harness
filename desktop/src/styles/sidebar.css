@@ -9,18 +9,17 @@
   flex-direction: column;
   border-right: 1px solid var(--line);
 }
-/* Yellow is for the one main action of the page in view. Starting a task is always at hand, so it stays quiet. */
 .new-work {
   justify-content: flex-start;
   padding: var(--pad-card);
   margin-bottom: var(--space-4);
-  background: var(--paper);
-  color: var(--text);
-  border-color: var(--line-strong);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
   font-weight: 600;
 }
 .new-work:hover {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--accent) 90%, var(--on-accent));
   filter: none;
 }
 nav {
@@ -78,6 +77,9 @@ nav button {
 .session small {
   color: var(--muted);
   font-size: var(--text-xs);
+}
+.session.selected .session-open {
+  font-weight: 600;
 }
 .session.selected {
   background: var(--selected);

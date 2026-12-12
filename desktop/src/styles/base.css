@@ -278,7 +278,7 @@ nav .count {
   max-width: none;
   padding: 0;
   margin: 0 0 var(--space-7);
-  text-align: center;
+  text-align: left;
 }
 .is-empty .welcome .welcome-greeting {
   margin: 0 0 var(--space-2);
@@ -287,6 +287,8 @@ nav .count {
   overflow-wrap: anywhere;
 }
 .is-empty .composer {
+  background: var(--paper);
+  box-shadow: 0 8px 26px var(--shadow-soft);
   border-radius: var(--radius-xl);
 }
 .is-empty .composer textarea {
