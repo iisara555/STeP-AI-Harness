@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ## In flight
+
+- **Desktop and Webapp [workspace design options](workspace-design/README.md) (2026-12-12).** Three start screens and a shared draft-review flow are ready for the owner's choice. The mockups use synthetic data. Staff usability checks and implementation in each app are pending. No product changes or deployment.
 
 - **Desktop 0.6.62 release (2026-12-11).** Owner approved (2026-12-11) one combined round: merged #505 (preview loopback), #504 (continuation profiles), #508 (bare JSON tool requests) and #503 (Pure Motion mascot V.05) on top of VISAI OpenSpeech (#506) and the downloader fix (#507), then this version bump and release. Next: Webapp moves its harness pin to `desktop-v0.6.62` and deploys :10000. Harness #501 stays parked (needs a measured A/B before merge).
 
