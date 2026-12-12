@@ -43,6 +43,7 @@ import { VoiceButton } from './voice';
 import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
 import { canTranscribeMeetingAudio } from './connection-capabilities';
 import { COMPOSER_WORKFLOWS, WORKFLOW_LABELS, WorkPlanCard } from './work-plan';
+import { HomeIntro, WaitingTasks } from './home-intro';
 import { WelcomeGreeting } from './welcome-greeting';
 import { liveAnswer, liveThinking, offerWriteNow, useElapsed, useLiveRun, useSteadyLabel } from './live-run';
 import { SavedThinking, ThinkingPanel } from './thinking-panel';
@@ -193,6 +194,21 @@ export function ConversationView({ v }: { v: AppView }) {
     onSaved: message => notify(message, 'info'),
     onDiscarded: id => void cleanupEmptySession(id),
   });
+  const sendOrGuide = async () => {
+    if (
+      !snapshot.codingWorkspace &&
+      !files.length &&
+      !pendingSource &&
+      !running &&
+      !forcedSkill &&
+      workMode !== 'image' &&
+      v.askGuide(query)
+    ) {
+      setQuery('');
+      return;
+    }
+    await send();
+  };
   const [dictating, setDictating] = useState(false);
   const meetingRecordingBusy = meetingRecorder.state !== 'idle';
   const recordingBusy = meetingRecordingBusy || dictating;
@@ -765,33 +781,35 @@ export function ConversationView({ v }: { v: AppView }) {
           </div>
           <div className="composer-area">
             {!session?.messages.length && (
-              <WelcomeGreeting
-                key={JSON.stringify([
-                  snapshot.settings.workspace,
-                  snapshot.settings.team,
-                  snapshot.settings.language,
-                  snapshot.settings.termsVersion,
-                  welcomeVisit,
-                  connection?.id,
-                  connection?.ready,
-                  currentModel,
-                ])}
-                call={api.call}
-                name={snapshot.settings.userName || ''}
-                connectionId={connection?.id || ''}
-                model={currentModel}
-                hasDraft={Boolean(query.trim())}
-                enabled={
-                  !startupPending &&
-                  !wizard &&
-                  !tour &&
-                  !whatsNew &&
-                  workMode === 'chat' &&
-                  !running &&
-                  !submitting &&
-                  !session?.documentTool
-                }
-              />
+              <HomeIntro assistant={v.homeAssistant} guide={v.openGuide}>
+                <WelcomeGreeting
+                  key={JSON.stringify([
+                    snapshot.settings.workspace,
+                    snapshot.settings.team,
+                    snapshot.settings.language,
+                    snapshot.settings.termsVersion,
+                    welcomeVisit,
+                    connection?.id,
+                    connection?.ready,
+                    currentModel,
+                  ])}
+                  call={api.call}
+                  name={snapshot.settings.userName || ''}
+                  connectionId={connection?.id || ''}
+                  model={currentModel}
+                  hasDraft={Boolean(query.trim())}
+                  enabled={
+                    !startupPending &&
+                    !wizard &&
+                    !tour &&
+                    !whatsNew &&
+                    workMode === 'chat' &&
+                    !running &&
+                    !submitting &&
+                    !session?.documentTool
+                  }
+                />
+              </HomeIntro>
             )}
             {(snapshot.transmissionGrants || [])
               .filter(g => g.sessionId === selected)
@@ -1242,7 +1260,7 @@ export function ConversationView({ v }: { v: AppView }) {
                   }
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    if (!dictating) void action(send);
+                    if (!dictating) void action(sendOrGuide);
                   }
                 }}
               />
@@ -1603,7 +1621,7 @@ export function ConversationView({ v }: { v: AppView }) {
                       className="send"
                       title={t('ส่งคำขอ (Enter) · ขึ้นบรรทัดใหม่ (Shift+Enter)')}
                       disabled={(!query.trim() && !files.some(file => file.imagePreview)) || submitting || pastingImage || dictating}
-                      onClick={() => void action(send)}
+                      onClick={() => void action(sendOrGuide)}
                     >
                       {submitting ? (
                         <LoaderCircle size={18} className="spin" aria-hidden="true" />
@@ -1650,6 +1668,12 @@ export function ConversationView({ v }: { v: AppView }) {
                     </button>
                   ))}
                 </div>
+                {!snapshot.codingWorkspace && (
+                  <WaitingTasks
+                    tasks={snapshot.sessions.filter(s => s.id !== selected)}
+                    open={s => void action(() => selectSession(s.id))}
+                  />
+                )}
                 <details className="welcome-tools">
                   <summary data-tour="starters">{t('ตัวช่วยเริ่มงาน')}</summary>
                   <MorningBriefCard call={api.call} onError={e => notify(explainError(e), 'error')} onAsk={setQuery} />

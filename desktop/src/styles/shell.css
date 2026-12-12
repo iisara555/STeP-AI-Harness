@@ -431,8 +431,8 @@
   font-weight: 600;
 }
 .app .is-empty .welcome h1 {
-  font-size: clamp(26px, 2.8vw, 34px);
-  font-weight: 500;
+  font-size: clamp(26px, 2.9vw, 38px);
+  font-weight: 600;
   line-height: 1.5;
   margin: 0;
 }

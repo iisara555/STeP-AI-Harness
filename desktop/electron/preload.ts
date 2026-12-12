@@ -30,6 +30,7 @@ const allowed = new Set([
   'activeAssistantState',
   'activeAssistantSetEnabled',
   'activeAssistantRun',
+  'activeAssistantMeeting',
   'activeAssistantDismiss',
   'activeAssistantConnect',
   'updateState',

@@ -93,6 +93,16 @@ export function useWorkspace() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [selected, setSelectedState] = useState('');
   const currentId = useRef('');
+  // Keep only unsent text in memory. Files and permissions never follow a task switch.
+  const unsent = useRef(new Map<string, string>());
+  const switchComposer = (id: string) => {
+    const before = currentId.current;
+    if (before === id) return;
+    if (query) unsent.current.set(before, query);
+    else unsent.current.delete(before);
+    setQuery(unsent.current.get(id) ?? '');
+    unsent.current.delete(id);
+  };
   const setSelected = useCallback((id: string) => {
     currentId.current = id;
     focusLiveSession(id);
@@ -830,6 +840,7 @@ export function useWorkspace() {
     if (version !== navigationVersion.current) return;
     setView('chat');
     setWelcomeVisit(value => value + 1);
+    switchComposer(id);
     setSelected(id);
     currentId.current = id;
     focusLiveSession(id);
@@ -1057,6 +1068,7 @@ export function useWorkspace() {
     await save();
     if (version !== navigationVersion.current) return;
     setWelcomeVisit(value => value + 1);
+    switchComposer('');
     setSelected('');
     currentId.current = '';
     focusLiveSession('');
@@ -2017,4 +2029,7 @@ export type AppView = Workspace & {
   brandSymbol: ReactElement;
   profileAvatar: ReactElement;
   assistantShortcut: ReactElement | null;
+  homeAssistant: import('./home-intro').HomeAssistant;
+  openGuide: (query?: string) => void;
+  askGuide: (message: string) => boolean;
 };
