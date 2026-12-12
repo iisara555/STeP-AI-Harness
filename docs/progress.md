@@ -8,6 +8,8 @@ _Last updated: 2026-12-12_
 
 ## In flight
 
+- **Simpler start page (2026-12-12, PR open, not merged).** Owner found the A+ start page cluttered (three mascots on the web, "รอคุณดำเนินการ 7" repeating the task list). Start page now: no mascot in the page (the sidebar shortcut is the one figure), next meeting as one quiet line under the headline, "ถามวิธีใช้" in the top bar on every page, and "รอคุณดำเนินการ" lists only tasks waiting for the employee's input (finished drafts are already marked in the task list). Webapp gets the matching change in its own PR. Waits on owner review; not released.
+
 - **Desktop 0.6.63 release (2026-12-12).** Owner asked (2026-12-12) to clear all pending PRs, merge Desktop and Webapp and deploy :10000. Merged #511 (A+ home, staff guide, meeting preparation) and #510 (design options), then this version bump. Companion Webapp Gateway (Webapp #191) was deployed to :10000 first, so the meeting preview works for Desktop users of that Gateway. #501 (Intelligence 2.0 pilot) stays parked: it edits 3 core Skills with no measured A/B yet and conflicts with main. Real-account check of the meeting preview still waits on the owner.
 
 - **Staff assistant and A+ home (2026-12-12, merged 2026-12-12, ships in 0.6.63)** — sidebar history stays visible, pending work is surfaced on wide screens and unsent messages stay with their tasks in memory. The local Thai/English guide covers 12 staff workflows including a Word walkthrough. A current, opted-in Gateway brief can offer a selected invitation preview. Older Gateways keep the existing brief. Synthetic checks only. Await review, the companion Webapp Gateway rollout and real-account acceptance before a release.

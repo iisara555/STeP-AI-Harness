@@ -4365,4 +4365,6 @@ export const en: Record<string, string> = {
   รอคุณดำเนินการ: 'Needs your attention',
   ตรวจร่าง: 'Review draft',
   เติมข้อมูล: 'Add details',
+  'อีก {0} นาที': 'in {0} min',
+  '{0} น.': '{0}',
 };
