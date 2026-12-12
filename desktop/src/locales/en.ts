@@ -4240,6 +4240,10 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'หน้าเริ่มงานเรียบขึ้น: ผู้ช่วยเหลือตัวเดียวที่แถบซ้าย นัดถัดไปเป็นบรรทัดเดียว และรอคุณดำเนินการแสดงเฉพาะงานที่รอข้อมูลจากคุณ':
+    'A simpler home: one assistant in the sidebar, the next meeting on one line, and Waiting for you lists only tasks that need your input.',
+  'แถบงานแบบใหม่: เครื่องมืออยู่ด้านบน งานละแถวเดียว งานที่มีร่างมีไอคอนเอกสาร งานเสร็จเป็นจุดสีม่วง':
+    'A new task list: tools at the top, one line per task, a document icon for tasks with a draft and a purple dot for finished ones.',
   'หน้าเริ่มงานใหม่: ประวัติงานอยู่ทางซ้ายตลอด งานที่รอตรวจหรือรอข้อมูลขึ้นให้เห็นบนจอกว้าง และข้อความที่ยังไม่ส่งอยู่กับงานของมันเมื่อสลับงาน':
     'New home: task history stays on the left, work waiting for review or input shows on wide screens, and unsent text stays with its task when you switch.',
   'คู่มือใช้งาน 12 หัวข้อ เปิดจากมาสคอตหรือพิมพ์ /help มีตัวช่วยชี้ปุ่มส่งออก Word ทีละขั้น':
