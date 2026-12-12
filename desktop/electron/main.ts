@@ -2772,6 +2772,7 @@ async function main() {
       case 'activeAssistantState':
       case 'activeAssistantSetEnabled':
       case 'activeAssistantRun':
+      case 'activeAssistantMeeting':
       case 'activeAssistantDismiss':
       case 'activeAssistantConnect': {
         const policy = policyState.policy;
@@ -2809,6 +2810,10 @@ async function main() {
           });
         } else if (method === 'activeAssistantRun') {
           path += '/run';
+          verb = 'POST';
+        } else if (method === 'activeAssistantMeeting') {
+          if (typeof input.id !== 'string' || !/^[a-f0-9]{32}$/.test(input.id)) throw new Error('INVALID_INPUT');
+          path += `/meetings/${input.id}`;
           verb = 'POST';
         } else if (method === 'activeAssistantDismiss') {
           if (typeof input.id !== 'string' || !/^[a-f0-9]{32}$/.test(input.id)) throw new Error('INVALID_INPUT');

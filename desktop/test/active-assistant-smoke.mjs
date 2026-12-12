@@ -40,10 +40,25 @@ try {
             ],
             brief: ran
               ? {
-                  generatedAt: '2026-12-08T01:30:00Z',
+                  generatedAt: new Date().toISOString(),
                   dateLabel: 'อ. 8 ธ.ค.',
                   headline: 'สรุปเช้าวันนี้ · ประชุมวันนี้ 1 รายการ',
-                  meetingsToday: [],
+                  meetingsToday: [
+                    {
+                      meetingKey: 'b'.repeat(32),
+                      title: 'นัดทดสอบ',
+                      start: new Date(Date.now() + 5 * 60000).toISOString(),
+                      end: new Date(Date.now() + 35 * 60000).toISOString(),
+                      allDay: false,
+                    },
+                    {
+                      meetingKey: 'c'.repeat(32),
+                      title: 'คุยงานอื่น',
+                      start: new Date(Date.now() + 20 * 60000).toISOString(),
+                      end: new Date(Date.now() + 45 * 60000).toISOString(),
+                      allDay: false,
+                    },
+                  ],
                   unreadImportantEmails: [],
                   dueTasks: [],
                   sourcesUsed: ['calendar'],
@@ -89,6 +104,9 @@ try {
           actions.push([method]);
           ran = true;
           return state();
+        case 'activeAssistantMeeting':
+          actions.push([method, input]);
+          return input.id === 'b'.repeat(32) ? { topic: 'กิจกรรมวันเปิดบ้าน', original: 'ข้อความตัวอย่าง' } : { original: '' };
         case 'activeAssistantDismiss':
           actions.push([method, input]);
           dismissed = true;
@@ -107,6 +125,26 @@ try {
   assert.equal(await shortcut.evaluate(button => button.previousElementSibling?.textContent?.trim()), 'เริ่มงานใหม่');
   const composer = page.locator('textarea').first();
   await composer.fill('ร่างเดิม');
+  await page.getByRole('button', { name: 'ถามวิธีใช้', exact: true }).click();
+  const guide = page.getByRole('dialog', { name: 'ถามวิธีใช้' });
+  const search = guide.getByRole('searchbox');
+  await expect(guide.locator('.staff-topic-list button')).toHaveCount(12);
+  await search.fill('ขอรหัสผ่านผู้ดูแล');
+  await expect(guide.getByText(/คู่มือนี้ช่วยเฉพาะ/)).toBeVisible();
+  await search.fill('เบิกได้เท่าไหร่');
+  await expect(guide.getByText(/เอกสารองค์กร/)).toBeVisible();
+  await search.fill('Calendar');
+  await expect(guide.getByText(/บัญชีและบริการ/)).toBeVisible();
+  await search.fill('เอาร่างนี้ไปแก้ต่อใน Word ยังไง');
+  await expect(guide.getByRole('listitem')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(composer).toHaveValue('ร่างเดิม');
+  await composer.fill('ส่งออก Word ยังไง');
+  await composer.press('Enter');
+  await expect(guide.getByRole('button', { name: 'ชี้ปุ่มให้ดู' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(composer).toHaveValue('');
+  await composer.fill('ร่างเดิม');
   await shortcut.click();
   await expect(assistant.getByText('พักอยู่')).toBeVisible();
   // Manual ear-wiggle button is gone; ear animation starts automatically and respects reduced motion.
@@ -124,6 +162,17 @@ try {
   await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: true })).toBeVisible();
   await assistant.getByRole('button', { name: 'ร่างคำขอให้ช่วยต่อ' }).click();
   await expect(composer).toHaveValue(/^ร่างเดิม[\s\S]*ประชุมสังเคราะห์/);
+  await page.getByRole('button', { name: 'เตรียมประชุม', exact: true }).click();
+  const meetingDialog = page.getByRole('dialog', { name: /นัดวันนี้/ });
+  await expect(meetingDialog.getByText('กิจกรรมวันเปิดบ้าน', { exact: true })).toBeVisible();
+  await expect(meetingDialog.getByText(/เวลาซ้อนกัน/)).toBeVisible();
+  await meetingDialog.getByRole('button', { name: 'เตรียมคำถาม' }).click();
+  await expect(meetingDialog.getByText(/ช่วงที่นัดซ้อนกัน/)).toBeVisible();
+  await meetingDialog.getByRole('button', { name: /คุยงานอื่น/ }).click();
+  await expect(meetingDialog.getByText(/ยังไม่พบวาระ/)).toBeVisible();
+  await expect(meetingDialog.getByText('กิจกรรมวันเปิดบ้าน')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(composer).toHaveValue(/^ร่างเดิม/);
   await shortcut.click();
   await assistant.getByRole('tab', { name: 'งานอัตโนมัติ' }).click();
   await assistant.getByRole('switch', { name: 'คัดกรองอีเมลที่ควรตอบกลับ' }).click();
@@ -143,6 +192,8 @@ try {
   assert.deepEqual(await app.evaluate(() => globalThis.activeAssistantActions), [
     ['activeAssistantSetEnabled', { enabled: true }],
     ['activeAssistantRun'],
+    ['activeAssistantMeeting', { id: 'b'.repeat(32) }],
+    ['activeAssistantMeeting', { id: 'c'.repeat(32) }],
     ['activeAssistantSetEnabled', { enabled: true, automations: { 'gmail-triage': false } }],
     ['activeAssistantDismiss', { id: 'a'.repeat(32) }],
     ['activeAssistantSetEnabled', { enabled: false }],
