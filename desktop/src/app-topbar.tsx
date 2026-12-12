@@ -160,10 +160,21 @@ export function AppTopbar({ v }: { v: AppView }) {
           </small>
         </div>
         {!settings && view === 'chat' && (
-          <button className="quiet" onClick={() => (showPanel ? setRight(false) : openPanel())}>
-            <FileText size={16} />
-            {showPanel ? t('ซ่อนร่าง') : t('เปิดร่าง')}
-          </button>
+          <>
+            {!v.snapshot.codingWorkspace && session?.messages.length ? (
+              <button type="button" className="quiet staff-how" onClick={() => v.openGuide()}>
+                {t('ถามวิธีใช้')}
+              </button>
+            ) : null}
+            <button
+              data-word-step={showPanel ? undefined : 'open'}
+              className="quiet"
+              onClick={() => (showPanel ? setRight(false) : openPanel())}
+            >
+              <FileText size={16} />
+              {showPanel ? t('ซ่อนร่าง') : t('เปิดร่าง')}
+            </button>
+          </>
         )}
       </header>
     </>

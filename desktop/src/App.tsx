@@ -11,6 +11,7 @@ import { TitleBar, shortcutText } from './titlebar';
 import { t, useLanguage } from './i18n';
 import { useWorkspace, type AppView } from './use-workspace';
 import { AppSidebar } from './app-sidebar';
+import { useStaffGuide } from './staff-guide';
 import { AppTopbar } from './app-topbar';
 import { ToolScreens } from './app-tool-screens';
 import { ConversationView } from './conversation-view';
@@ -68,6 +69,18 @@ export default function App() {
     assistantBusy: assistant.busy,
     sessions: snapshot?.sessions,
   });
+  const guide = useStaffGuide(JSON.stringify([snapshot?.settings.workspace, ws.selected, view, settings]));
+  const homeAssistant = useMemo(
+    () => ({
+      activity: mascotActivity,
+      brief:
+        assistant.state?.enabled && assistant.state.automations?.some(a => a.id === 'morning-brief' && a.enabled && a.available)
+          ? assistant.state.brief
+          : null,
+      read: (id: string) => api!.call('activeAssistantMeeting', { id }),
+    }),
+    [api, assistant.state, mascotActivity],
+  );
   const assistantShortcut = useMemo(
     () =>
       assistant.state && !snapshot?.codingWorkspace ? (
@@ -125,7 +138,18 @@ export default function App() {
             : view === 'schedules'
               ? t('งานตั้งเวลา')
               : session?.title || t('เริ่มต้นงานที่อยากทำ');
-  const v: AppView = { ...ws, api, snapshot, pageTitle, brandSymbol, profileAvatar, assistantShortcut };
+  const v: AppView = {
+    ...ws,
+    api,
+    snapshot,
+    pageTitle,
+    brandSymbol,
+    profileAvatar,
+    assistantShortcut,
+    homeAssistant,
+    openGuide: guide.open,
+    askGuide: guide.ask,
+  };
   // Published during render so a region mounting in this pass reads it; regions already mounted compare after commit.
   if (store.current) store.current.current = v;
   else store.current = createWorkspaceViewStore(v);
@@ -156,6 +180,7 @@ export default function App() {
             folder being browsed survive Settings, another page or hiding the panel; it is only hidden. */}
           <Panel />
           <Dialogs />
+          {guide.panel}
           {assistantOpen && assistant.state && (
             <ConfirmDialog
               info

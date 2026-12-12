@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ## In flight
+
+- **Staff assistant and A+ home (2026-12-12)** — sidebar history stays visible, pending work is surfaced on wide screens and unsent messages stay with their tasks in memory. The local Thai/English guide covers 12 staff workflows including a Word walkthrough. A current, opted-in Gateway brief can offer a selected invitation preview. Older Gateways keep the existing brief. Synthetic checks only. Await review, the companion Webapp Gateway rollout and real-account acceptance before a release.
 
 - **Desktop 0.6.62 release (2026-12-11).** Owner approved (2026-12-11) one combined round: merged #505 (preview loopback), #504 (continuation profiles), #508 (bare JSON tool requests) and #503 (Pure Motion mascot V.05) on top of VISAI OpenSpeech (#506) and the downloader fix (#507), then this version bump and release. Next: Webapp moves its harness pin to `desktop-v0.6.62` and deploys :10000. Harness #501 stays parked (needs a measured A/B before merge).
 
