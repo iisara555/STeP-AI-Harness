@@ -4240,6 +4240,12 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'หน้าเริ่มงานใหม่: ประวัติงานอยู่ทางซ้ายตลอด งานที่รอตรวจหรือรอข้อมูลขึ้นให้เห็นบนจอกว้าง และข้อความที่ยังไม่ส่งอยู่กับงานของมันเมื่อสลับงาน':
+    'New home: task history stays on the left, work waiting for review or input shows on wide screens, and unsent text stays with its task when you switch.',
+  'คู่มือใช้งาน 12 หัวข้อ เปิดจากมาสคอตหรือพิมพ์ /help มีตัวช่วยชี้ปุ่มส่งออก Word ทีละขั้น':
+    'A 12-topic staff guide opens from the mascot or /help, with a step-by-step pointer to the Word export.',
+  'เลือกนัดวันนี้จากสรุปเช้าเพื่อดูวาระ สิ่งที่ต้องตัดสินใจ และสิ่งที่ต้องเตรียม (เมื่อเปิดผู้ช่วยและ Gateway รองรับ)':
+    "Pick one of today's meetings in the morning brief to see its agenda, decisions and what to prepare (with the assistant on and a supporting Gateway).",
 
   'เอาร่างนี้ไปแก้ต่อใน Word ยังไง': 'How do I edit this in Word?',
   'กด “เปิดร่าง” มุมขวาบนของบทสนทนา': 'Open the draft at the top of the conversation.',
