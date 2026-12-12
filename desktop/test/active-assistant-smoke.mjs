@@ -162,7 +162,7 @@ try {
   await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: true })).toBeVisible();
   await assistant.getByRole('button', { name: 'ร่างคำขอให้ช่วยต่อ' }).click();
   await expect(composer).toHaveValue(/^ร่างเดิม[\s\S]*ประชุมสังเคราะห์/);
-  await page.getByRole('button', { name: 'เตรียมประชุม', exact: true }).click();
+  await page.locator('.staff-next', { hasText: 'นัดทดสอบ' }).click();
   const meetingDialog = page.getByRole('dialog', { name: /นัดวันนี้/ });
   await expect(meetingDialog.getByText('กิจกรรมวันเปิดบ้าน', { exact: true })).toBeVisible();
   await expect(meetingDialog.getByText(/เวลาซ้อนกัน/)).toBeVisible();

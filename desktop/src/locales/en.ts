@@ -4261,7 +4261,7 @@ export const en: Record<string, string> = {
     'Check that the file is correct and contains only the information needed before sending.',
   หางานที่คุยเมื่อวานไม่เจอ: 'How do I find an earlier task?',
   เปิดแถบงานด้านซ้าย: 'Open the left sidebar.',
-  'เลือก “งานทั้งหมด” เพื่อรวมงานที่ยังไม่มีร่าง': 'Choose All tasks to include tasks without drafts.',
+  งานที่มีร่างแล้วจะมีไอคอนเอกสารท้ายชื่องาน: 'Tasks with a draft end in a document icon.',
   'เปิดค้นหางาน พิมพ์คำสั้น ๆ ที่จำได้ เช่น “ประชุม” แล้วเลือกงานจากผลค้นหา':
     'Search for a short phrase from the conversation and select the task.',
   ทำไมผู้ช่วยดูนัดของฉันไม่ได้: 'Why are my appointments missing?',
@@ -4365,4 +4365,6 @@ export const en: Record<string, string> = {
   รอคุณดำเนินการ: 'Needs your attention',
   ตรวจร่าง: 'Review draft',
   เติมข้อมูล: 'Add details',
+  'อีก {0} นาที': 'in {0} min',
+  '{0} น.': '{0}',
 };

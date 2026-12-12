@@ -161,7 +161,7 @@ export function AppTopbar({ v }: { v: AppView }) {
         </div>
         {!settings && view === 'chat' && (
           <>
-            {!v.snapshot.codingWorkspace && session?.messages.length ? (
+            {!v.snapshot.codingWorkspace ? (
               <button type="button" className="quiet staff-how" onClick={() => v.openGuide()}>
                 {t('ถามวิธีใช้')}
               </button>

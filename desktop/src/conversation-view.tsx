@@ -781,7 +781,7 @@ export function ConversationView({ v }: { v: AppView }) {
           </div>
           <div className="composer-area">
             {!session?.messages.length && (
-              <HomeIntro assistant={v.homeAssistant} guide={v.openGuide}>
+              <HomeIntro assistant={v.homeAssistant}>
                 <WelcomeGreeting
                   key={JSON.stringify([
                     snapshot.settings.workspace,
