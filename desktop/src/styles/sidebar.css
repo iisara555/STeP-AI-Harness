@@ -267,10 +267,15 @@ nav button {
   color: var(--muted);
   font-size: var(--text-xs);
 }
-/* A task with a saved draft: a quiet document mark right after its name. */
+/* A task with a saved draft: a quiet document mark at the row's right end. */
 .session-draft {
   flex-shrink: 0;
+  margin-left: auto;
   color: var(--muted);
+}
+/* Rows without a dot keep the dot's room (8px + its margins), so every draft icon lines up at the right. */
+.sessions .session:not(:has(.task-alert)) .session-open {
+  margin-right: 24px;
 }
 /* A task's notification (src/task-alerts.ts): waiting on the employee, running, or finished or stopped and not opened
    yet. It gives way to the task's buttons on hover. */
@@ -292,7 +297,7 @@ nav button {
   animation: task-alert-pulse 1.4s ease-in-out infinite;
 }
 .task-alert.done {
-  background: var(--alert-done);
+  background: var(--task-done);
 }
 .task-alert.stopped {
   background: var(--alert-stopped);
