@@ -136,18 +136,17 @@ try {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // "มีผลงาน" lists only tasks with a saved draft.
-  await sidebar.getByRole('tab', { name: 'มีผลงาน' }).click();
-  await expect(sidebar.locator('.session')).toHaveCount(0);
-  await sidebar.getByRole('tab', { name: 'งานทั้งหมด' }).click();
+  // One line per task: no status line, and a task with a saved draft ends in a document icon (no filter tabs).
+  await expect(sidebar.getByRole('tab')).toHaveCount(0);
+  await expect(sidebar.locator('.session-open small')).toHaveCount(0);
+  await expect(sidebar.locator('.session-draft')).toHaveCount(0);
   await task(report.title).locator('.session-open').click();
   await expect(composer).toHaveValue('ข้อความค้างเรื่องประชุม');
   await composer.fill('');
   await page.locator('.message.assistant').last().getByRole('button', { name: 'เปิดในผลงาน' }).click();
   await expect.poll(async () => Boolean((await sessions()).find(s => s.id === report.id).draft)).toBe(true);
-  await sidebar.getByRole('tab', { name: 'มีผลงาน' }).click();
-  await expect(sidebar.locator('.session')).toHaveCount(1);
-  await expect(sidebar.locator('.session')).toContainText(report.title);
+  await expect(sidebar.locator('.session-draft')).toHaveCount(1);
+  await expect(task(report.title).getByRole('img', { name: 'มีผลงาน' })).toBeVisible();
   await page.getByText('ซ่อนร่าง', { exact: true }).click();
   await page.getByRole('button', { name: 'ถามวิธีใช้', exact: true }).click();
   await page.getByRole('dialog', { name: 'ถามวิธีใช้' }).getByRole('searchbox').fill('Word');
@@ -157,7 +156,6 @@ try {
   await expect(page.locator('[data-word-step=export].staff-point')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.staff-point')).toHaveCount(0);
-  await sidebar.getByRole('tab', { name: 'งานทั้งหมด' }).click();
   await expect(sidebar.locator('.session')).toHaveCount(2);
 
   // Pin moves a task into its own group at the top; unpin puts it back.

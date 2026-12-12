@@ -4,7 +4,6 @@ import {
   FileText,
   LoaderCircle,
   Megaphone,
-  MessageSquare,
   Pencil,
   Pin,
   PinOff,
@@ -31,7 +30,6 @@ export function AppSidebar({ v }: { v: AppView }) {
     brandSymbol,
     commandRef,
     create,
-    filter,
     filtered,
     fullSidebar,
     navigate,
@@ -48,7 +46,6 @@ export function AppSidebar({ v }: { v: AppView }) {
     search,
     selectSession,
     selected,
-    setFilter,
     setPalette,
     setRemoving,
     setRenaming,
@@ -103,122 +100,6 @@ export function AppSidebar({ v }: { v: AppView }) {
             <Plus size={18} /> {t('เริ่มงานใหม่')}
           </button>
           {v.assistantShortcut}
-          <div className="session-filter" role="tablist" aria-label={t('กรองงาน')}>
-            {(
-              [
-                ['all', t('งานทั้งหมด'), MessageSquare],
-                ['artifacts', t('มีผลงาน'), FileText],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                role="tab"
-                aria-selected={filter === value}
-                className={filter === value ? 'active' : ''}
-                onClick={() => {
-                  setFilter(value);
-                  setSettings(false);
-                  navigate('chat');
-                }}
-              >
-                <Icon size={14} />
-                {label}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            data-tour="schedules"
-            className="scheduled-task-link"
-            aria-current={view === 'schedules' && !settings ? 'page' : undefined}
-            onClick={() => {
-              setSettings(false);
-              navigate('schedules');
-            }}
-          >
-            <CalendarClock size={16} />
-            {t('งานตั้งเวลา')}
-          </button>
-          {filter !== 'all' && <div className="recent-label">{t('ร่างที่บันทึกแล้ว')}</div>}
-          <div className="sessions">
-            {groupSessions(filtered).map(group => (
-              <section key={group.label} aria-label={group.label}>
-                <div className="session-group">{group.label}</div>
-                {group.sessions.map(s =>
-                  renaming?.id === s.id ? (
-                    <input
-                      key={s.id}
-                      className="session-rename"
-                      aria-label={t('ชื่องาน')}
-                      autoFocus
-                      onFocus={() => (renameCancelled.current = false)}
-                      value={renaming.title}
-                      onChange={e => setRenaming({ ...renaming, title: e.target.value })}
-                      // Like other chat apps, clicking away keeps the new name; Escape is the way to cancel.
-                      onBlur={() => void saveRename()}
-                      onKeyDown={e => {
-                        if (e.key === 'Escape') {
-                          renameCancelled.current = true;
-                          setRenaming(null);
-                        }
-                        if (e.key === 'Enter') e.currentTarget.blur();
-                      }}
-                    />
-                  ) : (
-                    <div key={s.id} className={`session ${selected === s.id ? 'selected' : ''}`}>
-                      <button className="session-open" title={t(s.title)} onClick={() => void action(() => selectSession(s.id))}>
-                        <span>{t(s.title)}</span>
-                        <small>{taskMeta(s)}</small>
-                      </button>
-                      {alertOf(s) && (
-                        <span
-                          className={'task-alert ' + alertOf(s)}
-                          role="img"
-                          aria-label={t(TASK_ALERT_LABELS[alertOf(s)!])}
-                          title={t(TASK_ALERT_LABELS[alertOf(s)!])}
-                        />
-                      )}
-                      <span className="session-actions">
-                        <button
-                          className="icon"
-                          aria-label={s.pinned ? t('เลิกปักหมุด') : t('ปักหมุด')}
-                          onClick={() =>
-                            void action(async () => {
-                              await api.call('pin', { id: s.id, pinned: !s.pinned });
-                              await refresh();
-                            })
-                          }
-                        >
-                          {s.pinned ? <PinOff size={14} /> : <Pin size={14} />}
-                        </button>
-                        <button className="icon" aria-label={t('เปลี่ยนชื่อ')} onClick={() => setRenaming({ id: s.id, title: s.title })}>
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          className="icon"
-                          aria-label={t('ลบงาน')}
-                          disabled={running && selected === s.id}
-                          onClick={() => setRemoving(s)}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </span>
-                    </div>
-                  ),
-                )}
-              </section>
-            ))}
-            {!filtered.length && (
-              <p className="muted small">
-                {search
-                  ? t('ไม่พบงานที่ตรงกับคำค้น')
-                  : filter === 'artifacts'
-                    ? t('ยังไม่มีร่างที่บันทึก งานที่มีร่างจาก AI หรือร่างที่คุณบันทึกจะอยู่ที่นี่')
-                    : t('เมื่อเริ่มงาน บทสนทนาจะอยู่ที่นี่')}
-              </p>
-            )}
-          </div>
-          <div className="session-group tools-group">{t('เครื่องมือ')}</div>
           <nav className="tools-nav" aria-label={t('เครื่องมือ')}>
             <button
               data-tour="documents"
@@ -294,7 +175,100 @@ export function AppSidebar({ v }: { v: AppView }) {
                 <span className="beta">{t('ทดลอง')}</span>
               )}
             </button>
+            <button
+              data-tour="schedules"
+              className={view === 'schedules' && !settings ? 'nav-active' : ''}
+              aria-current={view === 'schedules' && !settings ? 'page' : undefined}
+              onClick={() => {
+                setSettings(false);
+                navigate('schedules');
+              }}
+            >
+              <CalendarClock size={17} />
+              <span className="nav-label">{t('งานตั้งเวลา')}</span>
+              <span className="nav-short" aria-hidden="true">
+                {t('ตั้งเวลา')}
+              </span>
+            </button>
           </nav>
+          <div className="sessions">
+            {groupSessions(filtered).map(group => (
+              <section key={group.label} aria-label={group.label}>
+                <div className="session-group">{group.label}</div>
+                {group.sessions.map(s =>
+                  renaming?.id === s.id ? (
+                    <input
+                      key={s.id}
+                      className="session-rename"
+                      aria-label={t('ชื่องาน')}
+                      autoFocus
+                      onFocus={() => (renameCancelled.current = false)}
+                      value={renaming.title}
+                      onChange={e => setRenaming({ ...renaming, title: e.target.value })}
+                      // Like other chat apps, clicking away keeps the new name; Escape is the way to cancel.
+                      onBlur={() => void saveRename()}
+                      onKeyDown={e => {
+                        if (e.key === 'Escape') {
+                          renameCancelled.current = true;
+                          setRenaming(null);
+                        }
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                      }}
+                    />
+                  ) : (
+                    <div key={s.id} className={`session ${selected === s.id ? 'selected' : ''}`}>
+                      {/* One line per task, as in Claude: status and project stay in the tooltip; a task with a saved
+                          draft ends in a document icon instead of a separate "มีผลงาน" filter. */}
+                      <button
+                        className="session-open"
+                        title={[t(s.title), taskMeta(s)].filter(Boolean).join(' · ')}
+                        onClick={() => void action(() => selectSession(s.id))}
+                      >
+                        <span>{t(s.title)}</span>
+                        {s.draft && <FileText size={13} className="session-draft" role="img" aria-label={t('มีผลงาน')} />}
+                      </button>
+                      {alertOf(s) && (
+                        <span
+                          className={'task-alert ' + alertOf(s)}
+                          role="img"
+                          aria-label={t(TASK_ALERT_LABELS[alertOf(s)!])}
+                          title={t(TASK_ALERT_LABELS[alertOf(s)!])}
+                        />
+                      )}
+                      <span className="session-actions">
+                        <button
+                          className="icon"
+                          aria-label={s.pinned ? t('เลิกปักหมุด') : t('ปักหมุด')}
+                          onClick={() =>
+                            void action(async () => {
+                              await api.call('pin', { id: s.id, pinned: !s.pinned });
+                              await refresh();
+                            })
+                          }
+                        >
+                          {s.pinned ? <PinOff size={14} /> : <Pin size={14} />}
+                        </button>
+                        <button className="icon" aria-label={t('เปลี่ยนชื่อ')} onClick={() => setRenaming({ id: s.id, title: s.title })}>
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          className="icon"
+                          aria-label={t('ลบงาน')}
+                          disabled={running && selected === s.id}
+                          onClick={() => setRemoving(s)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </span>
+                    </div>
+                  ),
+                )}
+              </section>
+            ))}
+            {!filtered.length && (
+              <p className="muted small">{search ? t('ไม่พบงานที่ตรงกับคำค้น') : t('เมื่อเริ่มงาน บทสนทนาจะอยู่ที่นี่')}</p>
+            )}
+          </div>
           <UpdateCard api={api} update={update} />
           <div className="profile" data-tour="version">
             {profileAvatar}
