@@ -300,7 +300,8 @@ try {
   await page.reload();
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.fontStyle)).toBe('loopless');
   assert.equal((await page.evaluate(() => window.step.call('snapshot'))).settings.fontStyle, 'loopless');
-  await page.locator('.session').filter({ hasText: 'Synthetic selection task' }).locator('.session-open').click();
+  // Rows are one line; the team name is in the row's tooltip.
+  await page.locator('.session-open[title*="Synthetic selection task"]').click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Connect AI', exact: true }).click();
   await expect(panel.locator('.selected-ai')).toHaveText('Use for this task');
