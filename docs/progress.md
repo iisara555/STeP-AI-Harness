@@ -8,7 +8,7 @@ _Last updated: 2026-12-12_
 
 ## In flight
 
-- **Desktop and Webapp [workspace design options](workspace-design/README.md) (2026-12-12).** The owner favours A and asked about switching tasks. A+ keeps dated history in the sidebar during chat and shows pending actions on the home screen. Added a side-by-side comparison and a conversation example. The owner’s choice, staff checks and implementation are pending. Synthetic data only, no product changes or deployment.
+- **Desktop and Webapp [workspace design options](workspace-design/README.md) (2026-12-12).** The owner favours A+ with persistent chat history. Added a meeting-prep preview and a 25-second motion demo using the V.05 mascot and synthetic invitations. The owner’s review of this interaction, staff checks and implementation are pending. No product changes, real calendar access or deployment.
 
 - **Desktop 0.6.62 release (2026-12-11).** Owner approved (2026-12-11) one combined round: merged #505 (preview loopback), #504 (continuation profiles), #508 (bare JSON tool requests) and #503 (Pure Motion mascot V.05) on top of VISAI OpenSpeech (#506) and the downloader fix (#507), then this version bump and release. Next: Webapp moves its harness pin to `desktop-v0.6.62` and deploys :10000. Harness #501 stays parked (needs a measured A/B before merge).
 
