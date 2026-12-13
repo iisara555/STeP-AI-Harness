@@ -95,14 +95,29 @@ export function HomeIntro({ children, assistant }: { children: ReactNode; assist
   );
 }
 
-function Meeting({ slot, slots, read, now }: { slot: Slot; slots: Slot[]; read: HomeAssistant['read']; now: number }) {
+export function Meeting({
+  inline = false,
+  slot,
+  slots,
+  read,
+  now,
+}: {
+  inline?: boolean;
+  slot: Slot;
+  slots: Slot[];
+  read: HomeAssistant['read'];
+  now: number;
+}) {
   const [info, setInfo] = useState<Invitation | null>();
   const [questions, show] = useState(false);
+  const request = useRef<{ key: string; promise: Promise<Invitation> } | null>(null);
   const reader = useRef(read);
   reader.current = read;
   useEffect(() => {
     let live = true;
-    void reader.current(slot.meetingKey!).then(
+    const key = slot.meetingKey!;
+    if (request.current?.key !== key) request.current = { key, promise: reader.current(key) };
+    void request.current.promise.then(
       result => {
         if (live) setInfo(result || null);
       },
@@ -116,20 +131,26 @@ function Meeting({ slot, slots, read, now }: { slot: Slot; slots: Slot[]; read: 
   }, [slot.meetingKey]);
   const start = Date.parse(slot.start),
     end = Date.parse(slot.end);
-  const overlaps = slots.filter(other => other !== slot && Date.parse(other.start) < end && Date.parse(other.end) > start);
+  const overlaps = slot.allDay
+    ? []
+    : slots.filter(other => other !== slot && !other.allDay && Date.parse(other.start) < end && Date.parse(other.end) > start);
   const hasAgenda = info?.topic || info?.decision || info?.preparation;
   return (
     <article className="staff-meeting">
-      <div className="staff-lead">
-        <LiveMascotStage width={100} height={73} activity={overlaps.length ? 'alert' : !hasAgenda ? 'thinking' : 'greeting'} />
-        <div>
-          <small>{timing(slot, now)}</small>
-          <h2>{slot.title || t('นัดไม่มีชื่อ')}</h2>
-          {clock(start)}–{clock(end)}
-          {info?.location && ' · ' + info.location}
-          {slot.waiting && <p>{t('ยังไม่ได้ตอบรับ')}</p>}
+      {inline ? (
+        info?.location && <p>{info.location}</p>
+      ) : (
+        <div className="staff-lead">
+          <LiveMascotStage width={100} height={73} activity={overlaps.length ? 'alert' : !hasAgenda ? 'thinking' : 'greeting'} />
+          <div>
+            <small>{timing(slot, now)}</small>
+            <h2>{slot.title || t('นัดไม่มีชื่อ')}</h2>
+            {clock(start)}–{clock(end)}
+            {info?.location && ' · ' + info.location}
+            {slot.waiting && <p>{t('ยังไม่ได้ตอบรับ')}</p>}
+          </div>
         </div>
-      </div>
+      )}
       {overlaps.map(other => (
         <p className="staff-conflict" key={other.meetingKey}>
           {t('เวลาซ้อนกัน')} {clock(Math.max(start, Date.parse(other.start)))}–{clock(Math.min(end, Date.parse(other.end)))} · {other.title}
@@ -141,23 +162,30 @@ function Meeting({ slot, slots, read, now }: { slot: Slot; slots: Slot[]; read: 
         <p role="alert">{t('อ่านคำเชิญไม่ได้ ลองตรวจสิทธิ์แล้วกดตรวจตอนนี้เลยในผู้ช่วยของฉัน')}</p>
       ) : (
         <>
-          <h3>{t('จากคำเชิญ')}</h3>
-          {hasAgenda ? (
-            <dl>
-              {[
-                [t('คุยเรื่องอะไร'), info.topic],
-                [t('ต้องตัดสินใจ'), info.decision],
-                [t('เตรียมไปด้วย'), info.preparation],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value || t('ไม่ได้ระบุ')}</dd>
-                </div>
-              ))}
-            </dl>
+          {inline ? (
+            <Preparation info={info} conflict={overlaps.length > 0} waiting={slot.waiting} />
           ) : (
-            <p>{t('ยังไม่พบวาระที่ชัดเจนในคำเชิญ')}</p>
-          )}
+            <>
+              {' '}
+              <h3>{t('จากคำเชิญ')}</h3>
+              {hasAgenda ? (
+                <dl>
+                  {[
+                    [t('คุยเรื่องอะไร'), info.topic],
+                    [t('ต้องตัดสินใจ'), info.decision],
+                    [t('เตรียมไปด้วย'), info.preparation],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value || t('ไม่ได้ระบุ')}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p>{t('ยังไม่พบวาระที่ชัดเจนในคำเชิญ')}</p>
+              )}
+            </>
+          )}{' '}
           {info.original && (
             <details>
               <summary>{t('ดูข้อความต้นฉบับ')}</summary>
@@ -167,20 +195,22 @@ function Meeting({ slot, slots, read, now }: { slot: Slot; slots: Slot[]; read: 
               </p>
             </details>
           )}
-          <div className="staff-tip">
-            <strong>{t('ข้อเสนอจากผู้ช่วย')}</strong>
-            <p>
-              {overlaps.length
-                ? t('ถามผู้จัดว่าช่วงใดต้องเข้าร่วม เพื่อหลีกเลี่ยงเวลาที่ซ้อนกัน')
-                : !hasAgenda
-                  ? t('ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร')
-                  : info.decision
-                    ? t('เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ')
-                    : info.preparation
-                      ? t('ตรวจว่าของที่ต้องเตรียมครบและเป็นฉบับล่าสุด')
-                      : t('จดประเด็นที่จะถามและผลลัพธ์ที่อยากได้จากการประชุม')}
-            </p>
-          </div>
+          {!inline && (
+            <div className="staff-tip">
+              <strong>{t('ข้อเสนอจากผู้ช่วย')}</strong>
+              <p>
+                {overlaps.length
+                  ? t('ถามผู้จัดว่าช่วงใดต้องเข้าร่วม เพื่อหลีกเลี่ยงเวลาที่ซ้อนกัน')
+                  : !hasAgenda
+                    ? t('ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร')
+                    : info.decision
+                      ? t('เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ')
+                      : info.preparation
+                        ? t('ตรวจว่าของที่ต้องเตรียมครบและเป็นฉบับล่าสุด')
+                        : t('จดประเด็นที่จะถามและผลลัพธ์ที่อยากได้จากการประชุม')}
+              </p>
+            </div>
+          )}{' '}
           <button type="button" className="primary" aria-expanded={questions} onClick={() => show(!questions)}>
             {t('เตรียมคำถาม')}
           </button>
@@ -218,5 +248,49 @@ export function WaitingTasks<S extends { id: string; title: string; status?: str
         </button>
       ))}
     </section>
+  );
+}
+
+function Preparation({ info, conflict, waiting }: { info: Invitation; conflict: boolean; waiting?: boolean }) {
+  const steps = [
+    conflict && t('ตกลงกับผู้จัดว่าจะเข้าประชุมช่วงไหน'),
+    waiting && t('ตรวจเวลาว่างแล้วตอบคำเชิญ'),
+    info.decision && t('เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ'),
+    !info.preparation && !info.topic && !info.decision && t('ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร'),
+    info.topic && !info.decision && t('จดคำถามที่ต้องการข้อสรุปจากการประชุม'),
+  ].filter(Boolean);
+  return (
+    <div className="plan-checks">
+      <h3>{t('จากคำเชิญ')}</h3>
+      {info.topic && (
+        <p>
+          <b>{t('คุยเรื่องอะไร')}</b> · {info.topic}
+        </p>
+      )}
+      {info.decision && (
+        <p>
+          <b>{t('ต้องตัดสินใจ')}</b> · {info.decision}
+        </p>
+      )}
+      {info.preparation && (
+        <label>
+          <input type="checkbox" />
+          <span>{info.preparation}</span>
+        </label>
+      )}
+      {!info.topic && !info.decision && !info.preparation && <p>{t('ยังไม่พบวาระที่ชัดเจนในคำเชิญ')}</p>}
+      {steps.length > 0 && (
+        <>
+          <h3>{t('ข้อเสนอจากผู้ช่วย')}</h3>
+          {steps.map((text, i) => (
+            <label key={i}>
+              <input type="checkbox" />
+              <span>{text}</span>
+            </label>
+          ))}
+        </>
+      )}
+      <small>{t('เครื่องหมายถูกอยู่เฉพาะตอนเปิดสรุปนี้')}</small>
+    </div>
   );
 }
