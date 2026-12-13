@@ -1,3 +1,4 @@
+import { ownTasks } from './assistant-work';
 import { LoaderCircle, Sparkles } from './icons';
 import symbolColour from './assets/step-symbol-colour.svg';
 import symbolWhite from './assets/step-symbol-mono-white.svg';
@@ -190,6 +191,22 @@ export default function App() {
               onCancel={() => setAssistantOpen(false)}
             >
               <ActiveAssistantCard
+                work={{
+                  scope: JSON.stringify([snapshot.settings.workspace, snapshot.settings.team]),
+                  tasks: ownTasks(snapshot.sessions, snapshot.settings.team).map(task =>
+                    ws.questions.some(q => q.sessionId === task.id)
+                      ? { ...task, status: 'waiting' }
+                      : ws.toolApprovals.some(a => a.sessionId === task.id)
+                        ? { ...task, status: 'approval' }
+                        : task,
+                  ),
+                  api,
+                  openTask: id => {
+                    setAssistantOpen(false);
+                    if (id !== ws.selected || view !== 'chat') void ws.action(() => ws.selectSession(id));
+                  },
+                }}
+                readMeeting={homeAssistant.read}
                 state={assistant.state}
                 busy={assistant.busy}
                 activity={mascotActivity}
