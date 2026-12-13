@@ -42,6 +42,7 @@ test('HD circular updates retrieve the HR service channels with the new rows', a
     ['ขอหนังสือรับรองเงินเดือนช่วง MIS ปิด', 'สิ้นสุดแล้ว'],
     ['ขอหนังสือรับรองเงินเดือนที่ไหน', 'หนังสือรับรอง'],
     ['ขอหนังสือรับรองการทำงานทำยังไง', 'หนังสือรับรอง'],
+    ['ขอสลิปเงินเดือนทางไหน', 'sCmu-Gate-way'],
   ]) {
     const found = await knowledge.search(q);
     assert.equal(found[0]?.id, 'hr-service-channels', q);
