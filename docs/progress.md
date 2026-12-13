@@ -8,6 +8,8 @@ _Last updated: 2026-12-13_
 
 ## In flight
 
+- **Intelligence 2.0 Phase 1–2 (2026-12-09, candidate).** Registry/tree audit of 60 Skills at `4ec9a616`; per-Skill proposed upgrade map with review depth, 22 legacy eval debt and 34 direct benchmark coverage gaps. Initial three workflows updated (writing, meeting, FAQ) with two optional Thai intent/action references, workspace/package distribution, two v3 migrations, and 12 synthetic blind comparison cases. Static checks only at authoring time; owner named #501 for merge on 2026-12-13 without a measured A/B (quality-first gap recorded); remaining 57 content reviews, full CI/plugin verification and live Thai preference ratings pending. No route/lifecycle or policy change.
+
 - **Receipt verification (2026-12-13, draft).** Reviewed registered Finance material and requested missing approved editions and applicability from Finance. [Shared evaluator, registry and result view](finance-receipt-verification.md) tested with synthetic data only. Live receipt decisions are unchanged. Waiting on Finance sources, role assignments, trusted evidence adapters and a pinned Webapp rollout.
 
 - **Receipt review A (2026-12-13).** Compare the original with a compact summary and targeted corrections. The complete field editor, source evidence, checklists, draft saving and consent-based handoff remain available. Edits reset confirmation. REVIEW stays separate from OCR completeness while Finance sources and service integration are pending. Synthetic verification only. No production approval, installer or rollout.

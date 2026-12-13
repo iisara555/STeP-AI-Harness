@@ -110,6 +110,8 @@ export async function resolveRoleFiles(roleId) {
 
   // 3. Resolve safe docs
   const safeDocs = [
+    'methods/intelligence/thai-context-and-intent.md',
+    'methods/intelligence/thai-decision-and-action.md',
     'methods/creative/README.md',
     'methods/creative/creative-thinking.md',
     'methods/creative/outcome-driven-thinking.md',
@@ -465,6 +467,8 @@ export async function resolveTeamFiles(teamCode) {
 
   // 3. Resolve safe docs
   const safeDocs = [
+    'methods/intelligence/thai-context-and-intent.md',
+    'methods/intelligence/thai-decision-and-action.md',
     'methods/creative/README.md',
     'methods/creative/creative-thinking.md',
     'methods/creative/outcome-driven-thinking.md',
