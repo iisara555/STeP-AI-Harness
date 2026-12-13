@@ -4382,7 +4382,6 @@ export const en: Record<string, string> = {
   '{0} น.': '{0}',
   ถูกต้องตามระเบียบ: 'Configured checks passed',
   ไม่เป็นไปตามระเบียบ: 'Regulatory check failed',
-  ต้องให้เจ้าหน้าที่การเงินตรวจสอบ: 'Finance review required',
   'ผ่านเฉพาะรายการที่ระบบตรวจได้ ผู้มีอำนาจยังต้องอนุมัติการเบิกจ่าย':
     'Only the configured checks passed. Formal reimbursement approval is still required.',
   ยังไม่มีชุดกฎที่อนุมัติสำหรับรายการนี้: 'No approved rules cover this case.',
