@@ -20,6 +20,21 @@ try {
   await expect(shortcut).toHaveCount(0);
   const snapshot = await page.evaluate(() => window.step.call('snapshot'));
   await app.evaluate(({ ipcMain }, snapshot) => {
+    snapshot.sessions.unshift({
+      id: 'b'.repeat(32),
+      title: 'ร่างอีเมลขออนุมัติแผนจัดกิจกรรม',
+      status: 'review',
+      draft: 'ตัวอย่าง',
+      team: snapshot.settings.team,
+      project: '',
+      messages: [],
+      updatedAt: new Date().toISOString(),
+      sources: [],
+      versions: [],
+      proposals: [],
+      answers: [],
+    });
+    globalThis.inboxMemoryReads = 0;
     let enabled = false;
     let dismissed = false;
     let ran = false;
@@ -59,9 +74,17 @@ try {
                       allDay: false,
                     },
                   ],
-                  unreadImportantEmails: [],
-                  dueTasks: [],
-                  sourcesUsed: ['calendar'],
+                  unreadImportantEmails: [
+                    {
+                      id: 'mail-1',
+                      from: 'ฝ่ายประสานงาน',
+                      subject: 'ขออนุมัติแผนจัดกิจกรรม',
+                      snippet: 'กรุณาตรวจเอกสารฉบับที่สอง',
+                      receivedAt: new Date().toISOString(),
+                    },
+                  ],
+                  dueTasks: [{ id: 'task-1', title: 'ส่งรายงานความคืบหน้า', listTitle: 'โครงการ', overdue: true }],
+                  sourcesUsed: ['calendar', 'gmail', 'tasks'],
                 }
               : null,
           }
@@ -91,6 +114,27 @@ try {
       switch (method) {
         case 'snapshot':
           return snapshot;
+        case 'memoryList':
+          globalThis.inboxMemoryReads++;
+          return {
+            entries: [
+              {
+                id: 'm1',
+                name: 'รูปแบบอีเมล',
+                text: 'เขียนอีเมลเป็นข้อสั้น ๆ',
+                source: 'user-confirmed',
+                scope: 'private',
+                type: 'user',
+                ttl_days: 0,
+              },
+            ],
+            proposals: [],
+          };
+        case 'pendingAudioAttachments':
+          return [];
+        case 'sessionResume':
+          globalThis.inboxResumed = input.id;
+          return true;
         case 'activeAssistantState':
           return state();
         case 'activeAssistantSetEnabled':
@@ -106,7 +150,15 @@ try {
           return state();
         case 'activeAssistantMeeting':
           actions.push([method, input]);
-          return input.id === 'b'.repeat(32) ? { topic: 'กิจกรรมวันเปิดบ้าน', original: 'ข้อความตัวอย่าง' } : { original: '' };
+          return input.id === 'b'.repeat(32)
+            ? {
+                topic: 'กิจกรรมวันเปิดบ้าน',
+                decision: 'เลือกวันจัดงาน',
+                preparation: 'นำผังห้องและรายชื่อทีมมาด้วย',
+                location: 'ห้องประชุม 2',
+                original: 'ข้อความตัวอย่าง',
+              }
+            : { original: '' };
         case 'activeAssistantDismiss':
           actions.push([method, input]);
           dismissed = true;
@@ -116,7 +168,10 @@ try {
       }
     });
   }, snapshot);
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('step-workspace'));
+    window.dispatchEvent(new Event('focus'));
+  });
   await expect(shortcut).toBeVisible();
   const shortcutBox = await shortcut.locator('.assistant-mascot-rig').boundingBox();
   assert.ok(shortcutBox && shortcutBox.width >= 20 && shortcutBox.height >= 14, 'live mascot rig has visible size');
@@ -154,11 +209,43 @@ try {
   const body = assistant.locator('[data-part="body"]');
   await expect(body).toHaveAttribute('transform', 'translate(130 199) rotate(0) scale(1 1) translate(-130 -199)');
   await expect(assistant.locator('.assistant-mascot-stage img')).toHaveCount(0);
-  await assistant.getByRole('button', { name: 'อนุญาตให้อ่านปฏิทินทุกวัน' }).click();
+  assert.equal(await app.evaluate(() => globalThis.inboxMemoryReads), 0);
+  await assistant.getByRole('button', { name: 'อนุญาตให้ตรวจทุกวัน' }).click();
   await expect(shortcut.locator('.assistant-count-pill')).toHaveText('1');
   await assistant.getByRole('button', { name: 'ตรวจตอนนี้เลย' }).click();
   await expect(assistant.getByText('สรุปเช้าวันนี้ · ประชุมวันนี้ 1 รายการ')).toBeVisible();
   await expect(assistant.getByText('ดูร่างที่เตรียมไว้')).toBeVisible();
+  const local = assistant.getByRole('region', { name: 'ต่อจากงานของคุณ' });
+  await expect(local.getByText('ร่างอีเมลขออนุมัติแผนจัดกิจกรรม', { exact: true })).toBeVisible();
+  await expect(local.getByText(/อีเมลที่อาจเกี่ยวข้อง · ขออนุมัติแผนจัดกิจกรรม/)).toBeVisible();
+  await expect(local.getByText('ตรวจว่าไฟล์ตรงกับที่ผู้ส่งขอและเป็นฉบับล่าสุดก่อนตอบ')).toBeVisible();
+  await expect(local.getByRole('button', { name: 'เปิดงานเดิม' })).toBeVisible();
+  const memory = local.getByText(/ความจำที่เกี่ยวข้อง · รูปแบบอีเมล/);
+  await expect(memory).toBeVisible();
+  await expect(local.getByText('เขียนอีเมลเป็นข้อสั้น ๆ')).not.toBeVisible();
+  await expect(local.getByText(/ลองแยกประเด็นที่ต้องตอบเป็นข้อสั้น ๆ/)).toBeVisible();
+  await memory.click();
+  await expect(local.getByText('เขียนอีเมลเป็นข้อสั้น ๆ')).toBeVisible();
+  await memory.click();
+  const plan = assistant.getByRole('region', { name: 'แผนวันนี้' });
+  await expect(plan.getByText('ควรทำก่อน')).toBeVisible();
+  await expect(plan.getByText(/เวลาซ้อนกับ “คุยงานอื่น”/)).toBeVisible();
+  await expect(plan.getByText('ส่งรายงานความคืบหน้า')).toBeVisible();
+  await expect(plan.getByText(/เลยกำหนด/)).toBeVisible();
+  await expect(plan.getByText('ขออนุมัติแผนจัดกิจกรรม')).toBeVisible();
+  await expect(plan.getByText('ตรวจเอกสารและเงื่อนไขก่อนพิจารณาอนุมัติ')).toBeVisible();
+  await expect(plan.getByText('นำผังห้องและรายชื่อทีมมาด้วย')).toHaveCount(0);
+
+  await plan.getByRole('button', { name: 'อ่านคำเชิญและสรุปสิ่งที่ต้องเตรียม' }).click();
+  await expect(plan.getByText('เลือกวันจัดงาน')).toBeVisible();
+  await expect(plan.getByText('นำผังห้องและรายชื่อทีมมาด้วย')).toBeVisible();
+  const prep = plan.getByRole('checkbox', { name: 'นำผังห้องและรายชื่อทีมมาด้วย' });
+  await prep.check();
+  await expect(prep).toBeChecked();
+
+  await plan.getByRole('button', { name: 'ปิดสรุปนัด' }).click();
+  await expect(plan.getByText('นำผังห้องและรายชื่อทีมมาด้วย')).toHaveCount(0);
+
   await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: true })).toBeVisible();
   await assistant.getByRole('button', { name: 'ร่างคำขอให้ช่วยต่อ' }).click();
   await expect(composer).toHaveValue(/^ร่างเดิม[\s\S]*ประชุมสังเคราะห์/);
@@ -173,6 +260,10 @@ try {
   await expect(meetingDialog.getByText('กิจกรรมวันเปิดบ้าน')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(composer).toHaveValue(/^ร่างเดิม/);
+  await shortcut.click();
+  await assistant.getByRole('button', { name: 'ร่างแผนวันนี้ในแชต' }).click();
+  await expect(composer).toHaveValue(/^ร่างเดิม[\s\S]*ช่วยวางแผนวันนี้[\s\S]*ส่งรายงานความคืบหน้า/);
+  expect(await composer.inputValue()).not.toMatch(/นำผังห้อง|กรุณาตรวจเอกสารฉบับที่สอง|เขียนอีเมลเป็นข้อสั้น|ร่างอีเมลขออนุมัติ/);
   await shortcut.click();
   await assistant.getByRole('tab', { name: 'งานอัตโนมัติ' }).click();
   await assistant.getByRole('switch', { name: 'คัดกรองอีเมลที่ควรตอบกลับ' }).click();
@@ -189,9 +280,15 @@ try {
   assert.ok(railBox && railBox.width >= 20 && railBox.height >= 14, 'live mascot rig has visible size when rail collapsed');
   await shortcut.click();
   await expect(assistant).toBeVisible();
+  await assistant.getByRole('button', { name: 'ดูคำแนะนำจากงานและความจำในแอป' }).click();
+  await expect(local.getByText(/อีเมลที่อาจเกี่ยวข้อง/)).toHaveCount(0);
+  await local.getByRole('button', { name: 'เปิดงานเดิม' }).click();
+  await expect(assistant).toHaveCount(0);
+  await expect.poll(() => app.evaluate(() => globalThis.inboxResumed)).toBe('b'.repeat(32));
   assert.deepEqual(await app.evaluate(() => globalThis.activeAssistantActions), [
     ['activeAssistantSetEnabled', { enabled: true }],
     ['activeAssistantRun'],
+    ['activeAssistantMeeting', { id: 'b'.repeat(32) }],
     ['activeAssistantMeeting', { id: 'b'.repeat(32) }],
     ['activeAssistantMeeting', { id: 'c'.repeat(32) }],
     ['activeAssistantSetEnabled', { enabled: true, automations: { 'gmail-triage': false } }],
