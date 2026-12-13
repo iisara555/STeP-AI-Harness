@@ -246,6 +246,7 @@ try {
   assert.equal(started.textOnly, true);
   assert.equal(started.vision, false);
   await page.getByRole('button', { name: 'เลือกใบเสร็จ' }).click();
+  await page.locator('.receipt-all-fields > summary').click();
   await expect(page.getByRole('heading', { name: 'ตรวจ/แก้ข้อมูลที่อ่านได้', exact: true })).toBeVisible();
   await expect(page.getByLabel('ผู้ออกใบเสร็จ / ร้านค้า')).toHaveValue('ร้านตัวอย่างถูกต้อง');
   await expect(page.getByLabel('เลขที่ใบเสร็จ', { exact: true })).toHaveValue('เล่ม 003 เลขที่ 042');

@@ -151,6 +151,7 @@ try {
   assert.equal(received.length, 0);
   await page.getByRole('button', { name: 'เลือกใบเสร็จ', exact: true }).click();
   await consent.getByRole('button', { name: 'อนุญาตครั้งนี้', exact: true }).click();
+  await page.locator('.receipt-all-fields > summary').click();
   await expect(page.getByLabel('ยอดรวมที่ชำระ')).toBeVisible();
   await expect(page.getByLabel('ยอดรวมที่ชำระ')).toHaveValue('107.00');
   await expect(page.getByLabel('ลายเซ็นผู้รับเงิน', { exact: true })).toHaveValue('absent');
