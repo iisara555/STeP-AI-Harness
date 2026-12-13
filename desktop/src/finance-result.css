@@ -1,0 +1,76 @@
+.finance-result {
+  border: 1px solid var(--line, #e7e4de);
+  border-radius: 16px;
+  background: var(--paper, #fff);
+  color: var(--text, #231f20);
+  padding: 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.finance-result header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.finance-result header strong {
+  font:
+    700 13px/1.6 system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #fff0bf;
+  color: #634500;
+}
+.finance-result[data-state='PASS'] header strong {
+  background: #d8f4e2;
+  color: #125431;
+}
+.finance-result[data-state='FAIL'] header strong {
+  background: #ffe3df;
+  color: #8b231c;
+}
+.finance-result h3 {
+  margin: 0;
+  font-size: 1.08em;
+  line-height: 1.5;
+  flex: 1 1 170px;
+}
+.finance-result p {
+  margin: 10px 0 0;
+}
+.finance-result summary {
+  cursor: pointer;
+  font-size: 0.92em;
+  color: var(--muted, #575344);
+  padding: 10px 0;
+}
+.finance-result summary:focus-visible {
+  outline: 2px solid currentColor;
+}
+.finance-result details > p,
+.finance-result ul {
+  color: var(--muted, #575344);
+  font-size: 0.92em;
+  margin: 0 0 8px;
+}
+.finance-result ul {
+  padding-inline-start: 18px;
+}
+.finance-result li + li {
+  margin-top: 10px;
+}
+.finance-result .finance-correction,
+.finance-result > details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, #e7e4de);
+}
+.finance-result .finance-correction p {
+  margin-top: 3px;
+}
+.finance-result > details {
+  padding-top: 0;
+}
