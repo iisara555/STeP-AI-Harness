@@ -298,6 +298,7 @@ try {
   await page.getByRole('button', { name: 'ตรวจใบเสร็จ', exact: true }).click();
   await pick([receipt]);
   await page.getByRole('button', { name: 'เลือกใบเสร็จ', exact: true }).click();
+  await page.locator('.receipt-guidance > summary').click();
   // The category kept on the receipt check becomes the new packet's category and its amount joins the sub-category total.
   await page.getByText('เพิ่มวัตถุประสงค์หรือแก้หมวด (ถ้าจำเป็น)', { exact: true }).click();
   await page.getByLabel('หมวดที่จะเบิก', { exact: true }).selectOption('B');
