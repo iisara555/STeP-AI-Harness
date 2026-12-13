@@ -4249,6 +4249,12 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'ผู้ช่วยของฉันจัดเรื่องที่ควรทำก่อน อ่านคำเชิญพร้อมเช็กลิสต์ และร่างแผนวันนี้ให้ตรวจเอง':
+    'My assistant puts what to do first at the top, reads an invitation into a checklist and drafts today’s plan for you to review.',
+  'ตรวจใบเสร็จ: เห็นร้าน วันที่ เลขที่ และยอดก่อน แล้วเน้นเฉพาะจุดที่ต้องตรวจเทียบ':
+    'Receipt check: shop, date, number and amount come first, with only the fields that need checking highlighted.',
+  'ข้อมูลองค์กรล่าสุด: วันหยุด 16 ธ.ค. 2569 และทางเข้า STeP MIS ใหม่':
+    'Latest organization updates: the 16 December 2026 holiday and the new STeP MIS entrance.',
   'หน้าเริ่มงานเรียบขึ้น: ผู้ช่วยเหลือตัวเดียวที่แถบซ้าย นัดถัดไปเป็นบรรทัดเดียว และรอคุณดำเนินการแสดงเฉพาะงานที่รอข้อมูลจากคุณ':
     'A simpler home: one assistant in the sidebar, the next meeting on one line, and Waiting for you lists only tasks that need your input.',
   'แถบงานแบบใหม่: เครื่องมืออยู่ด้านบน งานละแถวเดียว งานที่มีร่างมีไอคอนเอกสาร งานเสร็จเป็นจุดสีม่วง':
