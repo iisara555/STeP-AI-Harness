@@ -372,7 +372,7 @@ documents:
   # --- STeP Quality Layer v0.1 ---
   hr-service-channels:
     title: "ระบบและช่องทางติดต่อฝ่ายบุคคล งานด้านบุคคลของทีม HD (HR Service Channels)"
-    keywords: [ติดต่อ HR, ติดต่อทีม HD, ระบบงานบุคคล, วันหยุดนักขัตฤกษ์, วันหยุดเพิ่มเติม]
+    keywords: [ติดต่อ HR, ติดต่อทีม HD, ระบบงานบุคคล, วันหยุดนักขัตฤกษ์, วันหยุดเพิ่มเติม, ขอหนังสือรับรอง]
     owner: hd
     type: internal-practice
     process: people.personnel-welfare
