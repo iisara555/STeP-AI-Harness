@@ -99,17 +99,32 @@ function Step({ row, meetings, read, now }: { row: Priority; meetings: Brief['me
   );
 }
 
-export function AssistantPlan({ brief, read, onDraft }: { brief: Brief; read: HomeAssistant['read']; onDraft: (text: string) => void }) {
+export function useBriefClock(generatedAt?: string) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const refresh = () => setNow(Date.now());
+    refresh();
     const timer = window.setInterval(refresh, 30000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, []);
+  }, [generatedAt]);
+  return now;
+}
+
+export function AssistantPlan({
+  now,
+  brief,
+  read,
+  onDraft,
+}: {
+  now: number;
+  brief: Brief;
+  read: HomeAssistant['read'];
+  onDraft: (text: string) => void;
+}) {
   if (!currentBrief(brief, now)) return <p className="plan-outdated">{t('ข้อมูลรอบก่อน กดตรวจตอนนี้เลยเพื่อจัดลำดับใหม่')}</p>;
   const rows = priorities(brief, now);
   const { first, rest } = shortlist(rows);

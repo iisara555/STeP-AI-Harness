@@ -1,3 +1,4 @@
+import { preferredFormat, recommendWork, ownTasks, ownNotes } from '../src/assistant-work';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { priorities, shortlist, currentBrief } from '../src/assistant-priorities';
@@ -73,5 +74,56 @@ test('prioritizes an overdue task without Calendar and respects explicit non-urg
   assert.deepEqual(
     rows.flatMap(row => (row.source === 'gmail' ? [row.urgent] : [])),
     [true, false, false],
+  );
+});
+
+test('connects a task to a specific authorized email and chooses advice from the snippet or sender', () => {
+  const task = { id: 'a', title: 'ร่างอีเมลขออนุมัติแผนจัดกิจกรรม', status: 'review' };
+  const brief = example();
+  brief.unreadImportantEmails = [{ ...mail, subject: 'Re: ขออนุมัติแผนจัดกิจกรรม', snippet: 'รบกวนตรวจไฟล์แนบ' }];
+  const pref = { title: 'รูปแบบอีเมล', body: 'เขียนอีเมลเป็นข้อสั้น ๆ', preference: true };
+  const [tip] = recommendWork([task], [{ ...pref, expires: now }, pref], brief, now);
+  assert.equal(tip.action, 'attachment');
+  assert.equal(tip.note, pref);
+  assert.equal(preferredFormat(tip.note), 'bullets');
+  assert.equal(preferredFormat({ ...pref, body: 'ไม่ต้องตอบเป็นข้อ' }), undefined);
+  assert.equal(tip.mail, brief.unreadImportantEmails[0]);
+  brief.unreadImportantEmails[0].from = 'no-reply@example.test';
+  assert.equal(recommendWork([task], [], brief, now)[0].action, 'notification');
+  brief.sourcesUsed = ['tasks'];
+  assert.equal(recommendWork([task], [], brief, now)[0].mail, undefined);
+  brief.sourcesUsed = ['gmail'];
+  assert.equal(recommendWork([task], [], brief, now + 86400000)[0].mail, undefined);
+});
+test('requires a specific connection, can work offline and never recommends closed tasks or expired notes', () => {
+  const task = { id: 'r', title: 'เขียนอีเมลโครงการดอกแก้ว', status: 'waiting' };
+  const note = { title: 'ส่งมอบโครงการดอกแก้ว', body: 'ตรวจรายชื่อผู้รับ', preference: false };
+  const brief = example();
+  brief.unreadImportantEmails = [{ ...mail, subject: 'อีเมลโครงการอื่น', snippet: 'ส่งอีเมลขออนุมัติ' }];
+  assert.equal(recommendWork([task], [{ ...note, expires: now }], brief, now)[0].note, undefined);
+  assert.equal(recommendWork([task], [], brief, now)[0].mail, undefined);
+  assert.equal(recommendWork([task], [note], null, now)[0].note, note);
+  assert.deepEqual(recommendWork([{ ...task, status: 'completed' }], [note], null, now), []);
+  brief.unreadImportantEmails[0].snippet = 'โครงการดอกแก้ว ต้องตอบภายในวันนี้';
+  assert.equal(recommendWork([task], [], brief, now)[0].action, 'deadline');
+  assert.equal(recommendWork([], [note], brief, now).length, 0);
+  brief.unreadImportantEmails[0].subject = 'อัปเดตโครงการดอกแก้ว';
+  assert.equal(recommendWork([], [note], brief, now)[0].note, note);
+});
+test('excludes hidden children, claims, other teams, expired notes and unconfirmed proposals', () => {
+  const row = { id: 's', title: 'ตัวอย่าง', team: 'my-team' };
+  const note = { name: 'บันทึก', text: 'โครงการดอกแก้ว', scope: 'private', source: 'user-confirmed' };
+  assert.equal(
+    ownTasks(
+      [row, { ...row, subtask: true }, { ...row, claimPacketId: 'claim' }, { ...row, team: 'other' }] as Parameters<typeof ownTasks>[0],
+      'my-team',
+    ).length,
+    1,
+  );
+  assert.equal(
+    ownNotes([note, { ...note, expired: true }, { ...note, scope: 'team' }, { ...note, source: undefined }] as Parameters<
+      typeof ownNotes
+    >[0]).length,
+    1,
   );
 });

@@ -448,8 +448,8 @@ export const en: Record<string, string> = {
     'Checks your primary Google Calendar for the next seven days after 08:30 Thailand time, even when the app is closed.',
   พักการตรวจปฏิทิน: 'Pause calendar checks',
   อนุญาตให้ตรวจทุกวัน: 'Allow daily checks',
-  'เข้าสู่ระบบ Google ขององค์กรใน Desktop และเปิดสิทธิ์อ่าน Calendar ใน Cloud Workspace':
-    'Sign in with your organization Google account in Desktop and grant Calendar read access in Cloud Workspace.',
+  'เข้าสู่ระบบ Google ขององค์กรใน Desktop แล้วเลือกสิทธิ์อ่านปฏิทิน อีเมล หรืองานใน Cloud Workspace':
+    'Sign in with your organization Google account in Desktop and choose Calendar, Gmail or Tasks read access in Cloud Workspace.',
   'เปิดการตั้งค่า Google บนเว็บ': 'Open Google settings on the web',
   'ผู้ช่วยส่วนตัวขยับหูทักทายอัตโนมัติ พร้อมกล่องงานเตรียมร่างจาก Calendar, Gmail และ Tasks ปุ่มตรวจตอนนี้เลย และสวิตช์ตั้งค่างานอัตโนมัติ':
     'The personal assistant animates automatically with a prepared inbox from Calendar, Gmail, and Tasks, a Run now trigger, and automation toggles.',
@@ -4401,6 +4401,36 @@ export const en: Record<string, string> = {
   'ตรวจอัตโนมัติทุกวัน 08:30 น. ตามสิทธิ์ที่เปิดไว้': 'Daily read-only check at 08:30 for the sources you enable.',
   'อ่านเฉพาะข้อมูลที่อนุญาตเพื่อช่วยเตรียมนัด อีเมล และงานค้าง':
     'Use only permitted information to prepare for meetings, email and outstanding work.',
+  ต่อจากงานของคุณ: 'Continue your work',
+  'ลองแยกประเด็นที่ต้องตอบเป็นข้อสั้น ๆ': 'List the points to address in short bullets.',
+  ลองจัดประเด็นและผู้รับผิดชอบเป็นตาราง: 'Use a table for the points and their owners.',
+  'เริ่มด้วยข้อสรุปสั้น ๆ แล้วค่อยให้รายละเอียด': 'Start with a short summary, then give the details.',
+  เปิดงานเดิม: 'Open task',
+  งานอื่นที่ควรติดตาม: 'Other work to follow up',
+  อีเมลที่อาจเกี่ยวข้อง: 'Possibly related email',
+  ความจำที่เกี่ยวข้อง: 'Related memory',
+  จากความจำของคุณ: 'From your memory',
+  รอข้อมูลจากคุณ: 'Needs your input',
+  รอคุณตรวจสิทธิ์: 'Needs your permission review',
+  รอคุณตรวจร่าง: 'Ready for your review',
+  งานที่ยังทำไม่เสร็จ: 'Unfinished task',
+  'ก่อนทำต่อ ลองทบทวนสิ่งที่บันทึกไว้สำหรับเรื่องนี้': 'Review the saved note for this topic before continuing.',
+  'เปิดงานเพื่อดูคำถามล่าสุด แล้วเติมข้อมูลที่ขาด': 'Open the task to see the latest question and fill in what is missing.',
+  ตรวจสิ่งที่ขอทำและขอบเขตข้อมูลก่อนอนุญาต: 'Review the requested action and its scope before granting access.',
+  'เช็กชื่อ วันที่ และตัวเลขในร่างก่อนนำไปใช้': 'Check names, dates and figures in the draft before using it.',
+  'เปิดดูขั้นตอนล่าสุด แล้วเลือกว่าจะทำต่อหรือตรวจสิ่งที่ติดอยู่':
+    'Check the latest step and see what is blocking the task before resuming.',
+  ตรวจว่าไฟล์ตรงกับที่ผู้ส่งขอและเป็นฉบับล่าสุดก่อนตอบ: 'Check that the files match the request and are up to date before replying.',
+  'เทียบเวลากับปฏิทิน แล้วเสนอช่วงเวลาสำรองในอีเมล': 'Check the calendar and suggest an alternative time in your reply.',
+  'สรุปเรื่องที่รออนุมัติ ระบุผู้ตัดสินใจและแนบเอกสารอ้างอิง':
+    'Summarize the approval request, identify the decision maker and include supporting documents.',
+  'ตรวจวันครบกำหนดในอีเมล แล้วระบุวันที่จะส่งงานได้': 'Verify the deadline in the email and state when you can deliver.',
+  'ตรวจช่องทางติดต่อในอีเมลก่อนตอบ ที่อยู่นี้อาจไม่รับข้อความ':
+    'Check the contact details in the email. This address may not accept replies.',
+  'สรุปคำขอ ตอบทีละประเด็น แล้วตรวจผู้รับก่อนส่ง': 'Summarize the request, respond point by point and check the recipients before sending.',
+  ดูคำแนะนำจากงานและความจำในแอป: 'Show suggestions from tasks and memory in this app',
+  ยังไม่พบงานหรือความจำที่เกี่ยวข้อง: 'No related tasks or memories found.',
+  เทียบจากชื่องานกับหัวข้อหรือข้อความบางส่วนในอีเมล: 'Based on the task title and the email subject or excerpt.',
   เปิดแล้ว: 'Active',
   แผนวันนี้: 'Today’s plan',
   เวลาไทย: 'Bangkok time',
