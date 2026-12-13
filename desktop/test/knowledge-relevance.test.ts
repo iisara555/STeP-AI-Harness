@@ -33,14 +33,15 @@ test('everyday leave questions retrieve the personnel rules', async () => {
   }
 });
 
-// HD circulars of Nov 2569: the 16 Dec 2569 special holiday and the temporary certificate channel while MIS is closed.
+// HD circulars of Nov 2569: the 16 Dec 2569 special holiday; the MIS-closed certificate channel has ended (new MIS entrance).
 test('HD circular updates retrieve the HR service channels with the new rows', async () => {
   const knowledge = registered();
   for (const [q, evidence] of [
     ['16 ธันวาคม 2569 เป็นวันหยุดไหม', '16 ธันวาคม 2569'],
     ['วันหยุดพิเศษเดือนธันวาคม', '16 ธันวาคม 2569'],
-    ['ขอหนังสือรับรองเงินเดือนช่วง MIS ปิด', 'FM-AF-016 V.01'],
-    ['ขอหนังสือรับรองการทำงานทำยังไง', 'FM-AF-016 V.01'],
+    ['ขอหนังสือรับรองเงินเดือนช่วง MIS ปิด', 'สิ้นสุดแล้ว'],
+    ['ขอหนังสือรับรองเงินเดือนที่ไหน', 'หนังสือรับรอง'],
+    ['ขอหนังสือรับรองการทำงานทำยังไง', 'หนังสือรับรอง'],
   ]) {
     const found = await knowledge.search(q);
     assert.equal(found[0]?.id, 'hr-service-channels', q);
