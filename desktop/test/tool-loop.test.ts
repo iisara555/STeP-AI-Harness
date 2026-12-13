@@ -89,6 +89,40 @@ test('a reply that is only a tool request in a json fence or bare JSON is a requ
     ['files'],
   );
 });
+test('several bare JSON requests, one per line, are all requests (DeepSeek on the org gateway writes them so)', () => {
+  const lines =
+    '{"tool":"reference","input":"step-context","args":{"action":"outline"}}\n' +
+    '{"tool":"reference","input":"step-public-profile","args":{"action":"outline"}}';
+  const expected = [
+    { tool: 'reference', input: 'step-context', args: { action: 'outline' } },
+    { tool: 'reference', input: 'step-public-profile', args: { action: 'outline' } },
+  ];
+  assert.deepEqual(loopRequests(lines), expected);
+  assert.deepEqual(loopRequests(lines.replace('\n', '\n\n')), expected);
+  // Each in its own json fence, and after a short note on the line(s) above.
+  assert.deepEqual(
+    loopRequests(
+      lines
+        .split('\n')
+        .map(l => '```json\n' + l + '\n```')
+        .join('\n'),
+    ),
+    expected,
+  );
+  assert.deepEqual(loopRequests('ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ\n' + lines), expected);
+  assert.deepEqual(loopRequests('ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ\n\n' + lines), expected);
+  // Braces and quotes inside strings do not split a request.
+  assert.deepEqual(
+    loopRequests('{"tool":"reference","input":"a { \\" } b"}\n{"tool":"reference","input":"c"}').map(r => r.input),
+    ['a { " } b', 'c'],
+  );
+  // Not requests: text after the JSON, a fenced example after text, an unknown tool, JSON with no tool key.
+  assert.equal(loopRequests(lines + '\nแล้วจะสรุปให้ครับ').length, 0);
+  assert.equal(loopRequests('ตัวอย่าง:\n```json\n' + lines + '\n```').length, 0);
+  assert.equal(loopRequests('{"tool":"delete","input":"a"}\n{"tool":"wipe","input":"b"}').length, 0);
+  assert.equal(visibleStream('ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ\n' + lines), 'ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ');
+  assert.equal(visibleStream(lines), '');
+});
 test('a model that fences its tool request as json still gets the document and then answers', async () => {
   const read: string[] = [];
   const loop = new ToolLoop(host({ execute: async r => (read.push(r.input), '4.2 การลาป่วย: ไม่เกิน 15 วัน/ปีงบประมาณ') }));
@@ -100,6 +134,18 @@ test('a model that fences its tool request as json still gets the document and t
   const result = await loop.run('question', async p => (prompts.push(p), replies[prompts.length - 1]), signal());
   assert.deepEqual(read, ['hr-personnel-welfare-2569']);
   assert.match(prompts[1], /15 วัน/);
+  assert.equal(result, replies[1]);
+});
+test('bare JSON requests on two lines are run and the next reply is the answer, not the raw JSON', async () => {
+  const read: string[] = [];
+  const loop = new ToolLoop(host({ execute: async r => (read.push(r.input), '# หัวข้อ') }));
+  const replies = [
+    '{"tool":"reference","input":"step-context","args":{"action":"outline"}}\n{"tool":"reference","input":"step-public-profile","args":{"action":"outline"}}',
+    'STeP คือ อุทยานวิทยาศาสตร์และเทคโนโลยี มช.',
+  ];
+  let turn = 0;
+  const result = await loop.run('question', async () => replies[turn++], signal());
+  assert.deepEqual(read.sort(), ['step-context', 'step-public-profile']);
   assert.equal(result, replies[1]);
 });
 test('loop bounds concurrent reads and serializes mutations, preserves result order', async () => {

@@ -376,6 +376,13 @@ export const en: Record<string, string> = {
   'package.json หรือเครื่องมือรันสคริปต์เปลี่ยนระหว่างรออนุญาต ตรวจคำสั่งแล้วกดรันใหม่':
     'The package.json or package manager changed while waiting for approval. Review the command and run it again.',
   ทำตามแผนแบบต่อเนื่อง: 'Continue through the plan',
+  ขอบเขตงานต่อเนื่อง: 'Continuation budget',
+  'เร็ว (2 นาที)': 'Quick (2 minutes)',
+  'ปกติ (10 นาที)': 'Standard (10 minutes)',
+  'งานลึก (30 นาที)': 'Deep (30 minutes)',
+  'งานยาว (60 นาที)': 'Extended (60 minutes)',
+  'สูงสุด {0} รอบ / {1} นาที หยุดรับงานเพิ่มเมื่อใช้ถึง 50,000 token ที่รายงาน':
+    'Up to {0} rounds / {1} minutes; stop new calls at 50,000 reported tokens',
   'สูงสุด 3 รอบ / 10 นาที หยุดรับงานเพิ่มเมื่อใช้ถึง 50,000 token ที่รายงาน':
     'Up to 3 rounds / 10 minutes; stop new calls at 50,000 reported tokens',
   'งานต่อเนื่องรอบ {0}/{1}': 'Continuation round {0}/{1}',
@@ -2069,6 +2076,15 @@ export const en: Record<string, string> = {
   บรรทัด: 'lines',
   'ประเภท:': 'Type:',
   ข้อมูลที่ต้องตรวจ: 'Fields to check',
+  'โปรดเทียบ{0}กับต้นฉบับ': 'Compare {0} with the original.',
+  ต้องให้เจ้าหน้าที่การเงินตรวจสอบ: 'Finance review required',
+  'ยังไม่มีผลตรวจจากชุดกฎที่ฝ่ายการเงินรับรอง คุณตรวจข้อมูลเทียบกับต้นฉบับและบันทึกไว้ก่อนได้':
+    'No verified Finance decision is available. You can compare the data with the original and save the review.',
+  'ตรวจเพิ่ม {0} จุด': '{0} items to review',
+  ระบุสิ่งที่เห็นในต้นฉบับ: 'Enter what appears on the original.',
+  ยืนยันข้อมูล: 'Confirm details',
+  ดูข้อมูลทั้งหมด: 'Show all details',
+  คำแนะนำและหมวดเบิกจ่าย: 'Next steps and expense category',
   ตรวจแล้ว: 'Checked',
   'OCR อ่านพบค่าที่อาจตรงกับช่องนี้ แต่ยังไม่ควรเลือกแทนคุณ:': "OCR found values that might fit this field, but won't pick one for you:",
   'แนะนำค่า “{0}”': 'Suggests “{0}”',
@@ -2788,6 +2804,22 @@ export const en: Record<string, string> = {
     "{0}\nHooks: {1}\nAgent templates: {2}\nA pack can't grant permissions or change organisation procedures",
   'ส่งออก Skill ไปยังโฟลเดอร์ใหม่': 'Export Skills to a new folder',
   ดาวน์โหลดส่วนเสริมเสียง: 'Download the voice add-on',
+  พิมพ์ด้วยเสียงในเครื่อง: 'On-device voice dictation',
+  'ตัวถอดเสียงในเครื่อง (ออฟไลน์)': 'On-device transcription (offline)',
+  'ถอดเสียงประชุมและพิมพ์ด้วยเสียงบนเครื่องของคุณ VISAI OpenSpeech แม่นที่สุดสำหรับภาษาไทย เหมาะกับเครื่องที่มี RAM 12 GB ขึ้นไป ทุกไฟล์ตรวจ SHA-256 ก่อนติดตั้ง':
+    'Transcribe meetings and dictate on this device. VISAI OpenSpeech is the most accurate for Thai and suits computers with 12 GB of RAM or more. Every file is checked against its SHA-256 hash before installation.',
+  ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง: 'On-device transcription is not installed',
+  'VISAI OpenSpeech (ภาษาไทย · แม่นที่สุด · 1.75 GB · RAM 12 GB ขึ้นไป)':
+    'VISAI OpenSpeech (Thai · most accurate · 1.75 GB · 12 GB RAM or more)',
+  'Typhoon ASR Real-Time (ภาษาไทย · ~162 MB)': 'Typhoon ASR Real-Time (Thai · ~162 MB)',
+  'ติดตั้งตัวถอดเสียงในเครื่อง ({0})': 'Install local transcriber ({0})',
+  'ติดตั้ง {0} ในเครื่อง ({1})': 'Install {0} on this computer ({1})',
+  ตัวถอดเสียง: 'transcriber',
+  '{0} · ขนาดดาวน์โหลดประมาณ {1}': '{0} · download size about {1}',
+  'VISAI OpenSpeech ต้องใช้เครื่องที่มี RAM 12 GB ขึ้นไป กรุณาเลือก Typhoon ASR แทน':
+    'VISAI OpenSpeech needs a computer with 12 GB of RAM or more. Please choose Typhoon ASR instead',
+  'ติดตั้งตัวถอดเสียงสำหรับใช้บนเครื่อง หรือเลือกบัญชี AI ที่รองรับไฟล์เสียง':
+    'Install the on-device transcriber or select an AI account that supports audio files',
   ดาวน์โหลดโมเดลและตัวถอดเสียงที่ผู้ดูแลรับรอง: 'Download the admin-approved model and transcriber',
   'ระบบตรวจ SHA-256 ก่อนติดตั้ง เสียงถอดข้อความในเครื่อง และคุณตรวจข้อความก่อนส่งให้ AI':
     'SHA-256 is checked before installing; speech is transcribed on this computer and you review the text before sending it to the AI',
@@ -4210,4 +4242,142 @@ export const en: Record<string, string> = {
     'Upgraded Underdog Creative Ops (/underdog-creative-ops) to v4.3 with single-turn campaign ideation and collaborative team workshop mode.',
   'แก้ภาพมาสคอตผู้ช่วยซ้อนกันในแถบด้านข้าง และเพิ่มอริยาบถตามสถานะจริง 6 แบบ (ทักทาย ครุ่นคิด กำลังทำงาน สำเร็จ พัก/สลีป และแจ้งเตือน) ทั้งธีมสว่างและมืด':
     'Fixed the double-mascot overlap in the sidebar shortcut and added 6 contextual activity moods (greeting, thinking, working, success, sleep, and alert) cleanly on light and dark themes.',
+  'ถอดเสียงในเครื่องด้วย VISAI OpenSpeech แม่นขึ้น ใส่วรรคตอนและตัวเลขให้ (เครื่องที่มี RAM 12 GB ขึ้นไป)':
+    'On-device transcription uses VISAI OpenSpeech: more accurate Thai with punctuation and numbers (PCs with 12 GB RAM or more).',
+  'งานตามแผนเลือกระยะเวลาได้ ตั้งแต่เร็ว 2 นาทีถึงงานยาว 60 นาที':
+    'Approved plans can run for a chosen length, from quick (2 minutes) to extended (60 minutes).',
+  'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
+    'The AI opens several requested documents at once instead of showing the raw requests.',
+  'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'หน้าเริ่มงานเรียบขึ้น: ผู้ช่วยเหลือตัวเดียวที่แถบซ้าย นัดถัดไปเป็นบรรทัดเดียว และรอคุณดำเนินการแสดงเฉพาะงานที่รอข้อมูลจากคุณ':
+    'A simpler home: one assistant in the sidebar, the next meeting on one line, and Waiting for you lists only tasks that need your input.',
+  'แถบงานแบบใหม่: เครื่องมืออยู่ด้านบน งานละแถวเดียว งานที่มีร่างมีไอคอนเอกสาร งานเสร็จเป็นจุดสีม่วง':
+    'A new task list: tools at the top, one line per task, a document icon for tasks with a draft and a purple dot for finished ones.',
+  'หน้าเริ่มงานใหม่: ประวัติงานอยู่ทางซ้ายตลอด งานที่รอตรวจหรือรอข้อมูลขึ้นให้เห็นบนจอกว้าง และข้อความที่ยังไม่ส่งอยู่กับงานของมันเมื่อสลับงาน':
+    'New home: task history stays on the left, work waiting for review or input shows on wide screens, and unsent text stays with its task when you switch.',
+  'คู่มือใช้งาน 12 หัวข้อ เปิดจากมาสคอตหรือพิมพ์ /help มีตัวช่วยชี้ปุ่มส่งออก Word ทีละขั้น':
+    'A 12-topic staff guide opens from the mascot or /help, with a step-by-step pointer to the Word export.',
+  'เลือกนัดวันนี้จากสรุปเช้าเพื่อดูวาระ สิ่งที่ต้องตัดสินใจ และสิ่งที่ต้องเตรียม (เมื่อเปิดผู้ช่วยและ Gateway รองรับ)':
+    "Pick one of today's meetings in the morning brief to see its agenda, decisions and what to prepare (with the assistant on and a supporting Gateway).",
+
+  'เอาร่างนี้ไปแก้ต่อใน Word ยังไง': 'How do I edit this in Word?',
+  'กด “เปิดร่าง” มุมขวาบนของบทสนทนา': 'Open the draft at the top of the conversation.',
+  'ตรวจชื่อ วันที่ และตัวเลข แล้วเลือกWord (.docx) ในช่องรูปแบบส่งออก':
+    'Check the names, dates and figures. Choose Word (.docx) as the export format.',
+  'กด “ส่งออก” แล้วเปิดไฟล์ที่ได้ใน Word เพื่อตรวจหน้ากระดาษอีกครั้ง ถ้ามีแค่คำตอบในแชต ให้กด “เปิดในผลงาน” ก่อน':
+    'Choose Export and check the page layout in Word. If you only have a chat reply, open it in the output panel first.',
+  'มีไฟล์ PDF อยากให้ช่วยสรุป': 'How do I summarize a PDF?',
+  'กดปุ่ม + “ตรวจและแนบเอกสาร” ข้างช่องพิมพ์ แล้วเลือก PDF ที่ต้องการ':
+    'Use the attachment button next to the message field and select a PDF.',
+  'ลองพิมพ์ว่า “สรุปเป็น 5 ข้อ พร้อมงานที่ต้องทำต่อ”': 'Try “Summarize in five points and list the next steps.”',
+  'ตรวจว่าเลือกไฟล์ถูกฉบับและมีเฉพาะข้อมูลที่จำเป็น แล้วจึงส่งคำขอ':
+    'Check that the file is correct and contains only the information needed before sending.',
+  หางานที่คุยเมื่อวานไม่เจอ: 'How do I find an earlier task?',
+  เปิดแถบงานด้านซ้าย: 'Open the left sidebar.',
+  งานที่มีร่างแล้วจะมีไอคอนเอกสารท้ายชื่องาน: 'Tasks with a draft end in a document icon.',
+  'เปิดค้นหางาน พิมพ์คำสั้น ๆ ที่จำได้ เช่น “ประชุม” แล้วเลือกงานจากผลค้นหา':
+    'Search for a short phrase from the conversation and select the task.',
+  ทำไมผู้ช่วยดูนัดของฉันไม่ได้: 'Why are my appointments missing?',
+  'ไปที่ “การตั้งค่า” แล้วเปิด “บัญชีและบริการ”': 'In Settings, open Accounts and services.',
+  'ตรวจว่าเชื่อมบัญชีงานที่ถูกต้องแล้ว ถ้ายังไม่เชื่อม ให้กด “เชื่อมบัญชี Google”':
+    'Check your work account and connect your Google Account if needed.',
+  'ถ้าแค่ต้องการดูนัด ให้เลือกปฏิทินแบบ “ดูอย่างเดียว” หากมี “ผู้ช่วยของฉัน” ให้ตรวจว่าเปิดสรุปเช้าไว้ด้วย':
+    'Choose read-only Calendar access. For automatic preparation, check My assistant and its morning brief setting if available.',
+  'อยากทำรายงานการประชุม เริ่มตรงไหน': 'How do I prepare meeting minutes?',
+  'เลือก “เครื่องมือร่างเอกสาร” จากเมนูด้านซ้าย': 'Choose Document tools from the left menu.',
+  'กรอกหัวข้อ วันที่ และข้อมูลที่แบบฟอร์มขอ แนบเฉพาะบันทึกที่เกี่ยวข้อง': 'Enter the subject and date. Attach only the relevant notes.',
+  'เทียบมติ รายชื่อ และกำหนดส่งกับต้นฉบับ ให้ผู้รับผิดชอบยืนยันส่วนที่ยังขาด':
+    'Verify decisions, names and dates against the source. Flag anything unconfirmed.',
+  'เพิ่งเข้ามาครั้งแรก เริ่มยังไงดี': 'How do I get started?',
+  'เลือก “เริ่มงานใหม่” เพื่อแยกเรื่องนี้ออกจากงานเดิม': 'Start a new task for each subject.',
+  'บอกเป้าหมายและคนที่จะอ่าน เช่น “ช่วยร่างอีเมลเชิญทีมประชุม ขอแบบสั้นและสุภาพ”':
+    'Describe the goal and audience. Try “Draft a short, polite meeting invitation for my team.”',
+  เติมชื่อและวันเวลาที่ถูกต้องก่อนนำไปใช้: 'Fill in the correct names and dates before use.',
+  เช็กใบเสร็จก่อนเบิกทำอย่างไร: 'How do I check a receipt?',
+  'ดูที่หมวดเครื่องมือ เลือก “ผู้ช่วยเบิกจ่าย”': 'Look for the expense assistant under Tools.',
+  'ใช้ภาพที่เห็นข้อมูลครบ ตรวจสิ่งที่จะให้ผู้ช่วยอ่านก่อนดำเนินการ': 'Use a legible image and check what the assistant can read first.',
+  'เทียบวันที่ ยอดเงิน และรายการกับใบเสร็จจริงทุกครั้ง': 'Always compare the date, amount and items with the original receipt.',
+  'Skill คืออะไร ต้องเลือกเองไหม': 'Do I need to choose a Skill?',
+  'ใช้ภาษาธรรมดาได้โดยไม่ต้องจำชื่อ Skill': 'You can describe your request in plain language.',
+  'พิมพ์ / ในช่องคุย แล้วเลือกจากรายการที่ใช้ได้': 'To choose a Skill, type / in the message box and pick an available option.',
+  บอกวัตถุประสงค์และแนบข้อมูลที่จำเป็นก่อนส่ง: 'Include your goal and only the necessary files.',
+  ดูร่างเวอร์ชันก่อนหน้าได้ไหม: 'Can I see an earlier draft?',
+  เลือกบทสนทนาที่มีร่างที่ต้องการ: 'Choose the conversation with your draft.',
+  'กด “เปิดร่าง” แล้วหาปุ่มประวัติเวอร์ชันที่มีรูปนาฬิกา': 'Open the draft and find the version history button with the clock icon.',
+  เปรียบเทียบกับฉบับที่ต้องการก่อนตัดสินใจเปลี่ยนร่าง: 'Compare versions before changing the draft.',
+  ขึ้นบรรทัดใหม่โดยไม่ส่งข้อความทำยังไง: 'How do I start a new line?',
+  คลิกตรงตำแหน่งที่ต้องการแบ่งบรรทัด: 'Place the cursor where the line should break.',
+  'กด Shift + Enter แล้วพิมพ์ต่อในบรรทัดใหม่': 'Press Shift+Enter and keep typing.',
+  เมื่อพร้อมค่อยกดปุ่มส่ง: 'Send the message when ready.',
+  'ก่อนส่งข้อมูลให้ AI ต้องเช็กอะไร': 'What should I check before sending?',
+  'ดูว่ากำลังทำงานในพื้นที่ที่ถูกต้อง โดยเฉพาะงานที่แชร์กับทีม': 'Check your workspace and who can see this task.',
+  'เอาข้อมูลส่วนตัวที่ไม่จำเป็นออก อย่าใส่รหัสผ่านหรือรหัสยืนยัน':
+    'Remove unnecessary personal details. Keep passwords and verification codes out of the message.',
+  'ตรวจว่าผู้ช่วยจะอ่านหรือทำอะไร ถ้าไม่แน่ใจให้หยุดก่อน': 'Check what the assistant will read or do. Stop if unsure.',
+  ติดปัญหาต้องแจ้งอะไรบ้าง: 'How do I report a problem?',
+  'บอกว่าใช้ Desktop เว็บ หรือมือถือ พร้อมชื่อหน้าที่พบปัญหา': 'Include the platform and the screen where the problem occurred.',
+  'ระบุว่ากดอะไร คาดว่าจะเห็นอะไร และเกิดอะไรขึ้นแทน': 'Describe what you clicked, expected and saw instead.',
+  'ส่งเฉพาะข้อความที่เกี่ยวข้องผ่านช่องทางขององค์กร ปิดข้อมูลส่วนบุคคลก่อนแนบภาพ':
+    'Use your organization’s support channel and redact private details from screenshots.',
+  'คู่มือนี้ช่วยเฉพาะหน้าที่พนักงานใช้งานได้ หากต้องเปลี่ยนสิทธิ์ให้ติดต่อผู้ดูแล โดยไม่ส่งรหัสผ่านหรือรหัสยืนยัน':
+    'This guide covers staff controls only. Contact your administrator for access changes. Never share passwords or codes.',
+  'คำถามเรื่องระเบียบหรือวงเงิน ให้ถามในช่องคุยและตรวจเอกสารองค์กรที่อ้างอิง คู่มือนี้แนะนำเฉพาะวิธีใช้แอป':
+    'Ask policy or allowance questions in chat and check the cited organization documents. This guide covers app controls.',
+  'ยังไม่พบวิธีนี้ ลองพิมพ์ชื่อปุ่มที่เห็นหรือเลือกจากทุกหัวข้อ': 'No matching instructions yet. Try a button name or browse all topics.',
+
+  ถามวิธีใช้: 'How to use the app',
+  'คู่มือพนักงาน · Desktop': 'Staff guide · Desktop',
+  ผมช่วยบอกทีละขั้นได้ครับ: 'I can walk you through it',
+  ค้นหาวิธีใช้: 'Search instructions',
+  'เช่น ส่งออก Word ยังไง': 'Try “Export Word”',
+  'ค้นในคู่มือบนเครื่องเท่านั้น ไม่ต้องใส่ข้อมูลส่วนตัว': 'Searches only this built-in guide. Leave out personal details.',
+  ทุกหัวข้อ: 'All topics',
+  ชี้ปุ่มให้ดู: 'Show me the buttons',
+  'หากไม่เห็นเมนู ให้ตรวจบัญชีและหน้าที่เปิดอยู่ บางเครื่องมือเปิดให้ใช้ตามสิทธิ์ขององค์กร':
+    'Missing a control? Check your account and current screen. Tools depend on organization access.',
+  เปิดร่างของงานนี้: 'Open the draft for this task',
+  'เลือกรูปแบบ Word (.docx)': 'Select Word (.docx)',
+  ตรวจร่างแล้วกดส่งออกเมื่อพร้อม: 'Check your draft and export when ready',
+  'วิธีส่งออก Word': 'Word export guide',
+  'ยังไม่พบปุ่มที่ใช้ได้ เปิดงานที่มีฉบับร่างและตรวจว่ามีข้อความในร่างก่อน':
+    'No available control here. Open a task with a nonempty draft first.',
+  'เลือก Word แล้ว': 'Word is selected',
+  กำลังประชุม: 'In progress',
+  อีก: 'In',
+  นาทีจะเริ่มประชุม: 'min until the meeting',
+  นัดถัดไป: 'Next meeting',
+
+  'นัดวันนี้ · เวลาไทย': 'Today · Bangkok time',
+  เลือกนัด: 'Choose a meeting',
+
+  ยังไม่ได้ตอบรับ: 'Awaiting your response',
+  เวลาซ้อนกัน: 'Overlap',
+  'กำลังอ่านคำเชิญนี้…': 'Reading this invitation…',
+  'อ่านคำเชิญไม่ได้ ลองตรวจสิทธิ์แล้วกดตรวจตอนนี้เลยในผู้ช่วยของฉัน': 'Cannot read the invitation. Check access and refresh My assistant.',
+  จากคำเชิญ: 'From the invitation',
+  คุยเรื่องอะไร: 'Topic',
+  ต้องตัดสินใจ: 'Decision',
+  เตรียมไปด้วย: 'Preparation',
+  ไม่ได้ระบุ: 'Not specified',
+  ยังไม่พบวาระที่ชัดเจนในคำเชิญ: 'No clear agenda in the invitation.',
+  ดูข้อความต้นฉบับ: 'View invitation text',
+  '… ดูส่วนที่เหลือใน Calendar': '… See Calendar for the rest.',
+  ข้อเสนอจากผู้ช่วย: 'Assistant suggestion',
+  'ถามผู้จัดว่าช่วงใดต้องเข้าร่วม เพื่อหลีกเลี่ยงเวลาที่ซ้อนกัน': 'Ask which parts require your attendance to avoid the overlap.',
+  ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร: 'Ask the organizer for the agenda and expected outcome before preparing documents.',
+  'เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ': 'Prepare alternatives with benefits and limitations for the decision.',
+  ตรวจว่าของที่ต้องเตรียมครบและเป็นฉบับล่าสุด: 'Check that requested materials are complete and up to date.',
+  จดประเด็นที่จะถามและผลลัพธ์ที่อยากได้จากการประชุม: 'List your questions and desired outcome.',
+  เตรียมคำถาม: 'Prepare questions',
+  'เมื่อจบนัดนี้ ทีมควรได้ข้อสรุปเรื่องใด': 'Which conclusions should we reach today?',
+  วาระหลักของนัดนี้คืออะไร: 'What is the main agenda?',
+  'จะใช้เกณฑ์ใดตัดสินใจ และใครเป็นผู้ยืนยัน': 'What criteria will we use and who confirms the decision?',
+  มีข้อมูลอะไรที่ต้องอ่านล่วงหน้าบ้าง: 'What should we read beforehand?',
+  ช่วงที่นัดซ้อนกันให้ใครร่วมแทนได้บ้าง: 'Who could cover the overlap?',
+  ใครรับผิดชอบงานถัดไปและต้องส่งเมื่อไร: 'Who owns the next step and when is it due?',
+  รอคุณดำเนินการ: 'Needs your attention',
+  ตรวจร่าง: 'Review draft',
+  เติมข้อมูล: 'Add details',
+  'อีก {0} นาที': 'in {0} min',
+  '{0} น.': '{0}',
 };

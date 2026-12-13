@@ -70,6 +70,14 @@ export function validateWav(value: Uint8Array) {
     throw new Error('VOICE_AUDIO_INVALID');
   return b;
 }
+
+export function reviewedVoiceText(value: string) {
+  const text = value.trim();
+  if (!text) throw new Error('VOICE_TRANSCRIPTION_FAILED');
+  const scan = evaluatePrivacyGate(text);
+  if (scan.action !== 'pass' || scan.containsPersonalData || scan.redactedText !== text) throw new Error('PRIVACY_REVIEW_REQUIRED');
+  return { text };
+}
 export class Voice {
   private active?: AbortController;
   constructor(
@@ -173,11 +181,7 @@ export class Voice {
       ctl.signal.throwIfAborted();
       const out = await lstat(output + '.txt');
       if (!out.isFile() || out.isSymbolicLink() || out.size > 60_000) throw new Error('VOICE_TRANSCRIPTION_FAILED');
-      const text = (await readFile(output + '.txt', 'utf8')).trim(),
-        scan = evaluatePrivacyGate(text);
-      if (!text) throw new Error('VOICE_TRANSCRIPTION_FAILED');
-      if (scan.action !== 'pass' || scan.containsPersonalData || scan.redactedText !== text) throw new Error('PRIVACY_REVIEW_REQUIRED');
-      return { text };
+      return reviewedVoiceText(await readFile(output + '.txt', 'utf8'));
     } finally {
       if (work) await rm(work, { recursive: true, force: true });
       this.active = undefined;

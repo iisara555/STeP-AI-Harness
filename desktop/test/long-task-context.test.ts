@@ -200,3 +200,21 @@ test('reopening a task retains progress and summary but never replays interrupte
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('explicit deep profile carries a progressing approved plan beyond three rounds', async () => {
+  const f = planFixture(5, true);
+  try {
+    await f.service.run(f.session.id, 'ลงมือทำตามแผน', '', true, undefined, 'chat', undefined, [], {
+      workflow: 'execute',
+      autoContinue: true,
+      continuationProfile: 'deep',
+    });
+    const done = f.store.session(f.session.id);
+    assert.equal(f.calls(), 5);
+    assert.equal(done.longTask?.status, 'completed');
+    assert.equal(done.longTask?.maxMs, 30 * 60000);
+    assert.equal(done.longTask?.maxTokens, 50000);
+  } finally {
+    f.store.close();
+  }
+});

@@ -53,7 +53,7 @@ function run(command: string, args: string[], log: Log, cwd?: string, extraEnv: 
   });
 }
 
-export function ocrComponentSpec(platform = process.platform, arch = process.arch) {
+export function ocrComponentSpec(platform = process.platform, arch: string = process.arch) {
   return PYTHON_BUILDS[`${platform}-${arch}`] || null;
 }
 
@@ -87,7 +87,7 @@ export async function ocrComponentCurrent(appFolder: string, componentDir: strin
   }
 }
 
-async function installPortablePython(runtimeDir: string, log: Log) {
+export async function installPortablePython(runtimeDir: string, log: Log, signal?: AbortSignal) {
   const spec = ocrComponentSpec();
   if (!spec) throw new Error('OCR_COMPONENT_UNSUPPORTED');
   const existing = portableOcrPython(runtimeDir);
@@ -99,10 +99,12 @@ async function installPortablePython(runtimeDir: string, log: Log) {
   const archive = join(work, 'python.tar.gz');
   try {
     log(tm('STEP ดาวน์โหลด Python สำหรับ OCR'));
-    const response = await fetch(url, { signal: AbortSignal.timeout(10 * 60_000) });
+    const timeout = AbortSignal.timeout(10 * 60_000);
+    const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
     if (!response.ok) throw new Error('OCR_COMPONENT_DOWNLOAD_FAILED');
     const bytes = Buffer.from(await response.arrayBuffer());
     if (createHash('sha256').update(bytes).digest('hex') !== spec.sha256) throw new Error('OCR_COMPONENT_CHECKSUM_FAILED');
+    signal?.throwIfAborted();
     await writeFile(archive, bytes);
 
     await rm(runtimeDir, { recursive: true, force: true });

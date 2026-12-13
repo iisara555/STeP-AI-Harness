@@ -1,4 +1,5 @@
 import type { Attachment, WorkMode, Workflow } from './types';
+import type { ContinuationProfile } from './continuation-budget';
 import type { DocumentAttachmentRole, DocumentToolId } from './document-tools';
 import type { InvitationPresentation } from './invitation';
 import { errorText } from './messages';
@@ -25,6 +26,7 @@ export type RunOptions = {
   /** Explicitly overrides the composer's workflow (for example clicking Proceed on an approved plan). */
   workflow?: Workflow;
   autoContinue?: boolean;
+  continuationProfile?: ContinuationProfile;
   documentVariant?: string;
   invitation?: InvitationPresentation;
 };
@@ -93,6 +95,7 @@ export function runPayload(
     invitation: run.invitation,
     attachmentRole: run.attachmentRole,
     autoContinue: run.autoContinue,
+    ...(run.continuationProfile ? { continuationProfile: run.continuationProfile } : {}),
     ...(run.isolated ? { autoImage: false } : run.mode === 'chat' && effectiveWorkflow ? { workflow: effectiveWorkflow } : {}),
   };
 }

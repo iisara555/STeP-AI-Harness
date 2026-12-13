@@ -1,3 +1,4 @@
+import { continuationBudget, type ContinuationProfile } from '../src/continuation-budget';
 import { resolvePresentation } from '../src/document-presentation';
 import { resolveInvitation, invitationDraft, invitationReview, type InvitationPresentation } from '../src/invitation';
 import { projectProposalReview } from '../src/project-proposal';
@@ -391,6 +392,8 @@ export type RunOptions = {
   isolatedQuestion?: boolean;
   /** Explicit continuation of an approved native plan, bounded across provider/tool turns. */
   autoContinue?: boolean;
+  /** Explicit host-selected duration profile; never supplied by the model. */
+  continuationProfile?: ContinuationProfile;
   /** Synthetic continuation round triggered by autoContinue; sent to the model without adding a user bubble. */
   internalContinuation?: boolean;
   longBudget?: { deadline: number; tokens: number; maxTokens: number; abortedByBudget?: () => boolean };
@@ -711,7 +714,7 @@ export class WorkService {
       if (options.autoContinue && (options.workflow !== 'execute' || !initial.workPlan?.approvedAt)) throw new Error('PLAN_REQUIRED');
       const started = Date.now(),
         initialTokens = initial.usage?.total || 0;
-      const budget = { maxRounds: 3, maxTokens: 50000, maxMs: 10 * 60 * 1000 };
+      const budget = continuationBudget(options.continuationProfile);
       let budgetTimedOut = false;
       if (options.autoContinue)
         options = {

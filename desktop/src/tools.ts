@@ -97,13 +97,57 @@ function withoutThink(text: string): string {
 }
 
 /**
- * A reply that is nothing but one tool request in a ```json fence, an unlabelled fence or bare JSON. Smaller models
- * use these instead of step-tool; a JSON example inside a longer answer is never read as a request.
+ * The JSON objects that make up `text`, in order, when it is nothing but objects separated by whitespace (one per
+ * line, as some models write several requests). Strings are skipped so braces inside them do not count.
+ */
+function jsonObjects(text: string): string[] | null {
+  const objects: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    while (i < text.length && /\s/.test(text[i])) i++;
+    if (i === text.length) break;
+    if (text[i] !== '{') return null;
+    const start = i;
+    let depth = 0;
+    let inString = false;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (inString) {
+        if (c === '\\') i++;
+        else if (c === '"') inString = false;
+      } else if (c === '"') inString = true;
+      else if (c === '{') depth++;
+      else if (c === '}' && --depth === 0) break;
+    }
+    if (depth !== 0) return null;
+    objects.push(text.slice(start, ++i));
+  }
+  return objects;
+}
+const isToolObject = (body: string) => /^\{\s*"tool"\s*:/.test(body);
+/**
+ * Tool requests written without a step-tool fence. Smaller models (DeepSeek on the org gateway, Qwen) write them as
+ * a ```json fence, an unlabelled fence or bare JSON, sometimes several at once, one per line. Read are:
+ * - a reply that is nothing but such requests (one or more, bare or each in its own json/unlabelled fence);
+ * - bare one-line requests that end a reply after a short note, each on its own line ("ขอเปิดเอกสารก่อน" then
+ *   {"tool":...} lines). visibleStream hides these lines, so they must run, not end the task as its answer.
+ * A JSON example inside a longer answer, or a fenced example after text, is never read as a request.
  */
 function looseRequest(text: string) {
   const cleaned = withoutThink(text).trim();
-  const body = /^```(?:json)?\s*\n([\s\S]*?)\n?```$/.exec(cleaned)?.[1] ?? cleaned;
-  return body.startsWith('{') && /"tool"\s*:/.test(body) ? [body] : [];
+  const unfenced = cleaned.replace(/^```(?:json)?[ \t]*$/gm, '');
+  const whole = jsonObjects(unfenced === cleaned ? cleaned : unfenced);
+  if (whole?.length && whole.every(isToolObject)) return whole;
+  if (/```/.test(cleaned)) return [];
+  const lines = cleaned.split('\n');
+  const tail: string[] = [];
+  while (lines.length && isToolObject(lines[lines.length - 1].trim())) {
+    const objects = jsonObjects(lines[lines.length - 1].trim());
+    if (objects?.length !== 1) break;
+    tail.unshift(objects[0]);
+    lines.pop();
+  }
+  return tail;
 }
 /** Extract `<tool_use>...</tool_use>` and `<tool_call>...</tool_call>` payloads outside fenced code blocks. */
 function xmlToolRequests(text: string): string[] {
@@ -225,7 +269,7 @@ export function visibleStream(text: string) {
     .replace(/```(?:step-tool|json)?[ \t]*\n?\s*\{\s*"tool"\s*:[\s\S]*?(?:```|$)/g, '')
     .replace(/```step-tool[\s\S]*?(?:```|$)/g, '')
     .replace(/```claim-update[\s\S]*?(?:```|$)/g, '')
-    .replace(/(^|\n\n)\s*\{\s*"tool"\s*:[\s\S]*?(?=\n\n|$)/g, '$1');
+    .replace(/(^|\n)[ \t]*\{\s*"tool"\s*:[\s\S]*?(?=\n\n|$)/g, '$1');
   // A fence just opened (its language not yet known) may still become a tool request; wait for the next characters.
   if ((shown.match(/```/g) || []).length % 2 === 1) shown = shown.replace(/```[a-z-]*$/, '');
   return shown

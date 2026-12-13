@@ -9,18 +9,17 @@
   flex-direction: column;
   border-right: 1px solid var(--line);
 }
-/* Yellow is for the one main action of the page in view. Starting a task is always at hand, so it stays quiet. */
 .new-work {
   justify-content: flex-start;
   padding: var(--pad-card);
   margin-bottom: var(--space-4);
-  background: var(--paper);
-  color: var(--text);
-  border-color: var(--line-strong);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
   font-weight: 600;
 }
 .new-work:hover {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--accent) 90%, var(--on-accent));
   filter: none;
 }
 nav {
@@ -46,24 +45,6 @@ nav button {
   background: var(--selected);
   color: var(--text);
 }
-.recent-label {
-  font-size: var(--text-xs);
-  color: var(--muted);
-  margin: var(--space-7) var(--space-2) var(--space-2-5);
-}
-.sidebar .scheduled-task-link {
-  justify-content: flex-start;
-  margin: var(--space-1) 0 var(--space-2);
-  padding: var(--pad-control);
-  color: var(--muted);
-  background: transparent;
-  border-color: transparent;
-}
-.sidebar .scheduled-task-link:hover,
-.sidebar .scheduled-task-link[aria-current='page'] {
-  background: var(--selected);
-  color: var(--text);
-}
 .sessions {
   flex: 1;
   min-height: 150px;
@@ -78,6 +59,9 @@ nav button {
 .session small {
   color: var(--muted);
   font-size: var(--text-xs);
+}
+.session.selected .session-open {
+  font-weight: 600;
 }
 .session.selected {
   background: var(--selected);
@@ -259,8 +243,9 @@ nav button {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
   text-align: left;
   background: transparent;
   color: var(--text);
@@ -268,6 +253,7 @@ nav button {
   gap: var(--space-0-5);
 }
 .session-open span {
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -280,6 +266,16 @@ nav button {
   white-space: nowrap;
   color: var(--muted);
   font-size: var(--text-xs);
+}
+/* A task with a saved draft: a quiet document mark at the row's right end. */
+.session-draft {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--muted);
+}
+/* Rows without a dot keep the dot's room (8px + its margins), so every draft icon lines up at the right. */
+.sessions .session:not(:has(.task-alert)) .session-open {
+  margin-right: 24px;
 }
 /* A task's notification (src/task-alerts.ts): waiting on the employee, running, or finished or stopped and not opened
    yet. It gives way to the task's buttons on hover. */
@@ -301,7 +297,7 @@ nav button {
   animation: task-alert-pulse 1.4s ease-in-out infinite;
 }
 .task-alert.done {
-  background: var(--alert-done);
+  background: var(--task-done);
 }
 .task-alert.stopped {
   background: var(--alert-stopped);
@@ -364,8 +360,9 @@ nav button:hover,
 .sessions > p.muted {
   padding: 0 var(--space-2-5);
 }
-.tools-group {
-  margin-top: var(--space-2-5);
+/* Tools sit at the top under New task, as in Claude; the task list follows with its date groups. */
+.sidebar .tools-nav {
+  margin-bottom: var(--space-2);
 }
 /* Settings: a quiet icon at the end of the profile row. */
 .profile > div {
@@ -418,28 +415,6 @@ nav button:hover,
   border-radius: var(--radius-pill);
   padding: 0 var(--space-1-5);
   font-size: var(--text-xs);
-}
-/* Task list filter: one compact row so the list itself gets the height. */
-.session-filter {
-  display: flex;
-  gap: var(--space-1);
-  padding: var(--space-0-5);
-  border-radius: var(--radius-md);
-  background: var(--hover, var(--selected));
-}
-.session-filter button {
-  flex: 1;
-  min-width: 0;
-  padding: var(--pad-control-sm);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  background: transparent;
-  color: var(--muted);
-}
-.session-filter button.active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px var(--shadow-soft);
 }
 .sidebar nav button {
   min-width: 0;
@@ -586,14 +561,15 @@ nav button:hover,
     filter: brightness(0.88);
   }
 }
-/* H8: the task's actions float over its status line, so the title keeps its full width. */
+/* H8: the task's actions float at the row's end on hover, so the title keeps its full width otherwise. */
 .sessions .session {
   position: relative;
 }
 .sessions .session-actions {
   position: absolute;
+  top: 0;
   right: 0;
-  bottom: 2px;
+  bottom: 0;
   padding-left: var(--space-4);
   background: linear-gradient(90deg, transparent, var(--sidebar) 14px);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
@@ -601,10 +577,10 @@ nav button:hover,
 .sessions .session.selected .session-actions {
   background: linear-gradient(90deg, transparent, var(--selected) 14px);
 }
-/* While the buttons show, the status line ends in an ellipsis before them instead of being cut mid-word. */
-.sessions .session:hover .session-open small,
-.sessions .session:focus-within .session-open small {
-  max-width: calc(100% - 72px);
+/* While the buttons show, the title ends in an ellipsis before them instead of running under them. */
+.sessions .session:hover .session-open,
+.sessions .session:focus-within .session-open {
+  padding-right: 76px;
 }
 /* Small targets: the version number and folded sections are at least 24px tall. */
 .version-line {
@@ -627,8 +603,7 @@ nav button:hover,
 .version-line svg {
   flex: none;
 }
-/* Narrow window: the tools become a three-column grid of icon over one-word name, so the task list keeps its room.
-   The filter tabs drop their icons so both words fit. */
+/* Narrow window: the tools become a three-column grid of icon over one-word name, so the task list keeps its room. */
 @media (max-width: 1000px) {
   .sidebar .tools-nav {
     display: grid;
@@ -646,10 +621,8 @@ nav button:hover,
   .sidebar .tools-nav .count {
     display: none;
   }
-  .sidebar .tools-group {
-    margin-bottom: var(--space-1);
-  }
-  .session-filter svg {
-    display: none;
-  }
+}
+/* One-line tasks: a compact row height, close to the tools above. */
+.sessions .session-open {
+  padding-block: var(--space-1-5);
 }

@@ -30,9 +30,9 @@ const localPath = (url: string) => {
  * The copy is removed when the tab closes.
  */
 type PreviewResolve = (host: string) => Promise<{ address: string; family: number }[]>;
-export type HtmlPreviewOptions = { allowedHosts?: string[]; dnsResolve?: PreviewResolve };
+export type HtmlPreviewOptions = { dnsResolve?: PreviewResolve };
 
-/** Checks a preview request URL: allows only own HTML copy, inline data/blob URLs, and public HTTP(S) destinations (plus optional allowedHosts). */
+/** Checks a preview request URL: allows only own HTML copy, inline data/blob URLs, and public HTTP(S) destinations; local/private addresses are never exempted. */
 export async function isAllowedPreviewRequest(
   detailsUrl: string,
   isOwn: (url: string) => boolean,
@@ -46,7 +46,7 @@ export async function isAllowedPreviewRequest(
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      publicSite(new URL(detailsUrl), opts.allowedHosts || [], opts.dnsResolve),
+      publicSite(new URL(detailsUrl), [], opts.dnsResolve),
       new Promise<never>((_done, fail) => {
         timer = setTimeout(() => fail(new Error('WEB_TIMEOUT')), 5000);
       }),

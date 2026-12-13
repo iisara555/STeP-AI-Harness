@@ -94,6 +94,7 @@ export const errorText: Record<string, string> = localized({
   WHISPER_DISABLED: 'ผู้ดูแลปิดการติดตั้งตัวถอดเสียงในเครื่องสำหรับเครื่องนี้ไว้',
   WHISPER_UNSUPPORTED:
     'เครื่องรุ่นนี้ยังไม่รองรับตัวติดตั้งอัตโนมัติสำหรับโมเดลที่เลือก (ลองเลือก Typhoon ASR หรือใช้ Antigravity / Gemini API แทนได้)',
+  VISAI_NEEDS_MEMORY: 'VISAI OpenSpeech ต้องใช้เครื่องที่มี RAM 12 GB ขึ้นไป กรุณาเลือก Typhoon ASR แทน',
   WHISPER_NOT_INSTALLED: 'ยังไม่ได้ติดตั้งตัวถอดเสียงในเครื่อง กรุณาติดตั้ง Typhoon ASR หรือ Whisper ในหน้าตั้งค่าก่อนใช้งานโหมดออฟไลน์',
   WHISPER_DOWNLOAD_FAILED: 'ดาวน์โหลดตัวถอดเสียงในเครื่องไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่',
   WHISPER_CHECKSUM_FAILED: 'ไฟล์ตัวถอดเสียงในเครื่องไม่ผ่านการตรวจรหัส SHA-256 จึงยกเลิกการติดตั้งเพื่อความปลอดภัย',

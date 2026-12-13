@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CONTINUATION_PROFILES, continuationBudget, isContinuationProfile, type ContinuationProfile } from './continuation-budget';
 import { Check, Circle, LoaderCircle, MessageSquare, OctagonAlert, Play, ListChecks, X } from './icons';
 import type { WorkPlan, Workflow } from './types';
 import { commentedTasks, PLAN_COMMENT_LIMIT } from './plan-comments';
@@ -67,7 +68,7 @@ export function WorkPlanCard({
   plan: WorkPlan;
   running: boolean;
   continuation?: import('./types').Session['longTask'];
-  onExecute: (continuous?: boolean) => void;
+  onExecute: (continuous?: boolean, profile?: ContinuationProfile) => void;
   /** Keeps the employee's comment on a task (1-based number); an empty comment removes it. */
   onComment: (number: number, comment: string) => Promise<boolean>;
   /** Asks the assistant to revise the plan by the comments. */
@@ -76,6 +77,8 @@ export function WorkPlanCard({
   onDismiss?: () => void;
 }) {
   const [editing, setEditing] = useState<number>();
+  const [profile, setProfile] = useState<ContinuationProfile>('standard');
+  const budget = continuationBudget(profile);
   const done = plan.tasks.filter(task => task.status === 'done').length;
   const finished = done === plan.tasks.length;
   const [open, setOpen] = useState(!finished);
@@ -168,13 +171,29 @@ export function WorkPlanCard({
             <Play size={14} />
             {done ? t('ทำตามแผนต่อ') : t('ลงมือทำตามแผน')}
           </button>
-          <button className="quiet" disabled={running || !plan.approvedAt} onClick={() => onExecute(true)}>
+          <select
+            aria-label={t('ขอบเขตงานต่อเนื่อง')}
+            value={profile}
+            disabled={running || !plan.approvedAt}
+            onChange={event => {
+              if (isContinuationProfile(event.target.value)) setProfile(event.target.value);
+            }}
+          >
+            {CONTINUATION_PROFILES.map(value => (
+              <option key={value} value={value}>
+                {t({ quick: 'เร็ว (2 นาที)', standard: 'ปกติ (10 นาที)', deep: 'งานลึก (30 นาที)', extended: 'งานยาว (60 นาที)' }[value])}
+              </option>
+            ))}
+          </select>
+          <button className="quiet" disabled={running || !plan.approvedAt} onClick={() => onExecute(true, profile)}>
             {t('ทำตามแผนแบบต่อเนื่อง')}
           </button>
         </div>
       )}
       {!finished && (
-        <p className="work-plan-hint small muted">{t('สูงสุด 3 รอบ / 10 นาที หยุดรับงานเพิ่มเมื่อใช้ถึง 50,000 token ที่รายงาน')}</p>
+        <p className="work-plan-hint small muted">
+          {t('สูงสุด {0} รอบ / {1} นาที หยุดรับงานเพิ่มเมื่อใช้ถึง 50,000 token ที่รายงาน', budget.maxRounds, budget.maxMs / 60000)}
+        </p>
       )}
       {continuation && (
         <p role="status">

@@ -51,6 +51,7 @@ delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.'], env, timeout: 45000 });
 try {
   const page = await app.firstWindow();
+  page.setDefaultTimeout(15000);
   await page.setViewportSize({ width: 1280, height: 860 });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -107,6 +108,14 @@ try {
   await expect(page.locator('.message.assistant').last()).toContainText('19 วัน');
   await expect(task(holiday.title)).toHaveClass(/selected/);
 
+  await composer.fill('ข้อความค้างเรื่องวันหยุด');
+  await task(report.title).locator('.session-open').click();
+  await expect(composer).toHaveValue('');
+  await composer.fill('ข้อความค้างเรื่องประชุม');
+  await task(holiday.title).locator('.session-open').click();
+  await expect(composer).toHaveValue('ข้อความค้างเรื่องวันหยุด');
+  await composer.fill('');
+
   // Search, in the title bar while the task list is open, finds text inside the conversation, in Thai, and says so
   // when nothing matches.
   const search = page.locator('header.titlebar').getByRole('searchbox', { name: 'ค้นหางานหรือเนื้อหา' });
@@ -127,17 +136,26 @@ try {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // "มีผลงาน" lists only tasks with a saved draft.
-  await sidebar.getByRole('tab', { name: 'มีผลงาน' }).click();
-  await expect(sidebar.locator('.session')).toHaveCount(0);
-  await sidebar.getByRole('tab', { name: 'งานทั้งหมด' }).click();
+  // One line per task: no status line, and a task with a saved draft ends in a document icon (no filter tabs).
+  await expect(sidebar.getByRole('tab')).toHaveCount(0);
+  await expect(sidebar.locator('.session-open small')).toHaveCount(0);
+  await expect(sidebar.locator('.session-draft')).toHaveCount(0);
   await task(report.title).locator('.session-open').click();
+  await expect(composer).toHaveValue('ข้อความค้างเรื่องประชุม');
+  await composer.fill('');
   await page.locator('.message.assistant').last().getByRole('button', { name: 'เปิดในผลงาน' }).click();
   await expect.poll(async () => Boolean((await sessions()).find(s => s.id === report.id).draft)).toBe(true);
-  await sidebar.getByRole('tab', { name: 'มีผลงาน' }).click();
-  await expect(sidebar.locator('.session')).toHaveCount(1);
-  await expect(sidebar.locator('.session')).toContainText(report.title);
-  await sidebar.getByRole('tab', { name: 'งานทั้งหมด' }).click();
+  await expect(sidebar.locator('.session-draft')).toHaveCount(1);
+  await expect(task(report.title).getByRole('img', { name: 'มีผลงาน' })).toBeVisible();
+  await page.getByText('ซ่อนร่าง', { exact: true }).click();
+  await page.getByRole('button', { name: 'ถามวิธีใช้', exact: true }).click();
+  await page.getByRole('dialog', { name: 'ถามวิธีใช้' }).getByRole('searchbox').fill('Word');
+  await page.getByRole('button', { name: 'ชี้ปุ่มให้ดู' }).click();
+  await page.locator('[data-word-step=open].staff-point').click();
+  await page.locator('[data-word-step=format].staff-point').selectOption('docx');
+  await expect(page.locator('[data-word-step=export].staff-point')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.staff-point')).toHaveCount(0);
   await expect(sidebar.locator('.session')).toHaveCount(2);
 
   // Pin moves a task into its own group at the top; unpin puts it back.

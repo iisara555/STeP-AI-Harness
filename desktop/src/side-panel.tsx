@@ -630,6 +630,7 @@ export function SidePanel({ v }: { v: AppView }) {
                       {t('บันทึก')}
                     </button>
                     <select
+                      data-word-step="format"
                       aria-label={t('รูปแบบส่งออก')}
                       value={format}
                       onChange={e => {
@@ -659,6 +660,7 @@ export function SidePanel({ v }: { v: AppView }) {
                       </button>
                     )}
                     <button
+                      data-word-step="export"
                       disabled={
                         exporting ||
                         (!session.draft && !dirty) ||

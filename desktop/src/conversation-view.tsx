@@ -43,6 +43,7 @@ import { VoiceButton } from './voice';
 import { MeetingRecorderBar, useMeetingRecorder } from './meeting-recorder';
 import { canTranscribeMeetingAudio } from './connection-capabilities';
 import { COMPOSER_WORKFLOWS, WORKFLOW_LABELS, WorkPlanCard } from './work-plan';
+import { HomeIntro, WaitingTasks } from './home-intro';
 import { WelcomeGreeting } from './welcome-greeting';
 import { liveAnswer, liveThinking, offerWriteNow, useElapsed, useLiveRun, useSteadyLabel } from './live-run';
 import { SavedThinking, ThinkingPanel } from './thinking-panel';
@@ -193,7 +194,24 @@ export function ConversationView({ v }: { v: AppView }) {
     onSaved: message => notify(message, 'info'),
     onDiscarded: id => void cleanupEmptySession(id),
   });
-  const recordingBusy = meetingRecorder.state !== 'idle';
+  const sendOrGuide = async () => {
+    if (
+      !snapshot.codingWorkspace &&
+      !files.length &&
+      !pendingSource &&
+      !running &&
+      !forcedSkill &&
+      workMode !== 'image' &&
+      v.askGuide(query)
+    ) {
+      setQuery('');
+      return;
+    }
+    await send();
+  };
+  const [dictating, setDictating] = useState(false);
+  const meetingRecordingBusy = meetingRecorder.state !== 'idle';
+  const recordingBusy = meetingRecordingBusy || dictating;
   // Keep everyday chat uncluttered: show meeting audio controls here only when using /meeting-summary or working with audio.
   const meetingChatContext = Boolean(
     forced?.name === 'meeting-summary' ||
@@ -763,33 +781,35 @@ export function ConversationView({ v }: { v: AppView }) {
           </div>
           <div className="composer-area">
             {!session?.messages.length && (
-              <WelcomeGreeting
-                key={JSON.stringify([
-                  snapshot.settings.workspace,
-                  snapshot.settings.team,
-                  snapshot.settings.language,
-                  snapshot.settings.termsVersion,
-                  welcomeVisit,
-                  connection?.id,
-                  connection?.ready,
-                  currentModel,
-                ])}
-                call={api.call}
-                name={snapshot.settings.userName || ''}
-                connectionId={connection?.id || ''}
-                model={currentModel}
-                hasDraft={Boolean(query.trim())}
-                enabled={
-                  !startupPending &&
-                  !wizard &&
-                  !tour &&
-                  !whatsNew &&
-                  workMode === 'chat' &&
-                  !running &&
-                  !submitting &&
-                  !session?.documentTool
-                }
-              />
+              <HomeIntro assistant={v.homeAssistant}>
+                <WelcomeGreeting
+                  key={JSON.stringify([
+                    snapshot.settings.workspace,
+                    snapshot.settings.team,
+                    snapshot.settings.language,
+                    snapshot.settings.termsVersion,
+                    welcomeVisit,
+                    connection?.id,
+                    connection?.ready,
+                    currentModel,
+                  ])}
+                  call={api.call}
+                  name={snapshot.settings.userName || ''}
+                  connectionId={connection?.id || ''}
+                  model={currentModel}
+                  hasDraft={Boolean(query.trim())}
+                  enabled={
+                    !startupPending &&
+                    !wizard &&
+                    !tour &&
+                    !whatsNew &&
+                    workMode === 'chat' &&
+                    !running &&
+                    !submitting &&
+                    !session?.documentTool
+                  }
+                />
+              </HomeIntro>
             )}
             {(snapshot.transmissionGrants || [])
               .filter(g => g.sessionId === selected)
@@ -832,7 +852,7 @@ export function ConversationView({ v }: { v: AppView }) {
                   plan={session.workPlan}
                   running={running || submitting}
                   continuation={session.longTask}
-                  onExecute={continuous =>
+                  onExecute={(continuous, profile) =>
                     withWritableForPlan(async () => {
                       setWorkflow('');
                       workflowRef.current = '';
@@ -844,6 +864,7 @@ export function ConversationView({ v }: { v: AppView }) {
                         retry: false,
                         coordinator: false,
                         autoContinue: continuous,
+                        ...(profile ? { continuationProfile: profile } : {}),
                       });
                     })
                   }
@@ -1239,7 +1260,7 @@ export function ConversationView({ v }: { v: AppView }) {
                   }
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    void action(send);
+                    if (!dictating) void action(sendOrGuide);
                   }
                 }}
               />
@@ -1283,14 +1304,6 @@ export function ConversationView({ v }: { v: AppView }) {
                   >
                     {attachingFiles ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
                   </button>
-                  {snapshot.policy?.features.voice && (
-                    <VoiceButton
-                      key={session?.id || 'composer'}
-                      api={api}
-                      disabled={running || pastingImage || recordingBusy || attachingFiles}
-                      onText={text => setQuery(q => (q ? q + '\n' : '') + text)}
-                    />
-                  )}
                   {snapshot.policy?.features.vision && (
                     <button
                       className="icon"
@@ -1569,6 +1582,15 @@ export function ConversationView({ v }: { v: AppView }) {
                       </div>
                     )}
                   </div>
+                  {(snapshot.policy?.features.voice || (snapshot.policy?.features.dictation && snapshot.policy.features.localWhisper)) && (
+                    <VoiceButton
+                      key={session?.id || 'composer'}
+                      api={api}
+                      disabled={running || submitting || pastingImage || meetingRecordingBusy || attachingFiles}
+                      onBusy={setDictating}
+                      onText={text => setQuery(q => (q ? q + '\n' : '') + text)}
+                    />
+                  )}
                   {running && query.trim() ? (
                     // Typed while the task runs: the send button asks a side question (the task keeps running). Enter still
                     // keeps the text for the next turn, so a follow-up is never answered as a side question by accident.
@@ -1598,8 +1620,8 @@ export function ConversationView({ v }: { v: AppView }) {
                     <button
                       className="send"
                       title={t('ส่งคำขอ (Enter) · ขึ้นบรรทัดใหม่ (Shift+Enter)')}
-                      disabled={(!query.trim() && !files.some(file => file.imagePreview)) || submitting || pastingImage}
-                      onClick={() => void action(send)}
+                      disabled={(!query.trim() && !files.some(file => file.imagePreview)) || submitting || pastingImage || dictating}
+                      onClick={() => void action(sendOrGuide)}
                     >
                       {submitting ? (
                         <LoaderCircle size={18} className="spin" aria-hidden="true" />
@@ -1646,6 +1668,12 @@ export function ConversationView({ v }: { v: AppView }) {
                     </button>
                   ))}
                 </div>
+                {!snapshot.codingWorkspace && (
+                  <WaitingTasks
+                    tasks={snapshot.sessions.filter(s => s.id !== selected)}
+                    open={s => void action(() => selectSession(s.id))}
+                  />
+                )}
                 <details className="welcome-tools">
                   <summary data-tour="starters">{t('ตัวช่วยเริ่มงาน')}</summary>
                   <MorningBriefCard call={api.call} onError={e => notify(explainError(e), 'error')} onAsk={setQuery} />
