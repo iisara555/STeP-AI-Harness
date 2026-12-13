@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## In flight
+
+- **Receipt verification (2026-12-13, draft).** Reviewed registered Finance material and requested missing approved editions and applicability from Finance. [Shared evaluator, registry and result view](finance-receipt-verification.md) tested with synthetic data only. Live receipt decisions are unchanged. Waiting on Finance sources, role assignments, trusted evidence adapters and a pinned Webapp rollout.
 
 - **Desktop 0.6.64 release (2026-12-12).** Owner approved (2026-12-12 17:35 UTC) merge, release and deploy once the simpler start page was done. Harness #513 merged; this bump ships it. Webapp #192 (matching web change) merged and goes to :10000 in one deploy with the web draft-flag and headline work.
 
