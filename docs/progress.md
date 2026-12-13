@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## In flight
+
+- **อัปเดตจากอีเมลเวียนองค์กรถึง 13 ธ.ค. 2569 (2026-12-13, draft).** `hr-service-channels` เพิ่มวันหยุดกรณีพิเศษ 16 ธ.ค. 2569 (ปีงบ 2570) และช่องทางชั่วคราวขอหนังสือรับรองเงินเดือน/การทำงานด้วย FM-AF-016 V.01 ระหว่าง MIS ปิด (แยกจาก Favpo) `hr-policy-lookup` รับคำถามหนังสือรับรอง `thai-official-documents` เพิ่มขั้นเตือนลง Log Book ตรวจหนังสือออกของ GA ก่อนเสนอลงนาม แหล่งทั้งหมดเป็นอีเมลเวียน (`team-circular`) รอเจ้าของยืนยันก่อน merge ยังค้าง: REV ใหม่ QP-DC-001/FM-DC-003 REV.07, FM-LE-076/084, FM-FF-003 และรายการใหม่ WI-LE-067–081, ED-LE-088–095 (ยังไม่มีหมวด ED-LE), FM-LE-228–230 รอรอบตรวจ MIS จริง ไม่แก้ทะเบียนด้วยมือ
 
 - **Desktop 0.6.64 release (2026-12-12).** Owner approved (2026-12-12 17:35 UTC) merge, release and deploy once the simpler start page was done. Harness #513 merged; this bump ships it. Webapp #192 (matching web change) merged and goes to :10000 in one deploy with the web draft-flag and headline work.
 
