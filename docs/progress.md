@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## In flight
+
+- **อัปเดตจากอีเมลเวียนองค์กรถึง 13 ธ.ค. 2569 (2026-12-13, draft).** `hr-service-channels` เพิ่มวันหยุดกรณีพิเศษ 16 ธ.ค. 2569 (ปีงบ 2570) (เจ้าของยืนยัน) และบันทึกว่าช่องทางสำรองขอหนังสือรับรองช่วง MIS ปิด (FM-AF-016) สิ้นสุดแล้ว MIS กลับมาเปิดที่ทางเข้าใหม่ `/sMIS/sCmu-Gate-way` (`manifest/services.yaml` `step-mis` ชี้ที่นี่ Desktop เปิดหน้านี้ใน STeP Browser) `hr-policy-lookup` รับคำถามหนังสือรับรอง `thai-official-documents` เพิ่มขั้นเตือนลง Log Book ตรวจหนังสือออกของ GA ก่อนเสนอลงนาม สลิปเงินเดือนและหนังสือรับรองขอผ่าน STeP MIS ไม่ใช้ Favpo แล้ว (เจ้าของยืนยัน) · Log Book ของ GA ใช้กับหนังสือออกทุกฉบับ (เจ้าของยืนยัน) ยังค้าง: REV ใหม่ QP-DC-001/FM-DC-003 REV.07, FM-LE-076/084, FM-FF-003 และรายการใหม่ WI-LE-067–081, ED-LE-088–095 (ยังไม่มีหมวด ED-LE), FM-LE-228–230 รอรอบตรวจ MIS จริง ไม่แก้ทะเบียนด้วยมือ
 
 - **Desktop 0.6.64 release (2026-12-12).** Owner approved (2026-12-12 17:35 UTC) merge, release and deploy once the simpler start page was done. Harness #513 merged; this bump ships it. Webapp #192 (matching web change) merged and goes to :10000 in one deploy with the web draft-flag and headline work.
 

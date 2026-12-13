@@ -69,12 +69,12 @@ sources:
     note: "ใช้ค้นหาความสามารถของ FOODFABR, RF Pilot Plant, INFRI (เดิมระบุ Central Lab), ABPlas และ CIMO; เจ้าของบริการยืนยันข้อมูลปัจจุบัน 2026-09-20 โดย LES ดูแล CIMO, INFRI และ RF ส่วน FOODFABR ดูแล Innovative Food Fabrication Pilot Plant และ FABLAB ไม่มีบริการแล้ว ข้อมูล FABLAB ใน source ใช้เป็นประวัติเท่านั้น"
   step-mis:
     title: "STeP MIS — ระบบสารสนเทศภายใน (ต้องเข้าสู่ระบบ)"
-    url: "https://mis.step.cmu.ac.th/"
+    url: "https://mis.step.cmu.ac.th/sMIS/sCmu-Gate-way"
     type: internal-restricted
     status: login-required
-    lastChecked: "2026-11-25"
+    lastChecked: "2026-12-13"
     contentInRepo: false
-    note: "ใช้ URL หลักนี้เป็นตัวชี้เข้าระบบ ให้บุคลากรยืนยันวิธีลงชื่อเข้าใช้และช่องทางช่วยเหลือจากประกาศภายในล่าสุดของเจ้าของระบบ เก็บประกาศ ข้อมูลบัญชี และข้อมูลจาก MIS ในพื้นที่จำกัดสิทธิ์"
+    note: "ทางเข้าใหม่หลัง MIS กลับมาเปิด (เจ้าของยืนยัน 2026-12-13 ตามประกาศ) ใช้ URL หลักนี้เป็นตัวชี้เข้าระบบ ให้บุคลากรยืนยันวิธีลงชื่อเข้าใช้และช่องทางช่วยเหลือจากประกาศภายในล่าสุดของเจ้าของระบบ เก็บประกาศ ข้อมูลบัญชี และข้อมูลจาก MIS ในพื้นที่จำกัดสิทธิ์"
   abplas-service:
     title: "ABPlas Laboratory Management Platform"
     url: "https://abplas.step.cmu.ac.th/"

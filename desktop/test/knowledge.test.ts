@@ -329,12 +329,12 @@ test('a request about STeP MIS is sent to the STeP Browser with the registered a
     'ช่วยดูใน STeP : MIS ให้หน่อย',
     'เปิด https://mis.step.cmu.ac.th/ ให้ที',
   ])
-    assert.equal((await internalSystemFor(root, text))?.url, 'https://mis.step.cmu.ac.th/', text);
+    assert.equal((await internalSystemFor(root, text))?.url, 'https://mis.step.cmu.ac.th/sMIS/sCmu-Gate-way', text);
   for (const text of ['ร่าง mission statement ของทีม', 'misc notes', 'ติดต่อฝ่ายบุคคลช่องทางไหน'])
     assert.equal(await internalSystemFor(root, text), undefined, text);
   const mis = (await internalSystemFor(root, 'STeP MIS'))!;
   const on = internalSystemRule(mis, true);
-  assert.match(on, /browser_control\(input="https:\/\/mis\.step\.cmu\.ac\.th\/", args\.action=open\)/);
+  assert.match(on, /browser_control\(input="https:\/\/mis\.step\.cmu\.ac\.th\/sMIS\/sCmu-Gate-way", args\.action=open\)/);
   assert.match(on, /saved account through browser_vault/);
   // Saved accounts are used before the employee is asked to sign in by hand.
   const { BROWSER_RULES } = await import('../electron/tool-loop');
@@ -342,12 +342,12 @@ test('a request about STeP MIS is sent to the STeP Browser with the registered a
   assert.match(BROWSER_RULES, /args=\{action:fill,handle,submit:true\}/);
   assert.match(on, /Never ask for, type or store credentials yourself/);
   assert.match(on, /Do not submit, approve, sign or e-sign/);
-  assert.match(internalSystemRule(mis, false), /open https:\/\/mis\.step\.cmu\.ac\.th\/ themselves/);
+  assert.match(internalSystemRule(mis, false), /open https:\/\/mis\.step\.cmu\.ac\.th\/sMIS\/sCmu-Gate-way themselves/);
 
   const captured = { prompt: '', system: '', webSearch: [] as boolean[] };
   const { store, work, session } = service(captured);
   await work.run(session.id, 'ช่วยหาแบบฟอร์ม ISO ล่าสุดใน STeP MIS', '', true, undefined, 'chat');
-  assert.match(captured.system, /concerns STeP MIS \(https:\/\/mis\.step\.cmu\.ac\.th\/\)/);
+  assert.match(captured.system, /concerns STeP MIS \(https:\/\/mis\.step\.cmu\.ac\.th\/sMIS\/sCmu-Gate-way\)/);
   assert.ok(!captured.webSearch.includes(true), 'MIS is never searched on the public web');
   store.close();
 });
