@@ -1,7 +1,7 @@
 ---
 name: meeting-summary
 description: ใช้เมื่อมีบันทึกประชุม Transcript หรือ Chat ที่ต้องสรุปเป็นมติ Action Owner Due date และประเด็นค้างโดยยึดต้นทาง; ไม่ใช้เพื่อแต่งมติ กำหนด owner/deadline ที่ไม่ได้ตกลง หรือสร้างแผนโครงการหลายขั้นแทน meeting-to-action-plan
-standardVersion: 2
+standardVersion: 3
 ---
 
 # STeP Meeting Summary
@@ -36,6 +36,8 @@ standardVersion: 2
 - ถ้ามติอ้างถึงระเบียบหรือเอกสารควบคุม ให้ resolve จาก `../../manifest/documents.yaml` ก่อนนำมาอ้าง
 
 ## Workflow
+
+ก่อนจำแนกมติ: เมื่อเป็นบันทึกไทยที่มีคำรับทราบ การเสนอแบบมีเงื่อนไข หรือการละประธาน ให้เปิด [Thai context and intent](../../docs/methods/intelligence/thai-context-and-intent.md). เมื่อต้องชี้จุดค้างที่ทำให้งานเดินต่อไม่ได้ ใช้ [Thai decision and next action](../../docs/methods/intelligence/thai-decision-and-action.md); แยกข้อเสนอแก้คอขวดออกจากมติจริงและไม่ตั้ง owner/due ใหม่. ถ้าไฟล์เปิดไม่ได้ให้ใช้ workflow เดิมและคงความไม่แน่ใจ.
 
 1. แยก **Decision / Action / Information / Proposal / Open Issue / Risk**
 2. รวมประเด็นซ้ำแต่รักษาความหมายและตัวเลขสำคัญจากต้นทาง
@@ -88,3 +90,23 @@ AI ช่วยได้: สรุป จัดหมวด และชี้�
 - ไม่เปลี่ยน Proposal เป็น Decision
 - ไม่รายงานว่างานถูกส่งหรือมอบหมายแล้ว หากมีเพียงร่าง
 - การรับรองรายงานประชุมอย่างเป็นทางการเป็น Human Authority
+
+## Environment
+
+ใช้ข้อความต้นทางและเอกสารควบคุมที่เข้าถึงได้จริง; ไม่มีเครื่องมือภายนอกบังคับใน core. ไม่ส่งหรือสร้างงานอัตโนมัติ.
+
+## Pitfalls
+
+- คำว่า "โอเค" อาจเป็นการรับทราบ ไม่ใช่ยืนยันมติ; ดูลำดับบทสนทนาและเงื่อนไข
+- ผู้ถูกกล่าวชื่อไม่เท่ากับผู้รับงาน; owner/due ที่ไม่ยืนยันต้องแยก
+- แผนแก้ปัญหาที่ AI เสนอไม่ใช่มติประชุม
+
+## Verification
+
+ตรวจ action และมติเทียบ source ทีละรายการ; ยืนยันผู้รับผิดชอบและวันตามต้นฉบับ, แยก proposal/open issue และตรวจ privacy. ทดสอบ routing และ model-side เทียบก่อน–หลังแยกกัน.
+
+## Maintenance
+
+อัปเดตล่าสุด: 2026-12-09
+
+ผู้ดูแลตาม registry เดิม; ทบทวนเมื่อรูปแบบรายงาน มติ หรือกติกาควบคุมข้อมูลเปลี่ยน.
