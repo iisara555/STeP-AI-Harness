@@ -125,6 +125,8 @@ try {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
   }, image);
   await page.getByRole('button', { name: 'เลือกใบเสร็จ' }).click();
+  await page.locator('.receipt-all-fields > summary').click();
+  await page.locator('.receipt-guidance > summary').click();
   await expect(page.getByRole('heading', { name: 'ตรวจ/แก้ข้อมูลที่อ่านได้', exact: true })).toBeVisible();
   await expect(page.getByLabel('ยอดรวมที่ชำระ')).toBeVisible();
   assert.equal(await page.getByLabel('ยอดรวมที่ชำระ').inputValue(), '107.00');

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { Download, FileSearch, LoaderCircle, Play, RefreshCw, Save, ScanText, Send, ZoomIn, ZoomOut } from './icons';
+import { ListChecks, Download, FileSearch, LoaderCircle, Play, RefreshCw, Save, ScanText, Send, ZoomIn, ZoomOut } from './icons';
 import {
   DOCUMENT_TYPES,
   DOCUMENT_TYPE_LABELS,
@@ -34,6 +34,7 @@ import type { ReceiptVisionResult } from '../electron/receipt-vision-recheck';
 import { isReceiptGeminiApi, receiptGeminiConnection } from '../electron/receipt-status';
 import { explainError, connectionName } from './messages';
 import type { Connection } from './types';
+import { ReceiptOverview, type ReceiptQuestion } from './receipt-overview';
 import { ReceiptPacketApp } from './receipt-packet-app';
 import type { CaseChatApi } from './claim-case-chat';
 
@@ -720,15 +721,58 @@ export function ReceiptApp({
             : status.installed
               ? t('กด "เปิดบริการ OCR" ด้านบนก่อน จึงเลือกใบเสร็จได้')
               : t('กด "ติดตั้ง OCR" ด้านบนก่อน จึงเลือกใบเสร็จได้');
-  const corrections = [
-    ...new Set([
-      ...compliance.filter(item => ['missing', 'warn'].includes(item.status) && !item.ifCategoryB).map(itemText),
-      ...issues.filter(issue => issue.code !== 'unconfirmed_fields' && !issue.code.startsWith('missing_')).map(describe),
-      ...reportableRules.map(
-        rule => (rule.itemIndex !== undefined ? t('รายการที่ {0}: ', rule.itemIndex + 1) : '') + t(ruleText[rule.code]),
-      ),
-    ]),
-  ];
+  const allFields = useRef<HTMLDetailsElement>(null);
+  const showField = (target?: string) => {
+    const section = allFields.current;
+    if (!section) return;
+    section.open = true;
+    const field = target ? document.getElementById(target) : null;
+    const focus = field || section.querySelector('summary');
+    focus?.focus({ preventScroll: true });
+    focus?.scrollIntoView({ block: 'center' });
+  };
+  const setSignature = (role: ReceiptSignatureRole, value: SignatureStatus) => {
+    setSignatureOverrides(previous => ({ ...previous, [role]: value }));
+    setAllChecked(false);
+  };
+  // Preserve every existing warning. The target only controls which source field is opened.
+  const targets: Record<string, string> = {
+    payee: 'rf-merchant',
+    date: 'rf-date',
+    payee_address: 'address',
+    items: 'receipt-description',
+    amount: values.total?.trim() ? 'receipt-words' : 'rf-total',
+    signature: 'signature',
+    seller_tax_id: 'rf-taxId',
+    invoice_number: 'rf-receiptNumber',
+    vat_separate: 'rf-vat',
+    not_proof_of_payment: 'receipt-type',
+    invalid_total: 'rf-total',
+    invalid_subtotal: 'rf-subtotal',
+    invalid_vat: 'rf-vat',
+    amount_mismatch: 'rf-total',
+    tax_id_length: 'rf-taxId',
+  };
+  const questions = new Map<string, ReceiptQuestion>();
+  for (const item of compliance) {
+    if (!['missing', 'warn'].includes(item.status) || item.ifCategoryB) continue;
+    const text = itemText(item);
+    const target = targets[item.id];
+    questions.set(text, {
+      text,
+      target,
+      title: target === 'address' ? t('ที่อยู่ผู้รับเงิน / ร้าน') : target === 'signature' ? signatureLabels.receiver : undefined,
+    });
+  }
+  for (const issue of issues) {
+    if (issue.code === 'unconfirmed_fields' || issue.code.startsWith('missing_')) continue;
+    const text = describe(issue);
+    if (!questions.has(text)) questions.set(text, { text, target: targets[issue.code] });
+  }
+  for (const rule of reportableRules) {
+    const text = (rule.itemIndex !== undefined ? t('รายการที่ {0}: ', rule.itemIndex + 1) : '') + t(ruleText[rule.code]);
+    if (!questions.has(text)) questions.set(text, { text, target: rule.field ? 'rf-' + rule.field : undefined });
+  }
   const nextSteps = [
     ...new Set([
       ...(categoryOverride === null ? categorySuggestion.nextSteps : []),
@@ -743,6 +787,18 @@ export function ReceiptApp({
       docType === 'tax_invoice' ||
       docType === 'abbreviated_tax_invoice',
   );
+  for (const field of visibleFieldKeys) {
+    if (!values[field]?.trim() || origins[field] === 'manual') continue;
+    if (
+      !vision?.fields[field as ReceiptField]?.needsReview &&
+      matchOf(field) !== 'differ' &&
+      fields[field]?.mappingMethod !== 'thai-label-mark-loss'
+    )
+      continue;
+    if (Array.from(questions.values()).some(q => q.target === 'rf-' + field)) continue;
+    const text = t('โปรดเทียบ{0}กับต้นฉบับ', labels[field]);
+    questions.set(text, { text, target: 'rf-' + field });
+  }
   const requiredFilled = review.requiredKeys.every((k: string) => String(values[k] || '').trim());
   const requiredChecked = allChecked && requiredFilled;
   const items = vision?.items;
@@ -803,7 +859,7 @@ export function ReceiptApp({
         }
       />
       <div
-        className={doc || actionError ? 'receipt-grid' : 'receipt-grid single'}
+        className={doc ? 'receipt-grid receipt-inspect' : actionError ? 'receipt-grid' : 'receipt-grid single'}
         style={receiptMode === 'packet' ? { display: 'none' } : undefined}
       >
         <section className="receipt-source" aria-label={t('ใบเสร็จต้นฉบับ')}>
@@ -913,7 +969,7 @@ export function ReceiptApp({
             </p>
           )}
           <button
-            className={canPick && !needsOcr ? 'receipt-pick' : 'receipt-pick quiet'}
+            className={!doc && canPick && !needsOcr ? 'receipt-pick' : 'receipt-pick quiet'}
             disabled={!canPick || Boolean(busy)}
             aria-describedby={pickReason ? 'receipt-pick-reason' : undefined}
             onClick={() => void run('read', read)}
@@ -930,7 +986,7 @@ export function ReceiptApp({
               {pickReason}
             </p>
           )}
-          <p className="small muted">{t('รองรับ PDF, PNG, JPG, WebP, BMP, TIFF ขนาดไม่เกิน 25 MB')}</p>
+          {!doc && <p className="small muted">{t('รองรับ PDF, PNG, JPG, WebP, BMP, TIFF ขนาดไม่เกิน 25 MB')}</p>}
           {localOnly && (
             <p className="small muted">{t('อ่านและตรวจใบเสร็จในเครื่อง ไม่มีค่าบริการ OCR หรือ API และไม่ต้องลงชื่อเข้าใช้ Google')}</p>
           )}
@@ -1080,231 +1136,297 @@ export function ReceiptApp({
         </section>
         {/* Until a receipt is chosen there is nothing to review: the page is one column, not an empty half. */}
         {(doc || actionError) && (
-          <section className="receipt-form" aria-label={t('ข้อมูลที่ต้องตรวจ')}>
+          <section key={doc?.sourceId} className="receipt-form" aria-label={t('ข้อมูลที่ต้องตรวจ')}>
             {actionError && (
               <p className="receipt-error" role="alert">
                 {actionError} {t('ข้อมูลที่ตรวจยังอยู่ในหน้านี้')}
               </p>
             )}
-            <section className="receipt-review-section" aria-labelledby="receipt-fixes-title">
-              {/* The heading is the receipt's state, so no second line repeats it. */}
-              <h2 id="receipt-fixes-title" aria-live="polite">
-                {doc ? assessmentTitles[assessment.status] : t('ต้องแก้หรือเติมข้อมูลก่อนใช้ประกอบการเบิก')}
-              </h2>
-              {!doc ? (
-                <p className="muted">{t('เลือกใบเสร็จด้านซ้าย แล้วระบบจะแสดงจุดที่ต้องตรวจ')}</p>
-              ) : (
-                <>
-                  {corrections.length > 0 && (
-                    <ul className="receipt-corrections">
-                      {corrections.map(text => (
-                        <li key={text}>{text}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {(guessCount > 0 || vision) && (
-                    <p className="small muted">{t('ค่าที่ระบบอ่านได้ยังต้องเทียบต้นฉบับ โดยเฉพาะช่องที่ไฮไลต์')}</p>
-                  )}
-                  <section className="receipt-values" aria-labelledby="receipt-values-title">
-                    <header>
-                      <h3 id="receipt-values-title">{t('ตรวจ/แก้ข้อมูลที่อ่านได้')}</h3>
-                      {(canReadImageWithAi || canFilterTextWithAi) && (
-                        <button type="button" className="quiet" disabled={Boolean(busy)} onClick={() => void run('reread', reread)}>
-                          {busy === 'reread' ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />}
-                          {busy === 'reread' ? t('กำลังอ่านใบเสร็จใหม่…') : t('ให้ AI อ่านใหม่')}
-                        </button>
-                      )}
-                    </header>
-                    <label className="receipt-value-row">
-                      {t('ประเภทเอกสาร')}
-                      <select
-                        aria-label={t('ประเภทเอกสาร')}
-                        value={docType}
-                        onChange={e => {
-                          setTypeOverride(e.target.value as DocumentType);
-                          setAllChecked(false);
-                        }}
-                      >
-                        {!docType && <option value="">{t('ยังไม่ทราบ')}</option>}
-                        {DOCUMENT_TYPES.map(type => (
-                          <option key={type} value={type}>
-                            {t(DOCUMENT_TYPE_LABELS[type])}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {visibleFieldKeys.map((k, index) => (
-                      <div
-                        className={
-                          'receipt-value-row receipt-field' +
-                          ((guessed[k] ||
-                            matchOf(k) === 'differ' ||
-                            fields[k]?.mappingMethod === 'thai-label-mark-loss' ||
-                            vision?.fields[k as ReceiptField]?.needsReview ||
-                            rules.some(r => r.field === k)) &&
-                          values[k]
-                            ? ' uncertain'
-                            : '')
-                        }
-                        key={k}
-                      >
-                        <label htmlFor={'rf-' + k}>
-                          {labels[k]}
-                          {review.requiredKeys.includes(k) && <span className="required"> *</span>}
-                        </label>
-                        <input
-                          id={'rf-' + k}
-                          value={values[k] || ''}
-                          onFocus={() => {
-                            setSignatureFocus(null);
-                            setFocusedField(k as ReceiptField);
-                            setZoom(false);
-                          }}
-                          onChange={e => edit(k, e.target.value)}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                              e.preventDefault();
-                              (
-                                document.getElementById(
-                                  visibleFieldKeys[index + 1] ? 'rf-' + visibleFieldKeys[index + 1] : 'receipt-description',
-                                ) as HTMLElement | null
-                              )?.focus();
-                            }
-                          }}
-                        />
-                      </div>
-                    ))}
-                    <label className="receipt-value-row">
-                      {t('รายการค่าใช้จ่าย')}
-                      <input
-                        id="receipt-description"
-                        aria-label={t('รายการค่าใช้จ่าย')}
-                        value={expenseDescription}
-                        onChange={e => updateForm({ type: 'describe', value: e.target.value })}
-                      />
-                    </label>
-                    <label className="receipt-value-row">
-                      {t('ที่อยู่ผู้รับเงิน / ร้าน')}
-                      <input
-                        aria-label={t('ที่อยู่ผู้รับเงิน / ร้าน')}
-                        value={values.merchantAddress || ''}
-                        onChange={e => edit('merchantAddress', e.target.value)}
-                      />
-                    </label>
-                    <label className="receipt-value-row">
-                      {t('จำนวนเงินตัวอักษร')}
-                      <input
-                        aria-label={t('จำนวนเงินตัวอักษร')}
-                        value={amountInWords}
-                        onChange={e => edit('amountInWords', e.target.value)}
-                      />
-                    </label>
-                    {RECEIPT_SIGNATURE_ROLES.filter(role => role === 'receiver' || vision?.signatures?.[role]).map(role => (
-                      <label className="receipt-value-row" key={role}>
-                        {signatureLabels[role]}
-                        <select
-                          aria-label={signatureLabels[role]}
-                          value={signatureStatus(role)}
-                          onFocus={() => {
-                            setFocusedField(null);
-                            setSignatureFocus(role);
-                            setZoom(false);
-                          }}
-                          onChange={e => {
-                            setSignatureOverrides(previous => ({ ...previous, [role]: e.target.value as SignatureStatus }));
-                            setAllChecked(false);
-                          }}
-                        >
-                          <option value="present">{t('พบลายเซ็นในช่องนี้')}</option>
-                          <option value="absent">{t('ไม่พบลายเซ็นในช่องนี้')}</option>
-                          <option value="uncertain">{t('ยังไม่แน่ใจ')}</option>
-                        </select>
-                      </label>
-                    ))}
-                    {vision?.items?.length ? (
-                      <div className="receipt-items-scroll">
-                        <table className="receipt-items">
-                          <caption>{t('รายการที่อ่านได้ · โปรดเทียบต้นฉบับ')}</caption>
-                          <thead>
-                            <tr>
-                              {['รายการ', 'จำนวน', 'ราคาต่อหน่วย', 'ยอดรายการ'].map(label => (
-                                <th key={label}>{t(label)}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {vision.items.map((item, i) => (
-                              <tr key={i} className={item.needsReview || rules.some(r => r.itemIndex === i) ? 'receipt-item-warning' : ''}>
-                                <td>{item.description}</td>
-                                <td>{item.quantity}</td>
-                                <td>{item.unitPrice}</td>
-                                <td>{item.amount}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : null}
-                    {vision?.notes && <p className="small muted">{t('AI ฝากตรวจ: {0}', vision.notes)}</p>}
-                  </section>
-                </>
-              )}
-            </section>
-            {/* What to do next and the receipt elements say nothing before a receipt is read, so they wait for one. */}
             {doc && (
-              <section className="receipt-review-section" aria-labelledby="receipt-next-title">
-                <h2 id="receipt-next-title">{t('ทำอะไรต่อ')}</h2>
-                {doc && (
+              <ReceiptOverview
+                merchant={values.merchant}
+                date={values.date}
+                number={values.receiptNumber}
+                total={values.total}
+                fallback={docType ? t(DOCUMENT_TYPE_LABELS[docType]) : t('ใบเสร็จต้นฉบับ')}
+                questions={Array.from(questions.values())}
+                showField={showField}
+                address={values.merchantAddress}
+                onAddress={address => edit('merchantAddress', address)}
+                signature={signatureStatus('receiver')}
+                onSignature={status => setSignature('receiver', status)}
+              />
+            )}
+            <details className="receipt-fold receipt-all-fields" ref={allFields} open={!doc || undefined}>
+              <summary>
+                <ListChecks size={18} />
+                {t('ดูข้อมูลทั้งหมด')}
+                <small>
+                  {t(
+                    '{0} รายการ',
+                    visibleFieldKeys.length +
+                      4 +
+                      RECEIPT_SIGNATURE_ROLES.filter(role => role === 'receiver' || vision?.signatures?.[role]).length,
+                  )}
+                </small>
+              </summary>
+              <section className="receipt-review-section" aria-labelledby="receipt-fixes-title">
+                {/* The heading is the receipt's state, so no second line repeats it. */}
+                <h2 id="receipt-fixes-title" aria-live="polite">
+                  {doc ? assessmentTitles[assessment.status] : t('ต้องแก้หรือเติมข้อมูลก่อนใช้ประกอบการเบิก')}
+                </h2>
+                {!doc ? (
+                  <p className="muted">{t('เลือกใบเสร็จด้านซ้าย แล้วระบบจะแสดงจุดที่ต้องตรวจ')}</p>
+                ) : (
                   <>
-                    <p className="small muted">
-                      {t(
-                        'หมวดที่แนะนำ: {0}',
-                        categoryOverride === null
-                          ? expenseCodeLabel(categorySuggestion.code) || t('ยังระบุหมวดจากรายการนี้ไม่ได้')
-                          : t(CATEGORY_LABELS[categoryOverride]),
-                      )}
-                    </p>
-                    {nextSteps.length > 0 && (
-                      <ul className="receipt-next-actions">
-                        {nextSteps.map(step => (
-                          <li key={step}>{t(step)}</li>
-                        ))}
-                      </ul>
+                    {(guessCount > 0 || vision) && (
+                      <p className="small muted">{t('ค่าที่ระบบอ่านได้ยังต้องเทียบต้นฉบับ โดยเฉพาะช่องที่ไฮไลต์')}</p>
                     )}
-                    <details className="receipt-claim-options">
-                      <summary>{t('เพิ่มวัตถุประสงค์หรือแก้หมวด (ถ้าจำเป็น)')}</summary>
+                    <section className="receipt-values" aria-labelledby="receipt-values-title">
+                      <header>
+                        <h3 id="receipt-values-title">{t('ตรวจ/แก้ข้อมูลที่อ่านได้')}</h3>
+                        {(canReadImageWithAi || canFilterTextWithAi) && (
+                          <button type="button" className="quiet" disabled={Boolean(busy)} onClick={() => void run('reread', reread)}>
+                            {busy === 'reread' ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />}
+                            {busy === 'reread' ? t('กำลังอ่านใบเสร็จใหม่…') : t('ให้ AI อ่านใหม่')}
+                          </button>
+                        )}
+                      </header>
                       <label className="receipt-value-row">
-                        {t('หมวดที่จะเบิก')}
+                        {t('ประเภทเอกสาร')}
                         <select
-                          aria-label={t('หมวดที่จะเบิก')}
-                          value={categoryOverride ?? 'auto'}
+                          id="receipt-type"
+                          aria-label={t('ประเภทเอกสาร')}
+                          value={docType}
                           onChange={e => {
-                            setCategory(e.target.value === 'auto' ? null : (e.target.value as ClaimCategory));
+                            setTypeOverride(e.target.value as DocumentType);
                             setAllChecked(false);
                           }}
                         >
-                          <option value="auto">{t('ใช้หมวดที่ระบบแนะนำ')}</option>
-                          {(Object.keys(CATEGORY_LABELS) as ClaimCategory[]).map(c => (
-                            <option key={c} value={c}>
-                              {t(CATEGORY_LABELS[c])}
+                          {!docType && <option value="">{t('ยังไม่ทราบ')}</option>}
+                          {DOCUMENT_TYPES.map(type => (
+                            <option key={type} value={type}>
+                              {t(DOCUMENT_TYPE_LABELS[type])}
                             </option>
                           ))}
                         </select>
                       </label>
-                      <label className="receipt-note">
-                        {t('หมายเหตุการเบิก')}
-                        <textarea
-                          id="receipt-note"
-                          aria-label={t('หมายเหตุการเบิก')}
-                          value={note}
-                          placeholder={t('เช่น ใช้ในโครงการ… (กรอกเอง)')}
-                          onChange={e => {
-                            setNote(e.target.value);
-                            setAllChecked(false);
-                          }}
+                      {visibleFieldKeys.map((k, index) => (
+                        <div
+                          className={
+                            'receipt-value-row receipt-field' +
+                            ((guessed[k] ||
+                              matchOf(k) === 'differ' ||
+                              fields[k]?.mappingMethod === 'thai-label-mark-loss' ||
+                              vision?.fields[k as ReceiptField]?.needsReview ||
+                              rules.some(r => r.field === k)) &&
+                            values[k]
+                              ? ' uncertain'
+                              : '')
+                          }
+                          key={k}
+                        >
+                          <label htmlFor={'rf-' + k}>
+                            {labels[k]}
+                            {review.requiredKeys.includes(k) && <span className="required"> *</span>}
+                          </label>
+                          <input
+                            id={'rf-' + k}
+                            value={values[k] || ''}
+                            onFocus={() => {
+                              setSignatureFocus(null);
+                              setFocusedField(k as ReceiptField);
+                              setZoom(false);
+                            }}
+                            onChange={e => edit(k, e.target.value)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                (
+                                  document.getElementById(
+                                    visibleFieldKeys[index + 1] ? 'rf-' + visibleFieldKeys[index + 1] : 'receipt-description',
+                                  ) as HTMLElement | null
+                                )?.focus();
+                              }
+                            }}
+                          />
+                        </div>
+                      ))}
+                      <label className="receipt-value-row">
+                        {t('รายการค่าใช้จ่าย')}
+                        <input
+                          id="receipt-description"
+                          aria-label={t('รายการค่าใช้จ่าย')}
+                          value={expenseDescription}
+                          onChange={e => updateForm({ type: 'describe', value: e.target.value })}
                         />
                       </label>
-                    </details>
+                      <label className="receipt-value-row">
+                        {t('ที่อยู่ผู้รับเงิน / ร้าน')}
+                        <input
+                          aria-label={t('ที่อยู่ผู้รับเงิน / ร้าน')}
+                          value={values.merchantAddress || ''}
+                          onChange={e => edit('merchantAddress', e.target.value)}
+                        />
+                      </label>
+                      <label className="receipt-value-row">
+                        {t('จำนวนเงินตัวอักษร')}
+                        <input
+                          id="receipt-words"
+                          aria-label={t('จำนวนเงินตัวอักษร')}
+                          value={amountInWords}
+                          onChange={e => edit('amountInWords', e.target.value)}
+                        />
+                      </label>
+                      {RECEIPT_SIGNATURE_ROLES.filter(role => role === 'receiver' || vision?.signatures?.[role]).map(role => (
+                        <label className="receipt-value-row" key={role}>
+                          {signatureLabels[role]}
+                          <select
+                            aria-label={signatureLabels[role]}
+                            value={signatureStatus(role)}
+                            onFocus={() => {
+                              setFocusedField(null);
+                              setSignatureFocus(role);
+                              setZoom(false);
+                            }}
+                            onChange={e => setSignature(role, e.target.value as SignatureStatus)}
+                          >
+                            <option value="present">{t('พบลายเซ็นในช่องนี้')}</option>
+                            <option value="absent">{t('ไม่พบลายเซ็นในช่องนี้')}</option>
+                            <option value="uncertain">{t('ยังไม่แน่ใจ')}</option>
+                          </select>
+                        </label>
+                      ))}
+                      {vision?.items?.length ? (
+                        <div className="receipt-items-scroll">
+                          <table className="receipt-items">
+                            <caption>{t('รายการที่อ่านได้ · โปรดเทียบต้นฉบับ')}</caption>
+                            <thead>
+                              <tr>
+                                {['รายการ', 'จำนวน', 'ราคาต่อหน่วย', 'ยอดรายการ'].map(label => (
+                                  <th key={label}>{t(label)}</th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {vision.items.map((item, i) => (
+                                <tr
+                                  key={i}
+                                  className={item.needsReview || rules.some(r => r.itemIndex === i) ? 'receipt-item-warning' : ''}
+                                >
+                                  <td>{item.description}</td>
+                                  <td>{item.quantity}</td>
+                                  <td>{item.unitPrice}</td>
+                                  <td>{item.amount}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : null}
+                      {vision?.notes && <p className="small muted">{t('AI ฝากตรวจ: {0}', vision.notes)}</p>}
+                    </section>
+                  </>
+                )}
+              </section>
+              {doc && (
+                <section className="receipt-review-section receipt-elements" aria-label={t('องค์ประกอบพื้นฐานใบเสร็จ')}>
+                  <h2>{t('ดูองค์ประกอบพื้นฐานใบเสร็จ')}</h2>
+                  {!doc ? (
+                    <p className="muted">{t('ยังไม่มีผลตรวจองค์ประกอบ')}</p>
+                  ) : (
+                    <>
+                      <p role="status">
+                        {completeness.status === 'incomplete'
+                          ? t('ใบเสร็จยังขาดองค์ประกอบ')
+                          : completeness.status === 'uncertain'
+                            ? t('องค์ประกอบใบเสร็จยังรอตรวจบางจุด')
+                            : rules.length
+                              ? t('มีองค์ประกอบแต่ข้อมูลยังขัดกัน')
+                              : allChecked
+                                ? t('ครบองค์ประกอบพื้นฐานที่ตรวจ')
+                                : t('พบองค์ประกอบพื้นฐานครบ · รอคุณยืนยัน')}
+                      </p>
+                      <ul>
+                        {completeness.components.map(component => (
+                          <li key={component.id}>
+                            <span>{t(component.label)}</span>
+                            <span className={'chip ' + (component.status === 'present' ? 'agree' : 'differ')}>
+                              {t(component.status === 'present' ? 'พบข้อมูล' : component.status === 'missing' ? 'ขาด' : 'รอตรวจ')}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <small className="muted">
+                        {t('ตรวจว่ามีลายเซ็น ไม่ได้ยืนยันตัวผู้ลงชื่อ องค์ประกอบครบยังไม่เท่ากับอนุมัติเบิก')}
+                      </small>
+                    </>
+                  )}
+                </section>
+              )}
+            </details>
+            {/* What to do next and the receipt elements say nothing before a receipt is read, so they wait for one. */}
+            {doc && (
+              <section className="receipt-review-section" aria-labelledby="receipt-next-title">
+                <details className="receipt-fold receipt-guidance">
+                  <summary>{t('คำแนะนำและหมวดเบิกจ่าย')}</summary>
+                  <h2 id="receipt-next-title">{t('ทำอะไรต่อ')}</h2>
+                  {doc && (
+                    <>
+                      <p className="small muted">
+                        {t(
+                          'หมวดที่แนะนำ: {0}',
+                          categoryOverride === null
+                            ? expenseCodeLabel(categorySuggestion.code) || t('ยังระบุหมวดจากรายการนี้ไม่ได้')
+                            : t(CATEGORY_LABELS[categoryOverride]),
+                        )}
+                      </p>
+                      {nextSteps.length > 0 && (
+                        <ul className="receipt-next-actions">
+                          {nextSteps.map(step => (
+                            <li key={step}>{t(step)}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <details className="receipt-claim-options">
+                        <summary>{t('เพิ่มวัตถุประสงค์หรือแก้หมวด (ถ้าจำเป็น)')}</summary>
+                        <label className="receipt-value-row">
+                          {t('หมวดที่จะเบิก')}
+                          <select
+                            aria-label={t('หมวดที่จะเบิก')}
+                            value={categoryOverride ?? 'auto'}
+                            onChange={e => {
+                              setCategory(e.target.value === 'auto' ? null : (e.target.value as ClaimCategory));
+                              setAllChecked(false);
+                            }}
+                          >
+                            <option value="auto">{t('ใช้หมวดที่ระบบแนะนำ')}</option>
+                            {(Object.keys(CATEGORY_LABELS) as ClaimCategory[]).map(c => (
+                              <option key={c} value={c}>
+                                {t(CATEGORY_LABELS[c])}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="receipt-note">
+                          {t('หมายเหตุการเบิก')}
+                          <textarea
+                            id="receipt-note"
+                            aria-label={t('หมายเหตุการเบิก')}
+                            value={note}
+                            placeholder={t('เช่น ใช้ในโครงการ… (กรอกเอง)')}
+                            onChange={e => {
+                              setNote(e.target.value);
+                              setAllChecked(false);
+                            }}
+                          />
+                        </label>
+                      </details>
+                    </>
+                  )}
+                </details>
+                {doc && (
+                  <>
                     <label className={'receipt-confirm' + (allChecked ? ' checked' : '')}>
                       <input
                         id="receipt-confirm"
@@ -1321,7 +1443,8 @@ export function ReceiptApp({
                   </>
                 )}
                 {!localOnly && (
-                  <div className="receipt-handoff-target">
+                  <details className="receipt-handoff-target receipt-fold">
+                    <summary>{t('AI สำหรับตรวจทาน')}</summary>
                     <label>
                       {t('AI สำหรับตรวจทาน')}
                       <select
@@ -1348,7 +1471,7 @@ export function ReceiptApp({
                         {t('ไปที่หน้าเชื่อมต่อ AI')}
                       </button>
                     )}
-                  </div>
+                  </details>
                 )}
                 {doc && (
                   <>
@@ -1380,7 +1503,7 @@ export function ReceiptApp({
                         </button>
                       )}
                       <button
-                        className="text-link"
+                        className={localOnly ? 'receipt-save' : 'text-link'}
                         disabled={Boolean(busy)}
                         onClick={() =>
                           void run('save', async () => {
@@ -1401,39 +1524,6 @@ export function ReceiptApp({
                   </>
                 )}
                 <p className="small muted">{t('ผลตรวจช่วยเตรียมเอกสาร ไม่ใช่การอนุมัติเบิกจ่าย เก็บต้นฉบับและยืนยันเงื่อนไขกับ AFP')}</p>
-              </section>
-            )}
-            {doc && (
-              <section className="receipt-review-section receipt-elements" aria-label={t('องค์ประกอบพื้นฐานใบเสร็จ')}>
-                <h2>{t('ดูองค์ประกอบพื้นฐานใบเสร็จ')}</h2>
-                {!doc ? (
-                  <p className="muted">{t('ยังไม่มีผลตรวจองค์ประกอบ')}</p>
-                ) : (
-                  <>
-                    <p role="status">
-                      {completeness.status === 'incomplete'
-                        ? t('ใบเสร็จยังขาดองค์ประกอบ')
-                        : completeness.status === 'uncertain'
-                          ? t('องค์ประกอบใบเสร็จยังรอตรวจบางจุด')
-                          : rules.length
-                            ? t('มีองค์ประกอบแต่ข้อมูลยังขัดกัน')
-                            : allChecked
-                              ? t('ครบองค์ประกอบพื้นฐานที่ตรวจ')
-                              : t('พบองค์ประกอบพื้นฐานครบ · รอคุณยืนยัน')}
-                    </p>
-                    <ul>
-                      {completeness.components.map(component => (
-                        <li key={component.id}>
-                          <span>{t(component.label)}</span>
-                          <span className={'chip ' + (component.status === 'present' ? 'agree' : 'differ')}>
-                            {t(component.status === 'present' ? 'พบข้อมูล' : component.status === 'missing' ? 'ขาด' : 'รอตรวจ')}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <small className="muted">{t('ตรวจว่ามีลายเซ็น ไม่ได้ยืนยันตัวผู้ลงชื่อ องค์ประกอบครบยังไม่เท่ากับอนุมัติเบิก')}</small>
-                  </>
-                )}
               </section>
             )}
           </section>
