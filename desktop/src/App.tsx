@@ -190,6 +190,7 @@ export default function App() {
               onCancel={() => setAssistantOpen(false)}
             >
               <ActiveAssistantCard
+                readMeeting={homeAssistant.read}
                 state={assistant.state}
                 busy={assistant.busy}
                 activity={mascotActivity}

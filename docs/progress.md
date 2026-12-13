@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## In flight
+
+- **My assistant inbox (2026-12-13).** Ranks upcoming meetings, deadlines and important mail from the existing authorized daily brief. A selected invitation opens an inline preparation checklist that clears on close. The daily plan opens as an editable draft without invitation details or mail snippets. Synthetic account verification only. Live-account checks and a release remain with the owner.
 
 - **Desktop 0.6.64 release (2026-12-12).** Owner approved (2026-12-12 17:35 UTC) merge, release and deploy once the simpler start page was done. Harness #513 merged; this bump ships it. Webapp #192 (matching web change) merged and goes to :10000 in one deploy with the web draft-flag and headline work.
 
