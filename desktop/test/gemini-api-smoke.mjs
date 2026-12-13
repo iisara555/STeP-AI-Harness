@@ -242,6 +242,8 @@ try {
   await page.getByRole('button', { name: /ศูนย์รวม Skill/ }).click();
   await page.getByLabel('กำลังตรวจใบเสร็จอยู่').waitFor();
   await page.getByRole('button', { name: /ผู้ช่วยเบิกจ่าย/ }).click();
+  await page.locator('.receipt-all-fields > summary').click();
+  await page.locator('.receipt-guidance > summary').click();
   await expect(page.getByRole('heading', { name: 'ตรวจ/แก้ข้อมูลที่อ่านได้', exact: true })).toBeVisible();
   await expect(page.getByLabel('ยอดรวมที่ชำระ')).toHaveValue('107.00', { timeout: 60000 });
   assert.equal(await page.getByLabel('ผู้ออกใบเสร็จ / ร้านค้า').inputValue(), 'ร้านตัวอย่าง จำกัด');

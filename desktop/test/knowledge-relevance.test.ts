@@ -33,6 +33,23 @@ test('everyday leave questions retrieve the personnel rules', async () => {
   }
 });
 
+// HD circulars of Nov 2569: the 16 Dec 2569 special holiday; the MIS-closed certificate channel has ended (new MIS entrance).
+test('HD circular updates retrieve the HR service channels with the new rows', async () => {
+  const knowledge = registered();
+  for (const [q, evidence] of [
+    ['16 ธันวาคม 2569 เป็นวันหยุดไหม', '16 ธันวาคม 2569'],
+    ['วันหยุดพิเศษเดือนธันวาคม', '16 ธันวาคม 2569'],
+    ['ขอหนังสือรับรองเงินเดือนช่วง MIS ปิด', 'สิ้นสุดแล้ว'],
+    ['ขอหนังสือรับรองเงินเดือนที่ไหน', 'หนังสือรับรอง'],
+    ['ขอหนังสือรับรองการทำงานทำยังไง', 'หนังสือรับรอง'],
+    ['ขอสลิปเงินเดือนทางไหน', 'sCmu-Gate-way'],
+  ]) {
+    const found = await knowledge.search(q);
+    assert.equal(found[0]?.id, 'hr-service-channels', q);
+    assert.ok(found[0].text.includes(evidence), q);
+  }
+});
+
 test('a shared province name does not make unrelated public questions organization knowledge', async () => {
   const knowledge = registered();
   for (const q of ['แนะนำร้านกาแฟในเชียงใหม่', 'แนะนำร้านอาหารในเชียงใหม่', 'ร้านกาแฟเชียงใหม่เปิดกี่โมง']) {

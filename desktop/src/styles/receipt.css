@@ -863,3 +863,286 @@
 .receipt-pick-reason {
   margin-top: var(--space-1-5);
 }
+
+/* Receipt review A. Only extracted documents use this layout. */
+.receipt-overview {
+  min-width: 0;
+  padding-top: 5px;
+  overflow-wrap: anywhere;
+}
+.receipt-overview > header {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.receipt-overview header > div {
+  min-width: 0;
+  flex: 1;
+}
+.receipt-overview header h2 {
+  font-size: 1.45rem;
+  line-height: 1.4;
+  margin: 0;
+  font-weight: 600;
+}
+.receipt-overview header span,
+.receipt-overview header small,
+.receipt-fold small {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--muted);
+}
+.receipt-overview header > strong {
+  max-width: 46%;
+  line-height: 1.3;
+  font-size: 1.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.receipt-review-status summary,
+.receipt-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  list-style: none;
+}
+.receipt-review-status summary::-webkit-details-marker,
+.receipt-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.receipt-review-status summary {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.receipt-review-status summary b {
+  font:
+    700 11px/1.6 system-ui,
+    sans-serif;
+  background: #fff0bf;
+  color: #714600;
+  border-radius: 7px;
+  padding: 4px 9px;
+}
+.receipt-review-status summary svg,
+.receipt-fold > summary svg {
+  flex-shrink: 0;
+}
+.receipt-review-status[open] summary svg {
+  transform: rotate(90deg);
+}
+.receipt-review-status p {
+  font-size: var(--text-sm);
+  margin: 6px 0 14px;
+}
+.receipt-questions {
+  margin: 17px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.receipt-questions h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.receipt-overview .receipt-question {
+  background: none;
+  color: inherit;
+  display: flex;
+  gap: 13px;
+  justify-content: flex-start;
+  align-items: center;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.55;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  width: 100%;
+  padding: 13px 4px 13px 0;
+  min-height: 60px;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+  height: auto;
+}
+.receipt-question > svg:first-child {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.receipt-question > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.receipt-question strong {
+  font-size: 1rem;
+  font-weight: 500;
+  display: block;
+}
+.receipt-question strong + span,
+.receipt-question > svg:last-child {
+  color: var(--muted);
+}
+.receipt-question:hover,
+.receipt-fold > summary:hover {
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.receipt-question svg {
+  flex-shrink: 0;
+}
+.receipt-fold {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+.receipt-fold > summary {
+  padding: 14px 2px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  min-height: 53px;
+}
+.receipt-fold > summary::after {
+  content: '';
+  margin: 0 6px 0 auto;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+}
+.receipt-fold > summary small {
+  margin-left: auto;
+}
+.receipt-fold > summary:has(small)::after {
+  margin-left: 0;
+}
+.receipt-fold[open] > summary::after {
+  transform: rotate(45deg);
+}
+.receipt-fold[open] {
+  padding-bottom: 12px;
+}
+.receipt-inspect .receipt-preview-frame:not(.field-focused):not(.zoomed) {
+  background: color-mix(in srgb, var(--muted) 9%, var(--paper));
+  border: none;
+  border-radius: 18px;
+  padding: 26px 7%;
+}
+.receipt-inspect .receipt-preview-frame:not(.field-focused):not(.zoomed) img {
+  filter: drop-shadow(0 5px 9px #1d1c1518);
+  max-height: clamp(300px, 54vh, 570px);
+  object-fit: contain;
+}
+.receipt-inspect .receipt-form input,
+.receipt-inspect .receipt-form select {
+  scroll-margin-block: 100px;
+}
+@media (max-width: 720px) {
+  .receipt-overview > header {
+    gap: 10px;
+    align-items: center;
+  }
+  .receipt-overview header h2 {
+    font-size: 1.16rem;
+  }
+  .receipt-overview header > strong {
+    font-size: 1.3rem;
+  }
+  .receipt-overview header span,
+  .receipt-overview header small {
+    font-size: 0.8rem;
+  }
+  .receipt-review-status summary {
+    gap: 7px;
+    font-size: 0.81rem;
+  }
+  .receipt-questions {
+    margin-top: 10px;
+    padding-top: 14px;
+  }
+  .receipt-overview .receipt-question {
+    padding-block: 12px;
+    gap: 10px;
+  }
+}
+
+.receipt-inspect .receipt-source {
+  max-height: calc(100dvh - 165px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0 4px;
+}
+.receipt-inspect .receipt-review-section + .receipt-review-section {
+  margin-top: 0;
+}
+.receipt-inspect .receipt-confirm {
+  background: none;
+  border: 0;
+  padding: 0;
+  align-items: center;
+}
+.receipt-inspect .receipt-confirm strong {
+  font-weight: 500;
+}
+.receipt-inspect .receipt-form .receipt-handoff-target.receipt-fold {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.receipt-inspect .receipt-fold + .receipt-review-section .receipt-fold {
+  margin: 0;
+}
+.receipt-inspect .receipt-actions {
+  flex-wrap: wrap;
+}
+.receipt-inspect .receipt-pick.quiet {
+  margin-block: 12px;
+}
+.receipt-inspect .receipt-preview-frame.zoomed {
+  max-height: calc(100vh - 340px);
+}
+.receipt-edit-dialog {
+  margin: auto max(3vw, 24px) auto auto;
+  color: inherit;
+  width: min(40vw, 475px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 16px 52px #14151521;
+  background: var(--paper);
+  padding: 24px;
+}
+.receipt-edit-dialog::backdrop {
+  background: #14151518;
+}
+.receipt-edit-dialog h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.receipt-edit-dialog input,
+.receipt-edit-dialog select {
+  width: 100%;
+}
+.receipt-edit-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+@media (max-width: 900px) {
+  .receipt-inspect .receipt-source {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .receipt-edit-dialog {
+    width: min(90vw, 440px);
+    margin: auto;
+  }
+}
