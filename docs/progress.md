@@ -8,6 +8,8 @@ _Last updated: 2026-12-14_
 
 ## In flight
 
+- **Assistant mascot gestures (2026-12-14).** The app uses the proposed wave, three-dot gaze, reading sweep, hop with stars, alert and idle gestures. Tapping the mascot works during a pause without turning checks on. Imminent meetings use the existing authorized brief. Reduced motion keeps static expressions. Verified with synthetic data in Electron. Awaiting review and a future installer.
+
 - **Assistant motion.** The mascot breathes between gestures, glances before leaning, and makes one cushioned hop on success. Reduced motion uses static expressions.
 
 - **Compact assistant inbox (2026-12-14).** Lead with one priority, summarize invitation times and short requests locally, and fold other items, drafts and suggestions. All-day entries stay out of meeting prep. The controls button opens automations, source status and pause. Synthetic checks only. No live account, installer or rollout.
