@@ -34,6 +34,9 @@ export function WorkAdvice({
   if (!notes && !work.tasks.length) return null;
   const items = recommendWork(work.tasks, notes ?? [], brief, now);
   if (!items.length) return manual ? <p className="muted small">{t('ยังไม่พบงานหรือความจำที่เกี่ยวข้อง')}</p> : null;
+  const allDrafts = items.every(
+    ({ task }) => task.id && (task.status === 'review' || (task.hasDraft && task.status !== 'waiting' && task.status !== 'approval')),
+  );
   const advice = {
     attachment: t('ตรวจว่าไฟล์ตรงกับที่ผู้ส่งขอและเป็นฉบับล่าสุดก่อนตอบ'),
     meeting: t('เทียบเวลากับปฏิทิน แล้วเสนอช่วงเวลาสำรองในอีเมล'),
@@ -70,11 +73,7 @@ export function WorkAdvice({
         ? advice[action]
         : waiting
           ? t('เปิดงานเพื่อดูคำถามล่าสุด แล้วเติมข้อมูลที่ขาด')
-          : review
-            ? t('เช็กชื่อ วันที่ และตัวเลขในร่างก่อนนำไปใช้')
-            : note
-              ? t('ก่อนทำต่อ ลองทบทวนสิ่งที่บันทึกไว้สำหรับเรื่องนี้')
-              : t('เปิดดูขั้นตอนล่าสุด แล้วเลือกว่าจะทำต่อหรือตรวจสิ่งที่ติดอยู่');
+          : '';
     return (
       <article className="assistant-work-item" key={task.id}>
         <div className="assistant-work-top">
@@ -100,10 +99,12 @@ export function WorkAdvice({
             </p>
           </details>
         )}
-        <p>
-          {tip}
-          {style && ' ' + style}
-        </p>
+        {(tip || style) && (
+          <p>
+            {tip}
+            {style && ' ' + style}
+          </p>
+        )}
         {note && (
           <details key={'memory-' + note.title}>
             <summary>
@@ -117,14 +118,12 @@ export function WorkAdvice({
   };
   return (
     <section className="assistant-work" aria-label={t('ต่อจากงานของคุณ')}>
-      <h3>{t('ต่อจากงานของคุณ')}</h3>
-      {render(items[0])}
-      {items.length > 1 && (
-        <details>
-          <summary>
-            {t('งานอื่นที่ควรติดตาม')} ({items.length - 1})
-          </summary>
-          {items.slice(1).map(render)}
+      {manual ? (
+        items.map(render)
+      ) : (
+        <details className="inbox-group">
+          <summary>{allDrafts ? t('มีร่างรอตรวจ {0} งาน', items.length) : t('มีงานให้ทำต่อ {0} งาน', items.length)}</summary>
+          {items.map(render)}
         </details>
       )}
     </section>
