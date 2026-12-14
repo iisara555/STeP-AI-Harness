@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 ## In flight
+
+- **Assistant motion.** The mascot breathes between gestures, glances before leaning, and makes one cushioned hop on success. Reduced motion uses static expressions.
 
 - **Desktop 0.6.65 release (2026-12-13).** Owner asked (2026-12-13) to merge Harness #501, #515, #516, #518 and Webapp #195, #196, and for the Webapp to use the same fixes as Desktop; owner then chose to release 0.6.65 so the Webapp harness pin (desktop-v* tags only, ADR 0001) can move to it. Ships #515 (my assistant priorities), #518 (receipt review A), #516 (Finance check foundation, not live), #501 (Thai intent guidance in 3 core Skills) and #517 (org circular updates). #501 merged without a measured A/B: `skill-eval.yml` fails immediately because the `STEP_EVAL_*` repository secrets are not set; offline gates (root `npm test`, validator, plugin check, CI) passed. Next: Webapp pin to `desktop-v0.6.65`; :10000 deploy not done.
 
