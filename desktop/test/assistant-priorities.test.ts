@@ -1,7 +1,7 @@
 import { preferredFormat, recommendWork, ownTasks, ownNotes } from '../src/assistant-work';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { priorities, shortlist, currentBrief } from '../src/assistant-priorities';
+import { priorities, shortlist, currentBrief, invitationSummary, mailRequest } from '../src/assistant-priorities';
 
 const now = Date.parse('2026-12-13T02:00:00Z');
 const at = (minutes: number) => new Date(now + minutes * 60000).toISOString();
@@ -126,4 +126,26 @@ test('excludes hidden children, claims, other teams, expired notes and unconfirm
     >[0]).length,
     1,
   );
+});
+
+test('invitation summaries keep Bangkok time and fall back for ambiguous dates or zones', () => {
+  const subject = 'Invitation: (Team) Project day @ Thu Dec 24, 2026 9am - 4pm (GMT+7) (Example)';
+  assert.deepEqual(invitationSummary(subject), { title: '(Team) Project day', when: '24 ธ.ค. 2569 · 09:00–16:00' });
+  assert.equal(invitationSummary(subject.replace('9am - 4pm', '12am - 12:30pm'))?.when, '24 ธ.ค. 2569 · 00:00–12:30');
+  for (const uncertain of [
+    'No schedule',
+    subject.replace('GMT+7', 'GMT+8'),
+    subject.replace('24,', '32,'),
+    subject.replace('9am', '8pm'),
+    subject.replace('Thu', 'Sat'),
+  ])
+    assert.equal(invitationSummary(uncertain), undefined);
+});
+
+test('only a short request from the authorized excerpt becomes a quote', () => {
+  assert.equal(mailRequest('สวัสดีครับ\nรบกวนส่งงบฉบับแก้ไขก่อนเที่ยง\nขอบคุณครับ'), 'รบกวนส่งงบฉบับแก้ไขก่อนเที่ยง');
+  assert.equal(mailRequest('กรุณาส่งก่อน 16.30 น.'), 'กรุณาส่งก่อน 16.30 น.');
+  assert.equal(mailRequest('Please review https://example.org'), undefined);
+  assert.equal(mailRequest('FYI'), undefined);
+  assert.equal(mailRequest('Please ' + 'a'.repeat(140)), undefined);
 });
