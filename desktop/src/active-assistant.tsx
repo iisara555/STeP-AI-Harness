@@ -1,3 +1,5 @@
+import { RefreshCw, SlidersHorizontal, ChevronLeft } from './icons';
+import { localTime } from './assistant-priorities';
 import { WorkAdvice, type WorkContext } from './assistant-work-view';
 import { AssistantPlan, useBriefClock } from './assistant-plan';
 import type { HomeAssistant } from './home-intro';
@@ -298,6 +300,10 @@ export function ActiveAssistantCard({
       ...(item.preparedDraft ? ['', item.preparedDraft] : []),
     ].join('\n');
   };
+  const checked = state.lastCheck && new Date(state.lastCheck.at);
+  const checkedAt = checked && day.format(checked) === day.format(now) ? localTime(+checked) : checked ? moment.format(checked) : '';
+  const settings = state.enabled && tab === 'automations';
+  const switchLabel = settings ? t('กล่องงาน') : t('งานอัตโนมัติ');
   const runOrDraft = (prompt: string) => {
     if (onRun) onRun(prompt);
     else onDraft(prompt);
@@ -312,39 +318,54 @@ export function ActiveAssistantCard({
             <strong id={headingId} className="sr-only">
               {t('สถานะผู้ช่วย')}
             </strong>
-            <div className="assistant-inbox-status-row">
-              <strong className={state.enabled ? 'assistant-on' : ''}>{state.enabled ? t('เปิดแล้ว') : t('พักอยู่')}</strong>
-              {state.connectedSources?.map(src => (
-                <span key={src}>{sourceLabel(src)}</span>
-              ))}
+            <div className="assistant-inbox-status-row" role="status">
+              <strong className={state.enabled ? 'assistant-on' : ''}>
+                {settings ? t('งานอัตโนมัติ') : !state.enabled ? t('พักอยู่') : checkedAt ? t('ตรวจล่าสุด {0}', checkedAt) : t('เปิดแล้ว')}
+              </strong>
+              {state.enabled && state.lastCheck?.outcome === 'partial' && <b>{t('อ่านได้บางส่วน')}</b>}
+              {state.enabled && state.lastCheck?.outcome === 'failed' && <b>{t('อ่านข้อมูลไม่สำเร็จ')}</b>}
             </div>
-            <p className="muted small" role="status">
-              {state.enabled
-                ? state.lastCheck
-                  ? t('ตรวจล่าสุด {0}', moment.format(new Date(state.lastCheck.at)))
-                  : t('กดตรวจตอนนี้เลยเพื่อดูข้อมูลล่าสุด')
-                : t('อ่านเฉพาะข้อมูลที่อนุญาตเพื่อช่วยเตรียมนัด อีเมล และงานค้าง')}
-              {state.enabled && state.lastCheck?.outcome === 'partial' && <b> · {t('อ่านได้บางส่วน')}</b>}
-              {state.enabled && state.lastCheck?.outcome === 'failed' && <b> · {t('อ่านข้อมูลไม่สำเร็จ')}</b>}
-            </p>
+            {!state.enabled && <p className="muted small">{t('อ่านเฉพาะข้อมูลที่อนุญาตเพื่อช่วยเตรียมนัด อีเมล และงานค้าง')}</p>}
           </div>
         </div>
         <div className="assistant-inbox-controls">
-          {state.available && state.enabled && (
-            <button type="button" className="primary small" disabled={busy} onClick={() => void update('activeAssistantRun')}>
-              {busy ? t('กำลังตรวจ…') : t('ตรวจตอนนี้เลย')}
-            </button>
-          )}
-          {state.available ? (
+          {state.enabled && !settings && state.available && (
             <button
               type="button"
-              className={state.enabled ? 'quiet small' : 'primary'}
+              className="quiet inbox-icon"
               disabled={busy}
-              onClick={() => void update('activeAssistantSetEnabled', { enabled: !state.enabled })}
+              title={t('ตรวจตอนนี้เลย')}
+              aria-label={busy ? t('กำลังตรวจ…') : t('ตรวจตอนนี้เลย')}
+              onClick={() => void update('activeAssistantRun')}
             >
-              {state.enabled ? t('พักการตรวจ') : t('อนุญาตให้ตรวจทุกวัน')}
+              <RefreshCw size={18} aria-hidden="true" />
             </button>
-          ) : (
+          )}
+          {state.enabled && (
+            <button
+              type="button"
+              className="quiet inbox-icon"
+              title={switchLabel}
+              aria-label={switchLabel}
+              onClick={() => setTab(settings ? 'inbox' : 'automations')}
+            >
+              {settings ? <ChevronLeft size={20} aria-hidden="true" /> : <SlidersHorizontal size={18} aria-hidden="true" />}
+            </button>
+          )}
+          {!state.enabled && state.available && (
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                setTab('inbox');
+                void update('activeAssistantSetEnabled', { enabled: true });
+              }}
+            >
+              {t('อนุญาตให้ตรวจทุกวัน')}
+            </button>
+          )}
+          {!state.available && (
             <button type="button" className="quiet small" disabled={busy} onClick={() => void update('activeAssistantConnect')}>
               {t('เปิดการตั้งค่า Google บนเว็บ')}
             </button>
@@ -361,89 +382,92 @@ export function ActiveAssistantCard({
       {!state.enabled && <LocalWork key={work.scope} work={work} now={now} />}
       {state.enabled && (
         <>
-          <div className="assistant-tabs" role="tablist" aria-label={t('มุมมองผู้ช่วย')}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'inbox'}
-              className={tab === 'inbox' ? 'is-selected' : ''}
-              onClick={() => setTab('inbox')}
-            >
-              {t('กล่องงาน')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'automations'}
-              className={tab === 'automations' ? 'is-selected' : ''}
-              onClick={() => setTab('automations')}
-            >
-              {t('งานอัตโนมัติ')}
-            </button>
-          </div>
-
           {tab === 'inbox' ? (
-            <div className="assistant-tab-body" role="tabpanel">
-              <WorkAdvice key={work.scope} work={work} brief={brief} now={now} />
+            <div className="assistant-tab-body">
               {brief && <AssistantPlan now={now} brief={brief} key={brief.generatedAt} read={readMeeting} onDraft={onDraft} />}
-              {state.suggestions.length > 0 && <h3 className="assistant-follow">{t('ข้อเสนอให้ทำต่อ ({0})', state.suggestions.length)}</h3>}
+              <WorkAdvice key={work.scope} work={work} brief={brief} now={now} />
               {state.suggestions.length > 0 ? (
-                <ul className="assistant-suggestion-list">
-                  {state.suggestions.map(item => {
-                    const label = kindLabel(item.kind);
-                    const primary = item.actions?.find(a => a.autoSubmit);
-                    const draftText = fallbackDraftText(item);
-                    return (
-                      <li key={item.id} className="assistant-suggestion-card">
-                        <div className="assistant-suggestion-tags">
-                          {item.source && <span className="badge muted-chip">{sourceLabel(item.source)}</span>}
-                          <span className="badge">{label}</span>
-                          {item.priority === 'high' && <span className="badge warn">{t('ด่วน')}</span>}
-                        </div>
-                        <div className="morning-brief-what">
-                          <strong>{item.title || label}</strong>
-                          {item.summary && <small>{item.summary}</small>}
-                          {!item.summary && item.events.map((event, index) => <small key={index}>{eventText(event)}</small>)}
-                        </div>
-                        {item.preparedDraft && (
-                          <details className="assistant-prepared-draft">
-                            <summary>{t('ดูร่างที่เตรียมไว้')}</summary>
-                            <pre>{item.preparedDraft}</pre>
-                          </details>
-                        )}
-                        <div className="assistant-suggestion-actions">
-                          {primary && (
-                            <button type="button" className="primary small" onClick={() => runOrDraft(primary.prompt)}>
-                              {primary.label}
-                            </button>
+                <details className="inbox-group assistant-follow">
+                  <summary>
+                    {state.suggestions.length === 1
+                      ? kindLabel(state.suggestions[0].kind)
+                      : t('ข้อเสนอให้ทำต่อ ({0})', state.suggestions.length)}
+                    {state.suggestions.some(item => item.priority === 'high') && <small className="badge warn">{t('ด่วน')}</small>}
+                  </summary>
+                  <ul className="assistant-suggestion-list">
+                    {state.suggestions.map(item => {
+                      const label = kindLabel(item.kind);
+                      const primary = item.actions?.find(a => a.autoSubmit);
+                      const draftText = fallbackDraftText(item);
+                      return (
+                        <li key={item.id} className="assistant-suggestion-card">
+                          <div className="assistant-suggestion-tags">
+                            {item.source && <span className="badge muted-chip">{sourceLabel(item.source)}</span>}
+                            <span className="badge">{label}</span>
+                            {item.priority === 'high' && <span className="badge warn">{t('ด่วน')}</span>}
+                          </div>
+                          <div className="morning-brief-what">
+                            <strong>{item.title || label}</strong>
+                            {item.summary && <small>{item.summary}</small>}
+                            {!item.summary && item.events.map((event, index) => <small key={index}>{eventText(event)}</small>)}
+                          </div>
+                          {item.preparedDraft && (
+                            <details className="assistant-prepared-draft">
+                              <summary>{t('ดูร่างที่เตรียมไว้')}</summary>
+                              <pre>{item.preparedDraft}</pre>
+                            </details>
                           )}
-                          <button type="button" className="quiet small" onClick={() => onDraft(draftText)}>
-                            {t('ร่างคำขอให้ช่วยต่อ')}
-                          </button>
-                          <button
-                            type="button"
-                            className="quiet small"
-                            disabled={busy}
-                            onClick={() => void update('activeAssistantDismiss', { id: item.id })}
-                          >
-                            {t('ซ่อน')}
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                          <div className="assistant-suggestion-actions">
+                            {primary && (
+                              <button type="button" className="primary small" onClick={() => runOrDraft(primary.prompt)}>
+                                {primary.label}
+                              </button>
+                            )}
+                            <button type="button" className="quiet small" onClick={() => onDraft(draftText)}>
+                              {t('ร่างคำขอให้ช่วยต่อ')}
+                            </button>
+                            <button
+                              type="button"
+                              className="quiet small"
+                              disabled={busy}
+                              onClick={() => void update('activeAssistantDismiss', { id: item.id })}
+                            >
+                              {t('ซ่อน')}
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
               ) : (
-                !brief && (
-                  <p className="muted assistant-empty-note">
-                    {t('ไม่มีข้อเสนอที่รอติดตาม กด "ตรวจตอนนี้เลย" เพื่อดึงข้อมูลล่าสุดจาก Google')}
-                  </p>
-                )
+                !brief && <p className="muted assistant-empty-note">{t('ไม่มีข้อเสนอที่รอติดตาม')}</p>
               )}
             </div>
           ) : (
-            <div className="assistant-tab-body" role="tabpanel">
+            <div className="assistant-tab-body">
               <p className="muted small">{t('ตรวจอัตโนมัติทุกวัน 08:30 น. ตามสิทธิ์ที่เปิดไว้')}</p>
+              <div className="inbox-sources">
+                <span>{state.connectedSources?.map(src => sourceLabel(src)).join(' · ')}</span>
+                {state.available && (
+                  <button
+                    type="button"
+                    className="quiet small"
+                    disabled={busy}
+                    onClick={() => {
+                      setTab('inbox');
+                      void update('activeAssistantSetEnabled', { enabled: false });
+                    }}
+                  >
+                    {t('พักการตรวจ')}
+                  </button>
+                )}
+              </div>
+              {brief && (
+                <p className="muted small">
+                  {brief.dateLabel} · {brief.headline}
+                </p>
+              )}
               <ul className="assistant-automation-list">
                 {(state.automations ?? []).map(auto => {
                   const meta = automationMeta(auto.id);
