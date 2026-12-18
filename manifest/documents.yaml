@@ -119,11 +119,11 @@ documents:
     owner: qs
     type: quality-procedure
     process: quality.document-control
-    version: "06"
-    effectiveDate: "2026-04-01"
+    version: "07"
+    effectiveDate: "2026-11-01"
     sourceLevel: organization-procedure
     authority: controlled-document
-    verification: text-from-step-mis-pdf-2026-10-18
+    verification: text-from-step-mis-pdf-2026-12-18
     status: active
 
   data-classification-rule:
