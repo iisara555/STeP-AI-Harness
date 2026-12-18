@@ -8,6 +8,8 @@ _Last updated: 2026-12-14_
 
 ## In flight
 
+- **Meeting card in progress (2026-12-18).** Owner's phone screenshot of the web assistant: same card code as Desktop, so Desktop gets the same fix (place shown once, advice for a meeting under way, fewer repeated words). Web layout fix is web-only (Webapp PR). Synthetic checks only; no release.
+
 - **Assistant motion.** The mascot breathes between gestures, glances before leaning, and makes one cushioned hop on success. Reduced motion uses static expressions.
 
 - **Compact assistant inbox (2026-12-14).** Lead with one priority, summarize invitation times and short requests locally, and fold other items, drafts and suggestions. All-day entries stay out of meeting prep. The controls button opens automations, source status and pause. Synthetic checks only. No live account, installer or rollout.

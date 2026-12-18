@@ -13,14 +13,16 @@ function Step({ row, meetings, read, now }: { row: Priority; meetings: Brief['me
   if (row.source === 'calendar') {
     const { meeting: m, minutes, conflict } = row;
     const time = m.allDay ? t('นัดทั้งวัน') : localTime(Date.parse(m.start)) + '–' + localTime(Date.parse(m.end));
-    const countdown = m.allDay || minutes > 60 ? '' : minutes <= 0 ? t('กำลังประชุม') : t('อีก') + ' ' + minutes + ' ' + t('นาที');
-    label = [t('ปฏิทิน'), time, countdown, m.waiting ? t('ยังไม่ได้ตอบรับ') : ''].filter(Boolean).join(' · ');
+    // Once it has started, replying to the invite is no longer the next step.
+    const live = !m.allDay && minutes <= 0;
+    const countdown = m.allDay || minutes > 60 ? '' : live ? t('กำลังประชุม') : t('อีก') + ' ' + minutes + ' ' + t('นาที');
+    label = [t('ปฏิทิน'), time, countdown, m.waiting && !live ? t('ยังไม่ได้ตอบรับ') : ''].filter(Boolean).join(' · ');
     title = m.title || t('นัดไม่มีชื่อ');
     tip = m.allDay
       ? ''
       : conflict
         ? t('เวลาซ้อนกับ') + ' “' + (conflict.title || t('นัดไม่มีชื่อ')) + '”'
-        : m.waiting
+        : m.waiting && !live
           ? t('ตรวจเวลาว่างและตอบรับกับผู้จัดก่อนเตรียมเอกสาร')
           : '';
     if (!m.allDay && m.meetingKey)
@@ -33,7 +35,7 @@ function Step({ row, meetings, read, now }: { row: Priority; meetings: Brief['me
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            {open ? t('ปิดสรุปนัด') : t('เตรียมประชุม')}
+            {open ? t('ปิดสรุปนัด') : live ? t('สรุปนัด') : t('เตรียมประชุม')}
             <ChevronDown size={15} aria-hidden="true" />
           </button>
           {open && <Meeting inline slot={m} slots={meetings} read={read} now={now} />}
@@ -101,7 +103,8 @@ function Step({ row, meetings, read, now }: { row: Priority; meetings: Brief['me
       <div className="plan-copy">
         <small>{label}</small>
         <strong>{title}</strong>
-        {tip && <p>{tip}</p>}
+        {/* The open summary lists the same advice as checkboxes; say it once. */}
+        {tip && !open && <p>{tip}</p>}
         {extra}
       </div>
     </li>

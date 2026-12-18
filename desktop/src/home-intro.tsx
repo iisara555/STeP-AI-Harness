@@ -135,10 +135,13 @@ export function Meeting({
     ? []
     : slots.filter(other => other !== slot && !other.allDay && Date.parse(other.start) < end && Date.parse(other.end) > start);
   const hasAgenda = info?.topic || info?.decision || info?.preparation;
+  // Under way: replying to the invite or asking for an agenda first no longer helps.
+  const live = !slot.allDay && start <= now;
+  const where = info?.location ? place(info.location) : '';
   return (
     <article className="staff-meeting">
       {inline ? (
-        info?.location && <p>{info.location}</p>
+        where && <p>{where}</p>
       ) : (
         <div className="staff-lead">
           <LiveMascotStage width={100} height={73} activity={overlaps.length ? 'alert' : !hasAgenda ? 'thinking' : 'greeting'} />
@@ -146,8 +149,8 @@ export function Meeting({
             <small>{timing(slot, now)}</small>
             <h2>{slot.title || t('นัดไม่มีชื่อ')}</h2>
             {clock(start)}–{clock(end)}
-            {info?.location && ' · ' + info.location}
-            {slot.waiting && <p>{t('ยังไม่ได้ตอบรับ')}</p>}
+            {where && ' · ' + where}
+            {slot.waiting && !live && <p>{t('ยังไม่ได้ตอบรับ')}</p>}
           </div>
         </div>
       )}
@@ -163,7 +166,7 @@ export function Meeting({
       ) : (
         <>
           {inline ? (
-            <Preparation info={info} conflict={overlaps.length > 0} waiting={slot.waiting} />
+            <Preparation info={info} conflict={overlaps.length > 0} waiting={slot.waiting} live={live} />
           ) : (
             <>
               {' '}
@@ -201,13 +204,15 @@ export function Meeting({
               <p>
                 {overlaps.length
                   ? t('ถามผู้จัดว่าช่วงใดต้องเข้าร่วม เพื่อหลีกเลี่ยงเวลาที่ซ้อนกัน')
-                  : !hasAgenda
-                    ? t('ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร')
-                    : info.decision
-                      ? t('เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ')
-                      : info.preparation
-                        ? t('ตรวจว่าของที่ต้องเตรียมครบและเป็นฉบับล่าสุด')
-                        : t('จดประเด็นที่จะถามและผลลัพธ์ที่อยากได้จากการประชุม')}
+                  : live
+                    ? t(NOTE_STEP)
+                    : !hasAgenda
+                      ? t('ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร')
+                      : info.decision
+                        ? t('เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ')
+                        : info.preparation
+                          ? t('ตรวจว่าของที่ต้องเตรียมครบและเป็นฉบับล่าสุด')
+                          : t('จดประเด็นที่จะถามและผลลัพธ์ที่อยากได้จากการประชุม')}
               </p>
             </div>
           )}{' '}
@@ -251,17 +256,30 @@ export function WaitingTasks<S extends { id: string; title: string; status?: str
   );
 }
 
-function Preparation({ info, conflict, waiting }: { info: Invitation; conflict: boolean; waiting?: boolean }) {
-  const steps = [
-    conflict && t('ตกลงกับผู้จัดว่าจะเข้าประชุมช่วงไหน'),
-    waiting && t('ตรวจเวลาว่างแล้วตอบคำเชิญ'),
-    info.decision && t('เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ'),
-    !info.preparation && !info.topic && !info.decision && t('ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร'),
-    info.topic && !info.decision && t('จดคำถามที่ต้องการข้อสรุปจากการประชุม'),
-  ].filter(Boolean);
+const NOTE_STEP = 'จดข้อสรุป ผู้รับผิดชอบ และกำหนดส่ง';
+
+/** Google Maps places arrive as "name, address" and the address often repeats the name: show the name once. */
+export function place(location: string) {
+  const comma = location.indexOf(',');
+  const name = location.slice(0, comma).trim();
+  return comma > 3 && location.slice(comma + 1).includes(name) ? name : location;
+}
+
+function Preparation({ info, conflict, waiting, live }: { info: Invitation; conflict: boolean; waiting?: boolean; live: boolean }) {
+  const agenda = info.topic || info.decision || info.preparation;
+  const steps = live
+    ? [conflict && t('ตกลงกับผู้จัดว่าจะอยู่ช่วงไหน'), t(NOTE_STEP)]
+    : [
+        conflict && t('ตกลงกับผู้จัดว่าจะเข้าประชุมช่วงไหน'),
+        waiting && t('ตรวจเวลาว่างแล้วตอบคำเชิญ'),
+        info.decision && t('เตรียมทางเลือกพร้อมข้อดีและข้อจำกัด เพื่อช่วยทีมตัดสินใจ'),
+        !agenda && t('ขอวาระและผลที่คาดหวังจากผู้จัดก่อนเตรียมเอกสาร'),
+        info.topic && !info.decision && t('จดคำถามที่ต้องการข้อสรุปจากการประชุม'),
+      ];
+  const todo = steps.filter((step): step is string => Boolean(step));
   return (
     <div className="plan-checks">
-      <h3>{t('จากคำเชิญ')}</h3>
+      {agenda && <h3>{t('จากคำเชิญ')}</h3>}
       {info.topic && (
         <p>
           <b>{t('คุยเรื่องอะไร')}</b> · {info.topic}
@@ -278,11 +296,10 @@ function Preparation({ info, conflict, waiting }: { info: Invitation; conflict: 
           <span>{info.preparation}</span>
         </label>
       )}
-      {!info.topic && !info.decision && !info.preparation && <p>{t('ยังไม่พบวาระที่ชัดเจนในคำเชิญ')}</p>}
-      {steps.length > 0 && (
+      {todo.length > 0 && (
         <>
           <h3>{t('ข้อเสนอจากผู้ช่วย')}</h3>
-          {steps.map((text, i) => (
+          {todo.map((text, i) => (
             <label key={i}>
               <input type="checkbox" />
               <span>{text}</span>
@@ -290,7 +307,6 @@ function Preparation({ info, conflict, waiting }: { info: Invitation; conflict: 
           ))}
         </>
       )}
-      <small>{t('เครื่องหมายถูกอยู่เฉพาะตอนเปิดสรุปนี้')}</small>
     </div>
   );
 }

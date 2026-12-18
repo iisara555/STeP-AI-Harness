@@ -6,6 +6,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- ผู้ช่วยของฉัน: นัดที่กำลังประชุมไม่แนะนำให้ตอบคำเชิญหรือขอวาระก่อนแล้ว เสนอให้จดข้อสรุป ผู้รับผิดชอบ และกำหนดส่งแทน สถานที่จาก Google Maps ที่ซ้ำชื่อแสดงชื่อครั้งเดียว สรุปนัดไม่พูดซ้ำคำแนะนำใต้ชื่อนัดและตัดหมายเหตุเครื่องหมายถูก
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
