@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-19_
 
 ## In flight
+
+- **Receipt review.** The result now leads with the next check, shows the difference for an existing subtotal plus VAT mismatch, and offers an editable question for Finance. No messages are sent. Eligibility stays REVIEW pending approved sources and a trusted decision for the receipt revision. See [activation gates](finance-receipt-verification.md). Awaiting staff feedback on the layout.
 
 - **Meeting card in progress (2026-12-18).** Owner's phone screenshot of the web assistant: same card code as Desktop, so Desktop gets the same fix (place shown once, advice for a meeting under way, fewer repeated words). Web layout fix is web-only (Webapp PR). Synthetic checks only; no release.
 

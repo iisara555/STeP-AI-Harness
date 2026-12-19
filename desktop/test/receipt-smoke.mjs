@@ -254,6 +254,9 @@ try {
     /OCR_TRIAL_REPO_PATH/,
   );
   await page.getByLabel('ยอดรวมที่ชำระ').fill('108.00');
+  await expect(page.locator('.receipt-outcome')).toContainText('ยอดต่างกัน 1.00 บาท');
+  await expect(page.locator('.receipt-verdict')).toContainText('REVIEW');
+  await expect(page.locator('.receipt-total')).toContainText('107.00');
   await expect(page.getByLabel(/ตรวจทั้งหมดเทียบกับต้นฉบับแล้ว/)).not.toBeChecked();
   await page.getByLabel('ยอดรวมที่ชำระ').fill('107.00');
   await page.getByRole('region', { name: 'องค์ประกอบพื้นฐานใบเสร็จ' }).scrollIntoViewIfNeeded();

@@ -24,7 +24,7 @@ import {
 import '../../experiments/local-thai-ocr/web/receipt-review.js';
 import { SectionArt } from './illustration';
 import { receiptSourceText } from './receipt-source';
-import { amountInSatang } from './receipt-money';
+import { amountInSatang, vatInSatang } from './receipt-money';
 import { receiptProvenance } from './extraction-provenance';
 import { expenseCategorySuggestion, expenseCodeLabel, expenseDescriptionFromText, formValues, receiptAssessment } from './receipt-workflow';
 import { localized, t } from './i18n';
@@ -721,6 +721,7 @@ export function ReceiptApp({
             : status.installed
               ? t('กด "เปิดบริการ OCR" ด้านบนก่อน จึงเลือกใบเสร็จได้')
               : t('กด "ติดตั้ง OCR" ด้านบนก่อน จึงเลือกใบเสร็จได้');
+  const source = useRef<HTMLElement>(null);
   const allFields = useRef<HTMLDetailsElement>(null);
   const showField = (target?: string) => {
     const section = allFields.current;
@@ -761,17 +762,23 @@ export function ReceiptApp({
     questions.set(text, {
       text,
       target,
+      warning: item.status === 'warn' && item.source === 'afp',
       title: target === 'address' ? t('ที่อยู่ผู้รับเงิน / ร้าน') : target === 'signature' ? signatureLabels.receiver : undefined,
     });
   }
   for (const issue of issues) {
     if (issue.code === 'unconfirmed_fields' || issue.code.startsWith('missing_')) continue;
     const text = describe(issue);
-    if (!questions.has(text)) questions.set(text, { text, target: targets[issue.code] });
+    if (!questions.has(text)) questions.set(text, { text, target: targets[issue.code], amountMismatch: issue.code === 'amount_mismatch' });
   }
   for (const rule of reportableRules) {
     const text = (rule.itemIndex !== undefined ? t('รายการที่ {0}: ', rule.itemIndex + 1) : '') + t(ruleText[rule.code]);
-    if (!questions.has(text)) questions.set(text, { text, target: rule.field ? 'rf-' + rule.field : undefined });
+    if (!questions.has(text))
+      questions.set(text, {
+        text,
+        target: rule.field ? 'rf-' + rule.field : undefined,
+        amountMismatch: rule.code === 'amounts_do_not_add_up',
+      });
   }
   const nextSteps = [
     ...new Set([
@@ -799,6 +806,13 @@ export function ReceiptApp({
     const text = t('โปรดเทียบ{0}กับต้นฉบับ', labels[field]);
     questions.set(text, { text, target: 'rf-' + field });
   }
+  // Show the existing arithmetic finding, never a claimed amount or an eligibility decision.
+  const mismatch = rules.some(rule => rule.code === 'amounts_do_not_add_up');
+  const sum = amountInSatang(values.subtotal || '') + vatInSatang(values.vat || '');
+  const difference = Math.abs(sum - amountInSatang(values.total || ''));
+  const comparison = mismatch && Number.isSafeInteger(sum) && Number.isSafeInteger(difference) ? { sum, difference } : undefined;
+  const orderedQuestions = Array.from(questions.values());
+  if (comparison) orderedQuestions.sort((a, b) => Number(!!b.amountMismatch) - Number(!!a.amountMismatch));
   const requiredFilled = review.requiredKeys.every((k: string) => String(values[k] || '').trim());
   const requiredChecked = allChecked && requiredFilled;
   const items = vision?.items;
@@ -862,7 +876,7 @@ export function ReceiptApp({
         className={doc ? 'receipt-grid receipt-inspect' : actionError ? 'receipt-grid' : 'receipt-grid single'}
         style={receiptMode === 'packet' ? { display: 'none' } : undefined}
       >
-        <section className="receipt-source" aria-label={t('ใบเสร็จต้นฉบับ')}>
+        <section ref={source} tabIndex={-1} className="receipt-source" aria-label={t('ใบเสร็จต้นฉบับ')}>
           <header>
             <ScanText size={16} aria-hidden="true" />
             <strong>{doc?.name || t('ใบเสร็จต้นฉบับ')}</strong>
@@ -1149,7 +1163,20 @@ export function ReceiptApp({
                 number={values.receiptNumber}
                 total={values.total}
                 fallback={docType ? t(DOCUMENT_TYPE_LABELS[docType]) : t('ใบเสร็จต้นฉบับ')}
-                questions={Array.from(questions.values())}
+                questions={orderedQuestions}
+                comparison={comparison}
+                copyText={text => call('copyText', { text })}
+                onPreview={
+                  preview
+                    ? () => {
+                        setFocusedField(null);
+                        setSignatureFocus(null);
+                        setZoom(true);
+                        source.current?.focus({ preventScroll: true });
+                        source.current?.scrollIntoView({ block: 'start' });
+                      }
+                    : undefined
+                }
                 showField={showField}
                 address={values.merchantAddress}
                 onAddress={address => edit('merchantAddress', address)}

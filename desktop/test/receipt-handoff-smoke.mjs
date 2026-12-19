@@ -97,10 +97,16 @@ try {
   await page.getByRole('button', { name: 'เลือกใบเสร็จ' }).click();
   await expect(page.locator('.receipt-review-status')).toContainText('REVIEW');
   await expect(page.getByLabel('ยอดรวมที่ชำระ')).toBeHidden();
-  await page.locator('.receipt-review-status summary').click();
+  await page.locator('.receipt-evidence summary').click();
   await expect(page.locator('.receipt-review-status p')).toContainText('ฝ่ายการเงิน');
-  await page.locator('.receipt-review-status summary').click();
+  await page.locator('.receipt-evidence').getByRole('button', { name: 'ร่างคำถามถึงการเงิน' }).click();
+  const draftDialog = page.getByRole('dialog', { name: 'ร่างคำถามถึงการเงิน' });
+  await expect(draftDialog.getByRole('textbox')).toHaveValue(/เรียนฝ่ายการเงิน/);
+  await draftDialog.getByRole('button', { name: 'ปิด', exact: true }).click();
+  await page.locator('.receipt-evidence summary').click();
   await page.getByLabel(/ตรวจทั้งหมดเทียบกับต้นฉบับแล้ว/).check();
+  const address = page.locator('.receipt-question').filter({ hasText: 'ที่อยู่' }).first();
+  if (!(await address.isVisible())) await page.locator('.receipt-questions summary').click();
   await page.locator('.receipt-question').filter({ hasText: 'ที่อยู่' }).first().click();
   const editDialog = page.getByRole('dialog', { name: 'ที่อยู่ผู้รับเงิน / ร้าน' });
   await editDialog.getByRole('textbox').fill('ที่อยู่สมมติ');
@@ -116,9 +122,9 @@ try {
   const reviewPane = page.getByRole('region', { name: 'ข้อมูลที่ต้องตรวจ' });
   for (const name of ['ต้องเตรียมเอกสารหรือยืนยันเงื่อนไขเพิ่มเติม', 'ทำอะไรต่อ', 'ดูองค์ประกอบพื้นฐานใบเสร็จ'])
     await expect(reviewPane.getByRole('heading', { name, exact: true })).toBeVisible();
-  const left = await sourcePane.boundingBox(),
-    right = await reviewPane.boundingBox();
-  assert.ok(left.x + left.width <= right.x, 'source must be left of the review');
+  const left = await reviewPane.boundingBox(),
+    right = await sourcePane.boundingBox();
+  assert.ok(left.x + left.width <= right.x, 'summary must be left of the original on wide screens');
   await expect(page.getByRole('button', { name: 'AI กรอง OCR อีกชั้น' })).toHaveCount(0);
   await expect(page.getByText('เครื่องมือทดลองและวัดผล OCR', { exact: true })).toHaveCount(0);
   const components = page.getByRole('region', { name: 'องค์ประกอบพื้นฐานใบเสร็จ' });
