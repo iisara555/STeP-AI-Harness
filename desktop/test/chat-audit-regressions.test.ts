@@ -16,7 +16,7 @@ import { defaultPolicy } from '../electron/policy';
 import { WorkService, type Harness } from '../electron/service';
 import { explainError, errorText } from '../src/messages';
 import { visibleStream } from '../src/tools';
-import { visibleAnswer, normalizeMarkdownMath, parseAlertTag } from '../src/chat-markdown';
+import { visibleAnswer, normalizeMarkdownMath, parseAlertTag, repairTableDelimiters } from '../src/chat-markdown';
 import { buildSandboxedHtmlSrc, buildSandboxedSvgSrc, isPreviewableHtml, isPreviewableSvg, sanitizeStaticSvg } from '../src/inline-preview';
 import { highlight } from '../src/code-highlight';
 import { splitClaimReply } from '../src/claim-case';
@@ -321,6 +321,20 @@ test('[RENDER-STD] normalizeMarkdownMath converts LaTeX delimiters, skips code b
   assert.equal(enPrices, 'Budget is \\$5,000 - $10,000 per year.');
   // Real math with digits or \text{Thai} still renders as KaTeX.
   assert.equal(normalizeMarkdownMath('ค่า $10 + 20 = 30$ และ $\\text{กำไร} = R - C$'), 'ค่า $10 + 20 = 30$ และ $\\text{กำไร} = R - C$');
+});
+
+test('[RENDER-TABLE] a table whose delimiter row is wider or narrower than its header still renders as a table', () => {
+  // Seen live: a three-column header over a four-cell delimiter row showed as plain text.
+  const wide = '| งาน | ผู้รับผิดชอบ | กำหนดส่ง |\n|---|---|---|---|\n| แจ้งจำนวนผู้เข้าอบรม | ฝ่ายบุคคล | 17 มี.ค. |';
+  assert.equal(repairTableDelimiters(wide).split('\n')[1], '|---|---|---|');
+  assert.equal(repairTableDelimiters('a | b | c\n:--|--:\n1 | 2 | 3').split('\n')[1], '|:--|--:|---|');
+  // Escaped pipes are cell text, correct tables and code fences stay as written.
+  const ok = '| ก | ข \\| ค |\n|---|---|';
+  assert.equal(repairTableDelimiters(ok), ok);
+  const fenced = '```\n| a | b |\n|---|\n```';
+  assert.equal(repairTableDelimiters(fenced), fenced);
+  // A heading underline is not a table delimiter.
+  assert.equal(repairTableDelimiters('a | b\n---'), 'a | b\n---');
 });
 
 test('[RENDER-STD] parseAlertTag recognizes all 5 GitHub-style callout markers', () => {

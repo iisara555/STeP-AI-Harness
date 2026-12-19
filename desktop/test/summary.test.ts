@@ -23,3 +23,11 @@ test('task titles use the first line and never cut a word in half', () => {
   const long = taskTitle('ช่วยทำ Designer Brief สำหรับงาน Open House ของ STeP กลุ่มเป้าหมายคือนักเรียนและผู้ปกครอง');
   assert.ok(long.endsWith('…') && long.length <= 61 && !long.includes('กลุ่มเป้าหมา…'));
 });
+
+test('draft blanks count each bracketed gap once per place, never links or masked data', async () => {
+  const { draftBlanks } = await import('../src/draft');
+  const text =
+    'ที่ [เว้นว่าง: เลขหนังสือ] วันที่ \\[รอยืนยัน: วันที่\\]\nดู [คู่มือ](https://example.org) ถึง [ชื่อถูกปิดบัง]\n[รอยืนยัน: ปี พ.ศ.] และ [รอยืนยัน: ปี พ.ศ.] [x]';
+  assert.deepEqual(draftBlanks(text), ['เว้นว่าง: เลขหนังสือ', 'รอยืนยัน: วันที่', 'รอยืนยัน: ปี พ.ศ.', 'รอยืนยัน: ปี พ.ศ.']);
+  assert.match(draftSummary(text, '', '', ''), /มี 4 จุดในวงเล็บ/);
+});
