@@ -70,7 +70,10 @@ public static class PackageActivation {
 
     $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit"
     $appcert = Join-Path $kit 'appcert.exe'
-    if (!(Test-Path $appcert)) {
+    if ($env:STEP_MSIX_CERTIFICATION -eq 'skip') {
+        'Windows App Certification Kit skipped: this pull request does not change packaging files.' | Set-Content "$reports\certification-status.txt"
+        Write-Host 'Skipping Windows App Certification Kit: no packaging files changed in this pull request.'
+    } elseif (!(Test-Path $appcert)) {
         'Windows App Certification Kit is unavailable on this runner.' | Set-Content "$reports\certification-status.txt"
         Write-Warning 'Windows App Certification Kit is unavailable. Run it on a Windows client before Store submission.'
     } else {

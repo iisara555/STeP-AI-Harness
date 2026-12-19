@@ -38,6 +38,30 @@ jobs:
       STORE_SUBMISSION: ${{ github.event_name == 'workflow_dispatch' && inputs.store_submission }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The pull request merge commit and its base, to see which files the pull request changes.
+          fetch-depth: 2
+      # The Windows App Certification Kit takes about 8 minutes, so a pull request runs it only when it changes how the
+      # package is built: this workflow, the MSIX scripts, build resources, or package.json / package-lock.json (app
+      # version, electron-builder settings, Electron and native modules; every release bump changes these). Manual
+      # runs, Store submissions included, always run it. Installation, activation and the profile smoke always run.
+      - name: Decide whether to run the Windows App Certification Kit
+        id: certification
+        shell: bash
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            if changed=$(git diff --name-only HEAD^1 HEAD); then
+              echo "$changed"
+              if ! grep -qE '^(\.github/workflows/desktop-msix\.yml|desktop/scripts/package-msix\.ps1|desktop/test/verify-msix\.ps1|desktop/build/.*|desktop/package(-lock)?\.json)$' <<<"$changed"; then
+                run=false
+              fi
+            else
+              echo 'Could not list the changed files; running the certification kit.'
+            fi
+          fi
+          echo "Windows App Certification Kit: $run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Require main and a complete Partner Center identity for a Store submission
         if: env.STORE_SUBMISSION == 'true'
         env:
@@ -87,6 +111,7 @@ jobs:
         env:
           STEP_MSIX_PACKAGE: ${{ steps.package.outputs.package }}
           STEP_MSIX_KIT: ${{ steps.package.outputs.kit }}
+          STEP_MSIX_CERTIFICATION: ${{ steps.certification.outputs.run == 'true' && 'run' || 'skip' }}
         run: ./test/verify-msix.ps1
       - uses: actions/upload-artifact@v4
         if: always()
