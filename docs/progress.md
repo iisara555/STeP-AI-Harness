@@ -8,6 +8,8 @@ _Last updated: 2026-12-19_
 
 ## In flight
 
+- **Faster CI (2026-12-19).** The macOS check (about 20 minutes, the slowest) now runs as three parallel Electron smoke shards (shard 1 also runs the unit tests and takes fewer smokes; three jobs because the account runs at most five macOS jobs at once); `desktop/scripts/run-electron-smokes.mjs` splits the `test:electron` list, so that script stays the one list of smokes. The job `desktop-macos-electron` only collects the results, so the required check keeps its name. A new push to a pull request cancels its older run, and Windows turns off Defender real-time scanning before `npm ci`. No check removed. Optional, owner's call: run the Windows App Certification Kit (about 8 of the MSIX job's 16 minutes) only when packaging files change.
+
 - **Windows release preflight (2026-12-19).** Publishing 0.6.66 failed twice on the Windows runner: `Update-MpSignature` failed, then the second `Get-MpComputerStatus` threw "Provider load failure" outside any `try`. The preflight now keeps the status it read before the refresh, and a scan that cannot run because the Defender service is stopped (`MpCmdRun` hr 0x800106ba) counts as Defender unavailable instead of a detection. Trusted-installer mode still requires refreshed definitions.
 
 - **Desktop 0.6.66 release (2026-12-19).** Owner asked (2026-12-19) to merge #527 with Webapp #232/#234/#235, release Desktop, move the Webapp pin and deploy :10000 once. 0.6.66 ships #520, #522, #524, #525 (QP-DC-001 REV 07 / MIS register) and #527. #521 (mascot greeting) is not merged, so its notes from draft #523 are left out; #523 needs a new version if it ships later.
