@@ -34,7 +34,13 @@ try {
         } catch {
             Write-Warning 'Could not refresh Defender definitions. The scan uses the definitions already installed.'
         }
-        $defender = Get-MpComputerStatus
+        try {
+            $defender = Get-MpComputerStatus
+        } catch {
+            # Seen on GitHub Windows runners: after a failed refresh the status provider fails to load. The earlier
+            # status still names the installed platform and definitions, which is all the scan below needs.
+            Write-Warning 'Could not read Defender status again after the refresh. Using the status read before it.'
+        }
         $result.definitionsVersion = $defender.AntivirusSignatureVersion
         $scanner = Join-Path $env:ProgramData "Microsoft\Windows Defender\Platform\$($defender.AMProductVersion)\MpCmdRun.exe"
         if (-not (Test-Path -LiteralPath $scanner -PathType Leaf)) {
