@@ -119,11 +119,11 @@ documents:
     owner: qs
     type: quality-procedure
     process: quality.document-control
-    version: "06"
-    effectiveDate: "2026-04-01"
+    version: "07"
+    effectiveDate: "2026-11-01"
     sourceLevel: organization-procedure
     authority: controlled-document
-    verification: text-from-step-mis-pdf-2026-10-18
+    verification: text-from-step-mis-pdf-2026-12-18
     status: active
 
   data-classification-rule:
@@ -518,8 +518,8 @@ documents:
     process: quality.document-control
     sourceLevel: document-control-index
     authority: step-mis-authoritative
-    verification: extracted-from-step-mis-2026-10-10
-    effectiveDate: '2026-10-10'
+    verification: extracted-from-step-mis-2026-12-14
+    effectiveDate: '2026-12-14'
     source: STeP MIS เมนู เอกสารระบบคุณภาพ (ISO)
     status: active-reference
 
@@ -532,7 +532,7 @@ documents:
     process: quality.document-control
     sourceLevel: derived-working-reference
     authority: derived-from-provided-documents
-    verification: reconciled-with-step-mis-2026-10-10
+    verification: reconciled-with-step-mis-2026-12-14
     status: active-reference
 
   qms-working-reference:

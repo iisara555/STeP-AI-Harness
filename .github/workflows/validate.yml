@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that pull request's older run; runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -49,6 +54,11 @@ jobs:
   windows-tests:
     runs-on: windows-latest
     steps:
+      # Defender scans every file npm ci unpacks; on this throwaway runner that doubled the install time.
+      - name: Turn off real-time scanning on the throwaway runner
+        continue-on-error: true
+        shell: pwsh
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
       - run: git config --global core.autocrlf true
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -115,13 +125,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  desktop-macos-electron:
+  # macOS runs the Electron smokes in three parallel shards, split by scripts/run-electron-smokes.mjs (it reads the
+  # list from `test:electron`). Shard 1 also runs the unit tests and so takes fewer smokes. Three jobs, not four: the
+  # account runs at most five macOS jobs at once, shared by every pull request. The job named desktop-macos-electron
+  # only collects the results, so the required check keeps its name.
+  desktop-macos-smokes:
     # Release packaging runs on macOS too. Keep its real Electron/browser smoke in main CI so
     # native WebContentsView regressions are caught before a desktop-v* tag is created.
     runs-on: macos-latest
-    # The smokes take about 13 minutes, unit tests 2-3, and the Electron download from a few seconds to over 3 minutes;
-    # 20 minutes cancelled runs whose smokes were all passing.
-    timeout-minutes: 30
+    # All smokes in one job took about 15 minutes and unit tests 3; a shard takes about 7 plus setup and the
+    # Electron download (a few seconds to over 3 minutes).
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: desktop-macos-smokes (${{ matrix.shard }}/3)
     env:
       ELECTRON_MIRROR: https://cdn.npmmirror.com/binaries/electron/
     defaults:
@@ -136,6 +155,7 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - name: Verify macOS unit and evaluator boundaries
+        if: matrix.shard == 1
         run: npm test
       - run: npm run build
       # Electron downloads its binary on first use. Fetch it in its own step so a slow mirror cannot use up the first
@@ -143,13 +163,25 @@ jobs:
       - name: Download the Electron binary
         run: node -e "require('electron')"
       - name: Verify Electron chat, browser and tools on macOS
-        run: npm run test:electron
+        run: node scripts/run-electron-smokes.mjs --shard ${{ matrix.shard }}/3 --lighter-first
       - name: Preserve synthetic Phase 4 failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-phase4-failure
+          name: desktop-phase4-failure-${{ matrix.shard }}
           path: |
             desktop/release/qa/phase4-failure.json
             desktop/release/qa/phase4-failed.png
           if-no-files-found: ignore
+
+  desktop-macos-electron:
+    if: always()
+    needs: [desktop-macos-smokes]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require macOS unit tests and every smoke shard
+        env:
+          SMOKES: ${{ needs.desktop-macos-smokes.result }}
+        run: |
+          echo "macOS unit tests and Electron smokes: $SMOKES"
+          test "$SMOKES" = success

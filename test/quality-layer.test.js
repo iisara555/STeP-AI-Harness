@@ -49,7 +49,7 @@ test('STeP Quality Layer v0.1 foundation', async (t) => {
     ]) {
       const block = blockFor(id);
       assert.ok(block.includes(`path: docs/knowledge/${file}`), `${id} must point at its text`);
-      assert.ok(block.includes('verification: text-from-step-mis-pdf-2026-10-18'), `${id} must record where its text came from`);
+      assert.match(block, /verification: text-from-step-mis-pdf-\d{4}-\d{2}-\d{2}\n/, `${id} must record where its text came from`);
       assert.ok(block.includes('status: active'), `${id} text is shipped`);
       const text = await readFile(`docs/knowledge/${file}`, 'utf-8');
       assert.ok(text.split('\n')[0].includes(code), `${file} must open with its code`);

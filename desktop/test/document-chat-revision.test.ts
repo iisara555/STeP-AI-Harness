@@ -145,6 +145,34 @@ test('a question about the draft is answered in chat and leaves the document as 
   }
 });
 
+test('asking to check the draft lists what to fill in instead of redrafting it', async () => {
+  let turn = 0;
+  const prompts: string[] = [];
+  const { store, session, service, systems } = setup(prompt => {
+    prompts.push(prompt);
+    return turn++ === 1
+      ? '- [รอยืนยัน: เลขหนังสือ] ใส่เลขที่สารบรรณออกให้'
+      : envelope(`# บันทึกข้อความ\n\nเรื่อง [รอยืนยัน: เรื่อง] ฉบับที่ ${turn}`);
+  });
+  try {
+    const request = documentRequest('memo', { subject: 'เรื่องสังเคราะห์' });
+    await service.run(session.id, request.text, request.sourceText, true, undefined, 'draft', undefined, [], { documentTool: 'memo' });
+    store.accept(session.id, store.session(session.id).proposals.at(-1)!.id);
+    const before = store.session(session.id);
+    // The web draft hint's own prompt.
+    const ask =
+      'ช่วยตรวจร่างเอกสารที่เปิดอยู่และสรุปรายการจุดที่ยังเว้นว่างหรือรอเติมข้อมูลทั้งหมดเป็นข้อสั้น ๆ\nพร้อมเสนอคำหรือรูปแบบที่ควรกรอกในแต่ละจุดโดยยังไม่ต้องแก้ไขแทนทั้งหมด';
+    await service.run(session.id, ask, '', true, undefined, 'draft');
+    const after = store.session(session.id);
+    assert.ok(!systems.at(-1)!.includes('<document_tool_contract>'), 'a check is not a drafting run');
+    assert.match(prompts.at(-1)!, /ฉบับที่ 1/, 'the check reads the draft it is about');
+    assert.equal(after.draft, before.draft);
+    assert.equal(after.proposals.length, before.proposals.length, 'no new draft');
+  } finally {
+    store.close();
+  }
+});
+
 test('a chat-mode turn beside a document keeps the document for later edits', async () => {
   let turn = 0;
   const { store, session, service, systems } = setup(() =>
@@ -168,9 +196,23 @@ test('a chat-mode turn beside a document keeps the document for later edits', as
 });
 
 test('questions are told apart from polite edit requests', () => {
-  for (const question of ['หัวข้อ 3 หมายถึงอะไรครับ', 'ทำไมต้องมีหลักประกันสัญญา', 'ระยะเวลา 60 วันพอไหม', 'งบนี้มาจากไหน?'])
+  for (const question of [
+    'หัวข้อ 3 หมายถึงอะไรครับ',
+    'ทำไมต้องมีหลักประกันสัญญา',
+    'ระยะเวลา 60 วันพอไหม',
+    'งบนี้มาจากไหน?',
+    'ช่วยตรวจร่างนี้ก่อนส่ง',
+    'สรุปรายการจุดที่ยังต้องเติม',
+    'เช็กให้หน่อยว่าวันที่ตรงกันทุกจุด',
+  ])
     assert.equal(isDocumentQuestion('tor', question), true, question);
-  for (const edit of [...EDITS, 'แก้ระยะเวลาเป็น 90 วันได้ไหม', 'ช่วยเพิ่มการรับประกัน 1 ปีหน่อยได้ไหมครับ', 'ชื่อโครงการ: งานใหม่'])
+  for (const edit of [
+    ...EDITS,
+    'แก้ระยะเวลาเป็น 90 วันได้ไหม',
+    'ช่วยเพิ่มการรับประกัน 1 ปีหน่อยได้ไหมครับ',
+    'ชื่อโครงการ: งานใหม่',
+    'ตรวจคำผิดแล้วแก้ให้ด้วย',
+  ])
     assert.equal(isDocumentQuestion('tor', edit), false, edit);
   assert.equal(isDocumentQuestion(undefined, 'หมายถึงอะไร'), false);
 });
