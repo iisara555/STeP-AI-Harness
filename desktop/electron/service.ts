@@ -76,7 +76,7 @@ import { ThinkingLog } from '../src/thinking';
 import { missingTorSections } from './tor-coverage';
 import { organizationDocumentModel } from './organization-ai-config';
 import { GOOGLE_CHANGE_LIMIT, type GoogleChange } from '../src/google-changes';
-import { markdownDocument, documentText } from '../src/draft';
+import { markdownDocument, documentText, draftBlanks } from '../src/draft';
 import { documentTarget, patchContract, applyDocumentPatch } from './document-patch';
 import {
   OrganizationKnowledge,
@@ -258,6 +258,17 @@ export const DRAFTING_RULES = [
 ].join(' ');
 const EMPLOYEE_LANGUAGE_RULE =
   'Write for employees without IT knowledge: use everyday words, short sentences and direct next steps. Keep familiar terms such as Skill, token and API key. Explain unavoidable jargon; omit empty introductions and repeated summaries. Keep facts, conditions and requested technical details.';
+// What first-time staff complained about (owner review, 2026-12-19): answers that add reading instead of saving it,
+// Skill vocabulary (Dependency, Handoff, Human Approval), six columns when three were asked for, and a redraft when a
+// list of fixes was asked for. It goes after the Skill instructions, so a Skill's output template cannot outrank it.
+export const ANSWER_SHAPE_RULE = [
+  'Answer shape for this reply, over any Skill output template:',
+  '1) Follow the shape the employee asked for exactly. Named columns mean only those columns, in that order: "ตารางงาน ผู้รับผิดชอบ และกำหนดส่ง" is a three-column table. A number of headings ("แยกเป็น 3 หัวข้อ") means exactly that many. "สรุปเป็นข้อ", "รายการ" or a length limit means a short list. A Skill output template is only the default when the employee set no shape.',
+  '2) Add nothing they did not ask for: no extra columns or sections, no Skill check tables, no handoff or next-Skill suggestions, no closing offers. When a fact is missing, mark it in place as รอยืนยัน; add at most one short line naming what to confirm, and name each missing fact once.',
+  '3) Use everyday Thai labels. Never show internal Skill vocabulary or IDs: write ผู้รับผิดชอบ (not Owner), กำหนดส่ง (not Due date), ต้องรอ (not Dependency), ที่มา (not Source), ส่งต่อ (not Handoff), ต้องให้ผู้มีอำนาจตรวจก่อนส่ง (not Human Approval), and a Skill only by its Thai title when it must be named.',
+  '4) A request to check or review gets the findings as a short list, each with the suggested wording when asked; do not redraft the document unless asked.',
+  'Keep facts, numbers, names, dates and real safety or approval limits exactly; say a limit once, in one plain sentence.',
+].join(' ');
 export const CHAT_RULES = [
   'You are the STeP assistant. Reply conversationally using Markdown. Use the selected chat-language preference when set, unless the employee explicitly requests another language. Otherwise follow the current message language, defaulting to Thai when unclear. Answer the current message directly. Produce a document only when requested.',
   'When presenting quantitative comparisons, trends or distributions in chat from verified numbers, you may include a declarative fenced ```chart JSON block so STeP Desktop renders an interactive offline chart.',
@@ -1923,6 +1934,7 @@ export class WorkService {
           const system = [
             ...systemPrefix,
             selectedInstructions.length && section('skill_instructions', selectedInstructions.join('\n\n')),
+            chat && !textOnly && ANSWER_SHAPE_RULE,
             replyLanguage,
           ]
             .filter(Boolean)
@@ -3009,7 +3021,7 @@ export function draftSummary(text: string, previous: string, skillTitle: string,
   const now = headings(text),
     before = headings(previous);
   const masked = (text.match(/\[[^\]\n]*ถูกปิดบัง\]/g) || []).length;
-  const blanks = (text.match(/\[[^\]\n]{2,80}\]/g) || []).length - masked;
+  const blanks = draftBlanks(text).length;
   const lines: string[] = [];
   if (revision) {
     const added = now.filter(h => !before.includes(h)),

@@ -180,6 +180,39 @@ function normalizeMathSegment(segment: string): string {
   return escapeCurrencyDollars(withDelimiters);
 }
 
+const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+const tableCells = (line: string) =>
+  line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/(?<!\\)\|$/, '')
+    .split(/(?<!\\)\|/);
+
+/**
+ * Repairs a Markdown table whose delimiter row has a different number of cells than its header (for example a
+ * three-column header over `|---|---|---|---|`). GFM shows such a table as plain text, so the delimiter row is rebuilt
+ * to the header's width, keeping each column's alignment. Code fences are left untouched.
+ */
+export function repairTableDelimiters(text: string): string {
+  const lines = text.split('\n');
+  let fence = '';
+  for (let i = 0; i < lines.length - 1; i++) {
+    const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(lines[i])?.[1];
+    if (marker && (!fence || marker[0] === fence[0])) {
+      fence = fence ? '' : marker;
+      continue;
+    }
+    // A delimiter row without a pipe is a setext heading or a rule, not a table.
+    if (fence || !lines[i].includes('|') || !lines[i + 1].includes('|') || !TABLE_DELIMITER.test(lines[i + 1])) continue;
+    const width = tableCells(lines[i]).length;
+    const delimiter = tableCells(lines[i + 1]).map(cell => cell.trim());
+    if (width < 1 || delimiter.length === width) continue;
+    const indent = /^\s*/.exec(lines[i + 1])?.[0] || '';
+    lines[i + 1] = indent + '|' + Array.from({ length: width }, (_, n) => delimiter[n] || '---').join('|') + '|';
+  }
+  return lines.join('\n');
+}
+
 export type AlertKind = 'note' | 'tip' | 'important' | 'warning' | 'caution';
 
 /** Detects GitHub-style callout alert markers (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`). */
@@ -860,7 +893,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   onLink?: (url: string) => void;
 }) {
   const markdownComponents = useMemo(() => components(onLink), [onLink]);
-  const prepared = useMemo(() => normalizeMarkdownMath(visibleAnswer(text)), [text]);
+  const prepared = useMemo(() => repairTableDelimiters(normalizeMarkdownMath(visibleAnswer(text))), [text]);
   return (
     <div className={'rich-text ' + className}>
       <Markdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={REHYPE_PLUGINS} skipHtml components={markdownComponents}>
