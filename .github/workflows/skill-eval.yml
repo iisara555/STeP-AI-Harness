@@ -1,9 +1,18 @@
 name: Skill eval (old vs new)
 
-# Run by a Skill maintainer before merging a Skill change: compares the Skill on a branch with its version on the base
-# branch, case by case, with a real model. Needs the repository secrets STEP_EVAL_BASE_URL, STEP_EVAL_MODEL and
-# STEP_EVAL_KEY (and optionally STEP_EVAL_JUDGE_MODEL, STEP_EVAL_PROTOCOL). Uses model tokens on that account.
+# Compares a Skill on a branch with its version on the base branch, case by case, with a real model.
+# - Pull requests: runs by itself when a PR that changes a SKILL.md is opened or marked ready, and again whenever the
+#   label "eval" is added (no run on every push, to keep the model cost bounded). At most 5 changed Skills per run;
+#   a Skill without eval cases is listed and skipped. PRs from forks never get the secrets and are skipped.
+# - Manual: run by a Skill maintainer for one Skill (workflow_dispatch below).
+# Needs the repository secrets STEP_EVAL_BASE_URL, STEP_EVAL_MODEL and STEP_EVAL_KEY (and optionally
+# STEP_EVAL_JUDGE_MODEL, STEP_EVAL_PROTOCOL). Use a separate key with its own credit limit: it is spent on every run.
+# Without the secrets the job passes with a note, so a missing key never blocks a merge.
 on:
+  pull_request:
+    types: [opened, ready_for_review, labeled]
+    paths:
+      - 'skills/**/SKILL.md'
   workflow_dispatch:
     inputs:
       skill:
@@ -22,10 +31,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: skill-eval-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   compare:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       ((github.event.action == 'labeled' && github.event.label.name == 'eval') ||
+        (github.event.action != 'labeled' && !github.event.pull_request.draft)))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,17 +58,15 @@ jobs:
           STEP_EVAL_MODEL: ${{ secrets.STEP_EVAL_MODEL }}
           STEP_EVAL_JUDGE_MODEL: ${{ secrets.STEP_EVAL_JUDGE_MODEL }}
           STEP_EVAL_KEY: ${{ secrets.STEP_EVAL_KEY }}
+          EVENT: ${{ github.event_name }}
           SKILL: ${{ inputs.skill }}
-          BASE: ${{ inputs.base }}
+          BASE: ${{ inputs.base || format('origin/{0}', github.base_ref) }}
           CASES: ${{ inputs.cases }}
-          RUNS: ${{ inputs.runs }}
-        run: |
-          args=("$SKILL" --base "$BASE" --runs "$RUNS" --out skill-eval-report.md)
-          if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
-          node scripts/skill-eval-compare.mjs "${args[@]}"
+          RUNS: ${{ inputs.runs || '1' }}
+        run: node scripts/skill-eval-ci.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: skill-eval-report
-          path: skill-eval-report.md
+          path: skill-eval-report*.md
           if-no-files-found: ignore
