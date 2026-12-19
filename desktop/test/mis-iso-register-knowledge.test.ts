@@ -66,11 +66,25 @@ test('exact document numbers find their actual rows across small and large team 
   assert.deepEqual((await answerFor('FM-ZZ-999 ใช้ rev อะไร')).ids, [], 'unknown numbers must not retrieve a nearby revision');
 });
 
+test('the MIS check of 2026-12-14 is what the register answers for revised and new documents', async () => {
+  const cases: [string, string, RegExp][] = [
+    ['QP-DC-001 ใช้ rev อะไร', 'QP-DC-001', /\| V\.07 \| 2026-11-01 \|/],
+    ['FM-DC-003 ใช้ rev อะไร', 'FM-DC-003', /\| V\.07 \| 2026-11-01 \|/],
+    ['FM-NM-001 ใช้ rev อะไร', 'FM-NM-001', /\| V\.02 \| 2026-12-16 \|/],
+    ['QP-GA-005 ใช้ rev อะไร', 'QP-GA-005', /\| V\.00 \| 2026-12-16 \| ขั้นตอนการขอใช้บริการและการคืนรถจักรยานยนต์ \|/],
+    ['WI-LE-081 ใช้ rev อะไร', 'WI-LE-081', /\| V\.00 \| 2026-12-01 \|/],
+  ];
+  for (const [question, number, expected] of cases) {
+    const { text } = await answerFor(question);
+    assert.match(row(text, number), expected, `${question}: row ${number}`);
+  }
+});
+
 test('every matched MIS excerpt carries its snapshot date and current-source rule', async () => {
   const found = await knowledge.search('FM-AF-020 ใช้ rev อะไร');
   assert.ok(found.some(s => s.id === REGISTER));
   for (const section of found.filter(s => s.id === REGISTER)) {
-    assert.match(section.text, /2026-10-10/);
+    assert.match(section.text, /2026-12-14/);
     assert.match(section.text, /ให้ยึด MIS/);
     assert.ok(section.text.length <= 4000);
   }

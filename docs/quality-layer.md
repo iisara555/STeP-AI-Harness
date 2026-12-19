@@ -74,11 +74,11 @@ ISO REQUIREMENT
 | ISO 9001:2015 | user-confirmed current standard | External normative reference |
 | STeP Quality Policy V2 — 8 Sep 2026 | user-confirmed current | Organization policy / WHY |
 | Quality Manual QM-QM-001 V.03 | listed in STeP MIS; text **not-provided** to the Harness | ใช้ [qms-working-reference.md](knowledge/qms-working-reference.md) แทนเนื้อหา; ห้ามเดา scope 4.3; เปิดฉบับจริงจาก MIS |
-| Master List รายทีม (25 ฉบับ) | listed in STeP MIS; text **not-provided** to the Harness | ใช้ [mis-iso-document-register.md](knowledge/mis-iso-document-register.md) (สร้างจาก MIS 10 ต.ค. 2569) |
+| Master List รายทีม (25 ฉบับ) | listed in STeP MIS; text **not-provided** to the Harness | ใช้ [mis-iso-document-register.md](knowledge/mis-iso-document-register.md) (สร้างจาก MIS 14 ธ.ค. 2569) |
 | ทะเบียนเอกสาร ISO จาก STeP MIS | active-reference (generated from MIS) | เลขที่/REV/วันที่บังคับใช้/สถานะของ QM QP WI FM SD ทุกทีม |
 | Master List ฉบับทำงาน | active-reference (pointer) | ตัวชี้ไปทะเบียน MIS และตาราง QP ที่ Skill อ้างอิง |
 | แผนที่ ISO → เอกสาร STeP | active-reference (derived) | clause → QP/นโยบาย ใช้แทน QM |
-| QP-DC-001 Rev.06 | provided; listed in working Master List (text not in Harness) | Document control framework |
+| QP-DC-001 Rev.07 | provided; listed in working Master List (text not in Harness) | Document control framework |
 | QP-DC-002 Rev.02 | provided; listed in working Master List (text not in Harness) | Quality record control |
 | QP-QS-001 Rev.00 | provided; listed in working Master List (text not in Harness) | Risk/opportunity |
 | QP-QS-002 Rev.02 | provided; listed in working Master List (text not in Harness) | Nonconformity |

@@ -34,7 +34,13 @@ try {
         } catch {
             Write-Warning 'Could not refresh Defender definitions. The scan uses the definitions already installed.'
         }
-        $defender = Get-MpComputerStatus
+        try {
+            $defender = Get-MpComputerStatus
+        } catch {
+            # Seen on GitHub Windows runners: after a failed refresh the status provider fails to load. The earlier
+            # status still names the installed platform and definitions, which is all the scan below needs.
+            Write-Warning 'Could not read Defender status again after the refresh. Using the status read before it.'
+        }
         $result.definitionsVersion = $defender.AntivirusSignatureVersion
         $scanner = Join-Path $env:ProgramData "Microsoft\Windows Defender\Platform\$($defender.AMProductVersion)\MpCmdRun.exe"
         if (-not (Test-Path -LiteralPath $scanner -PathType Leaf)) {
@@ -43,12 +49,25 @@ try {
         $result.defender = 'failed'
         foreach ($target in @($installerPath, $appPath)) {
             # In custom scans this reports detections without changing the artifact being tested.
-            & $scanner -Scan -ScanType 3 -File $target -DisableRemediation
-            if ($LASTEXITCODE -ne 0) {
-                throw "Defender reported a detection or scan error (exit code $LASTEXITCODE)."
+            $scan = & $scanner -Scan -ScanType 3 -File $target -DisableRemediation 2>&1 | Out-String
+            $scanExit = $LASTEXITCODE
+            Write-Host $scan
+            if ($scanExit -ne 0) {
+                # 0x800106ba: the Defender service is not running, so nothing was scanned. Treat it like a runner
+                # without Defender; trusted-installer mode still fails below because the scan is not clean.
+                if ($scan -match 'hr = 0x800106ba') {
+                    Write-Warning 'Microsoft Defender could not scan on this runner (service not running).'
+                    $result.defender = 'unavailable'
+                    # The Actions pwsh wrapper exits with $LASTEXITCODE, which still holds the scanner's code.
+                    $global:LASTEXITCODE = 0
+                    break
+                }
+                throw "Defender reported a detection or scan error (exit code $scanExit)."
             }
         }
-        $result.defender = 'clean'
+        if ($result.defender -eq 'failed') {
+            $result.defender = 'clean'
+        }
     } else {
         $result.defender = 'unavailable'
     }
