@@ -4,6 +4,9 @@
 //
 //   node scripts/run-electron-smokes.mjs              all smokes, same order as `npm run test:electron`
 //   node scripts/run-electron-smokes.mjs --shard 2/3  every third smoke starting with the second
+//   node scripts/run-electron-smokes.mjs --shard 2/3 --lighter-first
+//                                                     shard 1 takes half a share, because CI also runs the unit
+//                                                     tests in that job
 //
 // `test:electron` stays the one list of smokes: add a smoke there and every shard picks it up. Like the `&&` chain, a
 // shard stops at its first failing smoke. Each smoke's output is folded in the CI log with its duration.
@@ -34,9 +37,14 @@ export function parseShard(value) {
   return { index, total };
 }
 
-/** Round-robin, so the slow document and receipt smokes near the end of the list land in different shards. */
-export function shardOf(smokes, { index, total }) {
-  return smokes.filter((_, position) => position % total === index - 1);
+/**
+ * Round-robin, so the slow document and receipt smokes near the end of the list land in different shards. With
+ * lighterFirst the cycle is 1, 2..n, 2..n: shard 1 gets one smoke in 2n-1 and every other shard two.
+ */
+export function shardOf(smokes, { index, total }, { lighterFirst = false } = {}) {
+  const others = Array.from({ length: total - 1 }, (_, i) => i + 2);
+  const cycle = lighterFirst && total > 1 ? [1, ...others, ...others] : [1, ...others];
+  return smokes.filter((_, position) => cycle[position % cycle.length] === index);
 }
 
 function main(argv) {
@@ -44,7 +52,7 @@ function main(argv) {
   const pkg = JSON.parse(readFileSync(join(desktopDir, 'package.json'), 'utf8'));
   const all = smokesFromScript(pkg.scripts['test:electron']);
   const shard = shardFlag === -1 ? { index: 1, total: 1 } : parseShard(argv[shardFlag + 1]);
-  const smokes = shardOf(all, shard);
+  const smokes = shardOf(all, shard, { lighterFirst: argv.includes('--lighter-first') });
   const inCi = Boolean(process.env.GITHUB_ACTIONS);
   console.log(`Electron smokes, shard ${shard.index}/${shard.total}: ${smokes.length} of ${all.length}`);
 

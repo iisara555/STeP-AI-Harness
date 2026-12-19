@@ -125,31 +125,15 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # macOS runs as parallel jobs: unit tests, and the Electron smokes split into shards by
-  # scripts/run-electron-smokes.mjs (it reads the list from `test:electron`). The job named desktop-macos-electron
-  # only collects their results, so the required check keeps its name.
-  desktop-macos-unit:
-    runs-on: macos-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: desktop
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - run: npm ci
-      - name: Verify macOS unit and evaluator boundaries
-        run: npm test
-
+  # macOS runs the Electron smokes in three parallel shards, split by scripts/run-electron-smokes.mjs (it reads the
+  # list from `test:electron`). Shard 1 also runs the unit tests and so takes fewer smokes. Three jobs, not four: the
+  # account runs at most five macOS jobs at once, shared by every pull request. The job named desktop-macos-electron
+  # only collects the results, so the required check keeps its name.
   desktop-macos-smokes:
     # Release packaging runs on macOS too. Keep its real Electron/browser smoke in main CI so
     # native WebContentsView regressions are caught before a desktop-v* tag is created.
     runs-on: macos-latest
-    # All smokes in one job took about 15 minutes; a shard takes about a third of that, plus the build and the
+    # All smokes in one job took about 15 minutes and unit tests 3; a shard takes about 7 plus setup and the
     # Electron download (a few seconds to over 3 minutes).
     timeout-minutes: 20
     strategy:
@@ -170,13 +154,16 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+      - name: Verify macOS unit and evaluator boundaries
+        if: matrix.shard == 1
+        run: npm test
       - run: npm run build
       # Electron downloads its binary on first use. Fetch it in its own step so a slow mirror cannot use up the first
       # smoke's 45-second launch timeout (playwright resolves the binary inside launch).
       - name: Download the Electron binary
         run: node -e "require('electron')"
       - name: Verify Electron chat, browser and tools on macOS
-        run: node scripts/run-electron-smokes.mjs --shard ${{ matrix.shard }}/3
+        run: node scripts/run-electron-smokes.mjs --shard ${{ matrix.shard }}/3 --lighter-first
       - name: Preserve synthetic Phase 4 failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
@@ -189,13 +176,12 @@ jobs:
 
   desktop-macos-electron:
     if: always()
-    needs: [desktop-macos-unit, desktop-macos-smokes]
+    needs: [desktop-macos-smokes]
     runs-on: ubuntu-latest
     steps:
       - name: Require macOS unit tests and every smoke shard
         env:
-          UNIT: ${{ needs.desktop-macos-unit.result }}
           SMOKES: ${{ needs.desktop-macos-smokes.result }}
         run: |
-          echo "macOS unit tests: $UNIT, Electron smokes: $SMOKES"
-          test "$UNIT" = success && test "$SMOKES" = success
+          echo "macOS unit tests and Electron smokes: $SMOKES"
+          test "$SMOKES" = success

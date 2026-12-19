@@ -21,18 +21,26 @@ test('CI smoke shards run every smoke of test:electron exactly once, in its orde
     indexes,
     Array.from({ length: total }, (_, i) => i + 1),
   );
-  assert.match(workflow, new RegExp(`--shard \\$\\{\\{ matrix\\.shard \\}\\}/${total}\\b`), 'shard total matches the matrix');
+  assert.match(
+    workflow,
+    new RegExp(`--shard \\$\\{\\{ matrix\\.shard \\}\\}/${total} --lighter-first\\b`),
+    'shard total matches the matrix',
+  );
+  assert.match(workflow, /if: matrix\.shard == 1\n\s+run: npm test/, 'the lighter shard runs the macOS unit tests');
 
-  const picked = indexes.flatMap(index => shardOf(all, { index, total }));
-  assert.deepEqual([...picked].sort(), [...all].sort());
-  for (const index of indexes) {
-    const part: string[] = shardOf(all, { index, total });
-    assert.deepEqual(
-      part,
-      [...part].sort((a, b) => all.indexOf(a) - all.indexOf(b)),
-      'a shard keeps the listed order',
-    );
-    assert.ok(Math.abs(part.length - all.length / total) < 1, 'shards are even');
+  for (const lighterFirst of [false, true]) {
+    const parts: string[][] = indexes.map(index => shardOf(all, { index, total }, { lighterFirst }));
+    assert.deepEqual(parts.flat().sort(), [...all].sort(), 'every smoke runs exactly once');
+    for (const part of parts) {
+      assert.deepEqual(
+        part,
+        [...part].sort((a, b) => all.indexOf(a) - all.indexOf(b)),
+        'a shard keeps the listed order',
+      );
+    }
+    const share = lighterFirst ? [1, ...Array(total - 1).fill(2)] : Array(total).fill(1);
+    const units = share.reduce((sum, n) => sum + n, 0);
+    parts.forEach((part, i) => assert.ok(Math.abs(part.length - (all.length * share[i]) / units) < 2, `shard ${i + 1} size`));
   }
 });
 
