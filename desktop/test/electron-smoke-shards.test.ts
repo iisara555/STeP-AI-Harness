@@ -12,7 +12,7 @@ test('CI smoke shards run every smoke of test:electron exactly once, in its orde
   assert.equal(new Set(all).size, all.length, 'no smoke listed twice');
   for (const smoke of all) assert.ok(existsSync(new URL(`../${smoke}`, import.meta.url)), smoke);
 
-  const workflow = readFileSync(new URL('../../.github/workflows/validate.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../../.github/workflows/validate.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const shards = workflow.match(/shard: \[([\d, ]+)\]/);
   assert.ok(shards, 'validate.yml lists the macOS smoke shards');
   const indexes = shards[1].split(',').map(Number);
