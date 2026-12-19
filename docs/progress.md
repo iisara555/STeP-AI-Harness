@@ -8,6 +8,12 @@ _Last updated: 2026-12-19_
 
 ## In flight
 
+- **Skill eval on pull requests (2026-12-19).** `skill-eval.yml` now also runs by itself when a PR that changes a
+  `SKILL.md` is opened or marked ready, or gets the label `eval` (not on every push, to bound model cost; at most 5
+  Skills per run; Skills without eval cases are listed and skipped) through `scripts/skill-eval-ci.mjs`. Without the
+  secrets it passes with a note. **Waits on the owner:** a separate OpenRouter key with its own credit limit, and the
+  repository secrets `STEP_EVAL_BASE_URL`, `STEP_EVAL_MODEL`, `STEP_EVAL_KEY` (+ optional `STEP_EVAL_JUDGE_MODEL`).
+
 - **Meeting summary: tasks without an owner (2026-12-19).** First real A/B of #527 (`skill-eval.yml`, DeepSeek V4.1 Flash, 3 runs, main vs 28027e6): overall 44% → 44%, worse on `missing-owner` (78% → 56%: owner cell not `รอยืนยัน`, not listed as pending). The short template now says so explicitly. The `Source` column assertions in `evals/skills/meeting-summary.json` still expect the 6-column table that #527 removed on the owner's request; whether to keep a source reference is the owner's call.
 
 - **Faster CI (2026-12-19).** The macOS check (about 20 minutes, the slowest) now runs as three parallel Electron smoke shards (shard 1 also runs the unit tests and takes fewer smokes; three jobs because the account runs at most five macOS jobs at once); `desktop/scripts/run-electron-smokes.mjs` splits the `test:electron` list, so that script stays the one list of smokes. The job `desktop-macos-electron` only collects the results, so the required check keeps its name. A new push to a pull request cancels its older run, and Windows turns off Defender real-time scanning before `npm ci`. No check removed. Optional, owner's call: run the Windows App Certification Kit (about 8 of the MSIX job's 16 minutes) only when packaging files change.
