@@ -49,12 +49,23 @@ try {
         $result.defender = 'failed'
         foreach ($target in @($installerPath, $appPath)) {
             # In custom scans this reports detections without changing the artifact being tested.
-            & $scanner -Scan -ScanType 3 -File $target -DisableRemediation
-            if ($LASTEXITCODE -ne 0) {
-                throw "Defender reported a detection or scan error (exit code $LASTEXITCODE)."
+            $scan = & $scanner -Scan -ScanType 3 -File $target -DisableRemediation 2>&1 | Out-String
+            $scanExit = $LASTEXITCODE
+            Write-Host $scan
+            if ($scanExit -ne 0) {
+                # 0x800106ba: the Defender service is not running, so nothing was scanned. Treat it like a runner
+                # without Defender; trusted-installer mode still fails below because the scan is not clean.
+                if ($scan -match 'hr = 0x800106ba') {
+                    Write-Warning 'Microsoft Defender could not scan on this runner (service not running).'
+                    $result.defender = 'unavailable'
+                    break
+                }
+                throw "Defender reported a detection or scan error (exit code $scanExit)."
             }
         }
-        $result.defender = 'clean'
+        if ($result.defender -eq 'failed') {
+            $result.defender = 'clean'
+        }
     } else {
         $result.defender = 'unavailable'
     }
