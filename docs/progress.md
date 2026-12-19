@@ -8,6 +8,8 @@ _Last updated: 2026-12-19_
 
 ## In flight
 
+- **Receipt review.** The result now leads with the next check, shows the difference for an existing subtotal plus VAT mismatch, and offers an editable question for Finance. No messages are sent. Eligibility stays REVIEW pending approved sources and a trusted decision for the receipt revision. See [activation gates](finance-receipt-verification.md). Awaiting staff feedback on the layout.
+
 - **Skill eval on pull requests (2026-12-19).** `skill-eval.yml` now also runs by itself when a PR that changes a
   `SKILL.md` is opened or marked ready, or gets the label `eval` (not on every push, to bound model cost; at most 5
   Skills per run; Skills without eval cases are listed and skipped) through `scripts/skill-eval-ci.mjs`. Without the
