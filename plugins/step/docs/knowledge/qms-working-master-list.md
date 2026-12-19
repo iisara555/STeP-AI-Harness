@@ -1,6 +1,6 @@
 # Master Document List ฉบับทำงาน → ใช้ทะเบียนจาก STeP MIS
 
-**สถานะ:** หน้าตัวชี้ทางของ STeP AI **ไม่ใช่เอกสารควบคุม** รายการเลขที่ REV และวันที่บังคับใช้ของเอกสารระบบคุณภาพทุกทีมย้ายไปอยู่ที่ [ทะเบียนเอกสารระบบคุณภาพ ISO จาก STeP MIS](mis-iso-document-register.md) แล้ว (ดึงข้อมูลเมื่อ 10 ต.ค. 2569)
+**สถานะ:** หน้าตัวชี้ทางของ STeP AI **ไม่ใช่เอกสารควบคุม** รายการเลขที่ REV และวันที่บังคับใช้ของเอกสารระบบคุณภาพทุกทีมย้ายไปอยู่ที่ [ทะเบียนเอกสารระบบคุณภาพ ISO จาก STeP MIS](mis-iso-document-register.md) แล้ว (ดึงข้อมูลเมื่อ 14 ธ.ค. 2569)
 **ทะเบียน:** [`../../manifest/documents.yaml`](../../manifest/documents.yaml) → `qms-working-master-list` (ทะเบียน MIS คือ `mis-iso-document-register`)
 **ผู้ดูแล:** ผู้ดูแล STeP AI ร่วมกับ QS · ดึงทะเบียนจาก MIS ใหม่เมื่อ QS แจ้งเวียนจาก `iso@step.cmu.ac.th`
 
@@ -25,11 +25,11 @@
 
 ## QP ระบบคุณภาพที่ Skill อ้างอิง
 
-ตารางนี้โยงเลขเอกสารกับรายการใน `../../manifest/documents.yaml` ที่ Skill ใช้ REV และวันที่ตรงกับ MIS ณ 10 ต.ค. 2569 ฉบับล่าสุดดูใน [ทะเบียน MIS](mis-iso-document-register.md)
+ตารางนี้โยงเลขเอกสารกับรายการใน `../../manifest/documents.yaml` ที่ Skill ใช้ REV และวันที่ตรงกับ MIS ณ 14 ธ.ค. 2569 ฉบับล่าสุดดูใน [ทะเบียน MIS](mis-iso-document-register.md)
 
 | เลขเอกสาร | Rev. | ชื่อ | มีผล | ทะเบียน |
 | --- | --- | --- | --- | --- |
-| QP-DC-001 | 06 | การควบคุมเอกสารและข้อมูล | 1 เม.ย. 2569 | `qs-doc-control-procedure` |
+| QP-DC-001 | 07 | การควบคุมเอกสารและข้อมูล | 1 พ.ย. 2569 | `qs-doc-control-procedure` |
 | QP-DC-002 | 02 | การควบคุมบันทึกคุณภาพ | 1 ก.ย. 2566 | `qms-quality-record-control` |
 | QP-QS-001 | 00 | การวิเคราะห์และการจัดการความเสี่ยง | 16 เม.ย. 2566 | `qms-risk-management` |
 | QP-QS-002 | 02 | การปฏิบัติงานที่เกิดข้อผิดพลาด | 1 ก.ค. 2568 | `qms-nonconformity` |

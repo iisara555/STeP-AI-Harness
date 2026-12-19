@@ -122,10 +122,10 @@ test('CLI takes the extract path as an argument and writes the register file', (
 test('the committed MIS register is safe to publish and fits the knowledge search', () => {
   const md = readFileSync(REGISTER, 'utf8');
   assert.doesNotMatch(md, URLISH);
-  assert.ok(md.includes('STeP MIS') && md.includes('2026-10-10'));
-  // 344 rows carry the MIS marker (ยกเลิกการใช้งาน). A substring count of "ยกเลิก" gives 345 because FM-LE-221
+  assert.ok(md.includes('STeP MIS') && md.includes('2026-12-14'));
+  // 345 rows carry the MIS marker (ยกเลิกการใช้งาน). A substring count of "ยกเลิก" gives one more because FM-LE-221
   // "ใบคำขอยกเลิกค่าบริการ (งานภายใน)" is an active form whose title merely contains the word.
-  for (const count of ['Master List 25', 'QM 7', 'QP 134', 'WI 317', 'FM 652', 'SD 82', 'รวม 1,217', 'ใช้อยู่ 873', 'ยกเลิก 344']) {
+  for (const count of ['Master List 25', 'QM 7', 'QP 135', 'WI 332', 'FM 655', 'SD 82', 'รวม 1,236', 'ใช้อยู่ 891', 'ยกเลิก 345']) {
     assert.ok(md.includes(count), `header count ${count}`);
   }
   assert.match(rowOf(md, 'FM-LE-221'), /ใบคำขอยกเลิกค่าบริการ[^|]*\| ใช้อยู่ \|$/);
@@ -142,7 +142,7 @@ test('the committed MIS register is safe to publish and fits the knowledge searc
 });
 
 test('the committed register matches a regeneration from the private extract when it is available', { skip: !process.env.MIS_ISO_EXTRACT && 'set MIS_ISO_EXTRACT to the private extract to check' }, () => {
-  execFileSync(process.execPath, [SCRIPT, process.env.MIS_ISO_EXTRACT, '--captured', '2026-10-10', '--out', REGISTER, '--check'], { stdio: 'pipe' });
+  execFileSync(process.execPath, [SCRIPT, process.env.MIS_ISO_EXTRACT, '--captured', '2026-12-14', '--out', REGISTER, '--check'], { stdio: 'pipe' });
 });
 
 test('the MIS register is registered and shipped everywhere a knowledge document must be', () => {
