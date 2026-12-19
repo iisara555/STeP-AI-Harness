@@ -58,6 +58,8 @@ try {
                 if ($scan -match 'hr = 0x800106ba') {
                     Write-Warning 'Microsoft Defender could not scan on this runner (service not running).'
                     $result.defender = 'unavailable'
+                    # The Actions pwsh wrapper exits with $LASTEXITCODE, which still holds the scanner's code.
+                    $global:LASTEXITCODE = 0
                     break
                 }
                 throw "Defender reported a detection or scan error (exit code $scanExit)."
