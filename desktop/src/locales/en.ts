@@ -4249,6 +4249,12 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'คำตอบตรงรูปแบบที่ขอ ใช้คำไทยง่าย ๆ และขอตรวจร่างแล้วได้รายการจุดที่ต้องแก้':
+    'Answers follow the shape you ask for in plain Thai, and a draft check returns a list of fixes.',
+  'ผู้ช่วยของฉันสรุปเรื่องสำคัญให้ก่อน กดดูงาน อีเมล และร่างที่เหลือได้เมื่อพร้อม':
+    'My assistant shows one priority first. Expand the remaining tasks, emails and drafts when you need them.',
+  'ทะเบียนเอกสาร ISO รอบ 14 ธ.ค. 2569 (QP-DC-001 REV 07)':
+    'ISO document register as of 14 December 2026 (QP-DC-001 REV 07).',
   'ผู้ช่วยของฉันจัดเรื่องที่ควรทำก่อน อ่านคำเชิญพร้อมเช็กลิสต์ และร่างแผนวันนี้ให้ตรวจเอง':
     'My assistant puts what to do first at the top, reads an invitation into a checklist and drafts today’s plan for you to review.',
   'ตรวจใบเสร็จ: เห็นร้าน วันที่ เลขที่ และยอดก่อน แล้วเน้นเฉพาะจุดที่ต้องตรวจเทียบ':
