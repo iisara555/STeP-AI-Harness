@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## In flight
+
+- **Faster CI (2026-12-19).** The macOS check (about 20 minutes, the slowest) now runs unit tests and three Electron smoke shards in parallel; `desktop/scripts/run-electron-smokes.mjs` splits the `test:electron` list, so that script stays the one list of smokes. The job `desktop-macos-electron` only collects the results, so the required check keeps its name. A new push to a pull request cancels its older run, and Windows turns off Defender real-time scanning before `npm ci`. No check removed. Optional, owner's call: run the Windows App Certification Kit (about 8 of the MSIX job's 16 minutes) only when packaging files change.
 
 - **ทะเบียน MIS รอบ 14 ธ.ค. 2569 (2026-12-18, draft).** สร้าง `mis-iso-document-register` ใหม่จาก extract MIS 14 ธ.ค. 2569 ด้วย `scripts/generate-mis-iso-register.mjs` (ไม่แก้ทะเบียนด้วยมือ): QP-DC-001 และ FM-DC-003 V.07 (1 พ.ย. 2569), FM-NM-001 V.02 และ QP-GA-005 V.00 ใหม่ (16 ธ.ค. 2569), รวมถึงรายการ LES/FOOD FABR ที่ MIS ยืนยันแล้ว (FM-LE-076 V.01, FM-LE-084 V.02, FM-FF-003 V.03, WI-LE-067–081 ยกเว้น 070, FM-LE-228–230, WI-LE-051 ยกเลิก) MIS ไม่มีหมวด ED จึงไม่มี ED-LE-088–095 ในทะเบียน `qp-dc-001.md` ถอดเป็น REV 07 จาก PDF ที่เจ้าของส่งมา 18 ธ.ค. 2569: เทียบข้อความกับ REV 06 ทั้งฉบับแล้ว ต่างกันแค่ตาราง 4.1.3 (จ.) เพิ่ม IFAC ตัวย่อ FA ลำดับสำเนา 27 และแถวประวัติ REV 07
 
