@@ -281,7 +281,7 @@ test("STeP catalog tools query MIS register, AFP rules, and filter out restricte
       params: { name: "step_mis_lookup", arguments: { code: "FM-AF-014" } },
     });
     const fm = JSON.parse(fmRes.json.result.content[0].text);
-    assert.equal(fm.fetchedAt, "2026-10-10");
+    assert.equal(fm.fetchedAt, "2026-12-14");
     assert.equal(fm.entries[0].code, "FM-AF-014");
     assert.equal(fm.entries[0].rev, "V.02");
     assert.equal(fm.entries[0].active, true);
