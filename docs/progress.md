@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-19_
 
 ## In flight
+
+- **Simpler answers for first-time staff (2026-12-19).** Owner reviewed nine real :10000 answers as a first-time user (memo draft 6/10, draft check 4/10): Skill vocabulary, six columns when three were asked for, a redraft when a list of fixes was asked for, and three different blank counts. Chat now gets an answer-shape rule after the Skill instructions; meeting-summary, document-review and thai-official-documents (chat drafts) use Thai labels and short default shapes; a check request beside a draft is a side question; `draftBlanks` is the one blank count. Synthetic checks here; live before/after scoring with Webapp `eval/answer-quality` (target > 8.5) pending. Web needs a release + pin bump for the engine part.
 
 - **Meeting card in progress (2026-12-18).** Owner's phone screenshot of the web assistant: same card code as Desktop, so Desktop gets the same fix (place shown once, advice for a meeting under way, fewer repeated words). Web layout fix is web-only (Webapp PR). Synthetic checks only; no release.
 
