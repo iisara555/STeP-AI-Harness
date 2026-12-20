@@ -4275,6 +4275,12 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'ร่างที่ยังมีจุดต้องยืนยันส่งออกเป็น “ร่าง” พร้อมรายการที่ต้องยืนยันแยกตามความสำคัญ และส่งออกไม่ได้ระหว่าง AI ยังเขียน':
+    'A draft with items to confirm exports as a labelled draft with those items grouped by importance, and export waits until the AI finishes writing.',
+  'สรุปประชุมแยกมติ ข้อเสนอ และสิ่งที่ยังต้องยืนยัน ไม่เติมสิ่งที่บันทึกไม่ได้บอก':
+    'Meeting summaries separate decisions, proposals and what still needs confirming, and add nothing the notes do not say.',
+  'ใบเบิก FM-AF-014 บอกช่องที่ขาดและยอดที่ไม่ตรงก่อนส่งออก Word ตรวจใบเสร็จขึ้นจุดที่ต้องตรวจก่อน':
+    'The FM-AF-014 voucher lists missing fields and totals that do not match before Word export, and receipt review leads with the next check.',
   'คำตอบตรงรูปแบบที่ขอ ใช้คำไทยง่าย ๆ และขอตรวจร่างแล้วได้รายการจุดที่ต้องแก้':
     'Answers follow the shape you ask for in plain Thai, and a draft check returns a list of fixes.',
   'ผู้ช่วยของฉันสรุปเรื่องสำคัญให้ก่อน กดดูงาน อีเมล และร่างที่เหลือได้เมื่อพร้อม':
