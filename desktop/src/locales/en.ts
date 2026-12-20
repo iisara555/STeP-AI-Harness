@@ -4275,6 +4275,10 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'คำตอบไม่แสดงโค้ดคำขอเปิดเอกสารดิบอีก เมื่อ AI เขียนคำขอปนมากับข้อความ แอปจะเปิดเอกสารให้แล้วตอบต่อ':
+    'Answers no longer show raw lookup JSON; when the AI writes a document lookup beside text, the app opens it and continues.',
+  'คำถามสั้นเรื่อง STeP เปิดอ่านเอกสารได้อีกหนึ่งรอบ พร้อมคำแนะนำเมื่อขอเอกสารผิดรูปแบบ แทนที่จะตอบว่ารอยืนยัน':
+    'Short STeP questions get one more document read and a hint after a malformed request instead of giving up.',
   'ร่างที่ยังมีจุดต้องยืนยันส่งออกเป็น “ร่าง” พร้อมรายการที่ต้องยืนยันแยกตามความสำคัญ และส่งออกไม่ได้ระหว่าง AI ยังเขียน':
     'A draft with items to confirm exports as a labelled draft with those items grouped by importance, and export waits until the AI finishes writing.',
   'สรุปประชุมแยกมติ ข้อเสนอ และสิ่งที่ยังต้องยืนยัน ไม่เติมสิ่งที่บันทึกไม่ได้บอก':
