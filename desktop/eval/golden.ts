@@ -7,6 +7,9 @@ import { runGovernedDraft } from '../../src/modules/runner/index.js';
  *   STEP_EVAL_APPROVE_LIVE=1 STEP_EVAL_PROVIDER=claude|openai|gemini STEP_EVAL_API_KEY=... [STEP_EVAL_MODEL=...] [STEP_EVAL_RUNS=1] \
  *   [STEP_EVAL_ONLY=TOR-SYN-01,MIN-SYN-01] npm run eval:golden
  *
+ * Organization AI gateway: STEP_EVAL_PROVIDER=compatible STEP_EVAL_BASE_URL=http://127.0.0.1:8788/v1 STEP_EVAL_MODEL=<gateway model>
+ * (see eval/runtime.ts).
+ *
  * The key is read from the environment only and is never written to the report. Each call uses a
  * throwaway runtime home. An explicitly named Claude subscription profile is used only for auth;
  * native tools, settings discovery, MCP and plugins remain disabled by the provider adapter.
