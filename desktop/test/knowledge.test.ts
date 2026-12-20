@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { Store } from '../electron/store';
-import { WorkService, type Harness } from '../electron/service';
+import { DIRECT_LOOKUP_TURNS, WorkService, type Harness } from '../electron/service';
 import {
   OrganizationKnowledge,
   MATCH_THRESHOLD,
@@ -181,8 +181,10 @@ test('short organization lookups use current evidence and stop before searching 
       store.save(previous);
       await work.run(session.id, question, '', true, undefined, 'chat');
       const done = store.session(session.id);
-      assert.deepEqual(executed, ['reference'], question);
-      assert.ok(done.runs?.at(-1)?.steps[0].attempts! <= 4, question);
+      // Bounded: the refused workspace search uses a turn, then at most two reads (DIRECT_LOOKUP_TURNS 4, the last
+      // turn only answers), so a model that keeps asking for unrelated references still stops.
+      assert.deepEqual(executed, ['reference', 'reference'], question);
+      assert.ok(done.runs?.at(-1)?.steps[0].attempts! <= DIRECT_LOOKUP_TURNS + 1, question);
       assert.equal(done.status, 'review', question);
       assert.match(done.messages.at(-1)!.text, /ยังยืนยัน/);
       assert.doesNotMatch(captured.prompt, /RUN-HISTORY-EXAMPLE/);

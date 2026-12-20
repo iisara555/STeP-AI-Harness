@@ -302,7 +302,9 @@ function skillRegistryText(entries: { name: string; description?: string }[]) {
 }
 const KNOWLEDGE_RULE =
   'STeP knowledge registry: ID | title | short purpose. <organization_knowledge> holds matching excerpts; a document under § ทั้งฉบับ is given complete, so answer from it without opening it again. If they do not answer the question, use reference(input=ID,args.action=outline) for headings, then reference(input=ID,args.section=heading) for a section, or reference(input=ID) to read the document. The index may show only the top three matching documents plus mandatory references; use reference(input="",args.action=catalog) for the complete readable index if needed. Read the relevant registered source before saying the documents do not cover it.';
-const DIRECT_LOOKUP_TURNS = 3;
+// The last turn writes the answer and never runs tools, so 4 turns leave 3 for reads: outline, a section, and one
+// correction when a read fails (3 left only one read after the outline; an HR answer gave up on 2026-12-20).
+export const DIRECT_LOOKUP_TURNS = 4;
 const DIRECT_LOOKUP_READS = 4;
 const DIRECT_LOOKUP_TOOLS =
   'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, such as {"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most four references and then answer.';

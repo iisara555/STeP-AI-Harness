@@ -222,6 +222,8 @@ export function toolRemediationHint(_tool: string, failureCode: string, _request
       return 'Invalid Google Workspace parameters or body. Pass a plain ID (never a full URL). For Sheets: values must match the exact A1 or A1:B2 rectangle (max 500 rows per range / 5,000 cells and 220,000 tool argument characters), use valueInputOption "RAW" or "USER_ENTERED", and pass ranges[] whenever includeGridData=true. Inspect exact schemas via google_workspace(input="", args={"action":"list"}).';
     case 'GOOGLE_OUTPUT_LIMIT':
       return 'The Google API response exceeded the host size limit. Request a smaller cell range (for example A1:Z300) or omit includeGridData and fetch ranges in chunks.';
+    case 'REFERENCE_UNAVAILABLE':
+      return 'input must be a registered document ID from the registry, not a result ID, page offset or file name. For one section use reference(input=document ID,args.section=heading from the outline); for the next page of an earlier result use read_remaining(input=result ID,args.offset=nextOffset); reference(input="",args.action=catalog) lists readable documents.';
     case 'TOOL_FAILED':
       return 'The tool failed. Check the argument types and the workspace state before trying a different approach.';
     default:
