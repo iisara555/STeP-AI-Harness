@@ -110,3 +110,22 @@ test('Lightweight Privacy Gate', async (t) => {
     assert.ok(!state.feedback[0].note.includes('demo.person@example.com'));
   });
 });
+
+test('a name label followed by an instruction or a blank is a placeholder, not a name', () => {
+  // Seen in a live draft check: "บรรทัดลงชื่อ: เติมชื่อผู้ลงนาม…" came back as "บรรทัดลง[ชื่อบุคคลถูกปิดบัง]".
+  for (const line of [
+    '- **บรรทัดลงชื่อ:** เติมชื่อผู้ลงนามและตำแหน่ง',
+    'ลงชื่อ: เติมชื่อผู้ลงนามและตำแหน่ง',
+    'ชื่อผู้ติดต่อ: [ชื่อผู้ติดต่อ]',
+    'ชื่อ: รอยืนยัน',
+    'ชื่อ-นามสกุล: ......................',
+    'Full name: ____',
+  ]) {
+    assert.equal(redactPrivacyText(line).redactedText, line, line);
+  }
+  // Real names after the same labels are still masked.
+  for (const line of ['ลงชื่อ: สมชาย ใจดี', '**ลงชื่อ:** สมชาย ใจดี', 'ชื่อผู้ติดต่อ: สมหญิง รักงาน', 'Full name: Somchai Jaidee']) {
+    const masked = redactPrivacyText(line).redactedText;
+    assert.ok(masked.includes('[ชื่อบุคคลถูกปิดบัง]') && !/สมชาย|สมหญิง|Somchai/.test(masked), masked);
+  }
+});

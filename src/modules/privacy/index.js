@@ -21,7 +21,9 @@ const PATTERNS = [
     id: 'person-name',
     label: 'ชื่อบุคคล',
     class: 'restricted',
-    regex: /(?:ชื่อ(?:พนักงาน|ผู้รับบริการ|บุคคล|ผู้ติดต่อ|จริง|[ -]นามสกุล)?|นามสกุล|ผู้เข้าอบรม|ผู้สมัคร)\s*[:：]\s*[^\r\n,;|\t]{1,120}|\b(?:employee\s*name|full\s*name|contact\s*name|first\s*name|last\s*name|surname)\s*[:：]\s*[^\r\n,;|\t]{1,120}/gi,
+    // A label followed by an instruction or a blank ("ลงชื่อ: เติมชื่อผู้ลงนาม", "ชื่อ: [ชื่อผู้ติดต่อ]") is a
+    // placeholder, not a name; masking it cut the rest of the line out of answers and draft checks.
+    regex: /(?:ชื่อ(?:พนักงาน|ผู้รับบริการ|บุคคล|ผู้ติดต่อ|จริง|[ -]นามสกุล)?|นามสกุล|ผู้เข้าอบรม|ผู้สมัคร)\s*[:：]\s*(?![*\s]*(?:เติม|ระบุ|กรอก|ใส่|เว้น|รอยืนยัน|ยังไม่|ไม่ระบุ|\[|…|\.{2}|_{2}))[^\r\n,;|\t]{1,120}|\b(?:employee\s*name|full\s*name|contact\s*name|first\s*name|last\s*name|surname)\s*[:：]\s*(?![*\s]*(?:\[|…|\.{2}|_{2}))[^\r\n,;|\t]{1,120}/gi,
     replacement: '[ชื่อบุคคลถูกปิดบัง]',
   },
   {
