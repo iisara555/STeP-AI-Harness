@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ToolLoop, TOOL_RULES, FAILED_TURNS, toolRemediationHint, type LoopHost } from '../electron/tool-loop';
 import { compact } from '../electron/compact';
-import { DIRECT_LOOKUP_TURNS } from '../electron/service';
+import { DIRECT_LOOKUP_TOOLS, DIRECT_LOOKUP_TURNS } from '../electron/service';
 import { errorText } from '../src/messages';
-import { brokenRequests, loopRequests, visibleStream } from '../src/tools';
+import { brokenRequests, loopRequests, visibleStream, withoutLooseRequests } from '../src/tools';
 const request = (tool: string, input = '', args?: unknown) => '```step-tool\n' + JSON.stringify({ tool, input, args }) + '\n```';
 const signal = () => new AbortController().signal;
 test('agent file rules explain bounded search and exact staged patches with localized errors', () => {
@@ -81,7 +81,9 @@ test('a reply that is only a tool request in a json fence or bare JSON is a requ
   const call = JSON.stringify({ tool: 'reference', input: 'hr-personnel-welfare-2569' }, null, 2);
   for (const reply of ['```json\n' + call + '\n```', '```\n' + call + '\n```', call, '\n ```json\n' + call + '\n```\n'])
     assert.deepEqual(loopRequests(reply), [{ tool: 'reference', input: 'hr-personnel-welfare-2569' }], reply);
-  assert.equal(loopRequests('ตัวอย่างคำขอ:\n```json\n' + call + '\n```').length, 0);
+  // A fenced request for a tool that changes something, after text, is not run (a read-only lookup is: see below).
+  const write = JSON.stringify({ tool: 'changes', input: 'a.md', content: 'x' }, null, 2);
+  assert.equal(loopRequests('ตัวอย่างคำขอ:\n```json\n' + write + '\n```').length, 0);
   assert.equal(loopRequests('```json\n{"tool":"delete","input":"a"}\n```').length, 0);
   assert.equal(loopRequests('```json\n{"name":"x"}\n```').length, 0);
   // When step-tool fences are present, other fences are left alone.
@@ -117,8 +119,7 @@ test('several bare JSON requests, one per line, are all requests (DeepSeek on th
     loopRequests('{"tool":"reference","input":"a { \\" } b"}\n{"tool":"reference","input":"c"}').map(r => r.input),
     ['a { " } b', 'c'],
   );
-  // Not requests: text after the JSON, a fenced example after text, an unknown tool, JSON with no tool key.
-  assert.equal(loopRequests(lines + '\nแล้วจะสรุปให้ครับ').length, 0);
+  // Not requests: a fence holding several requests after text, an unknown tool, JSON with no tool key.
   assert.equal(loopRequests('ตัวอย่าง:\n```json\n' + lines + '\n```').length, 0);
   assert.equal(loopRequests('{"tool":"delete","input":"a"}\n{"tool":"wipe","input":"b"}').length, 0);
   assert.equal(visibleStream('ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ\n' + lines), 'ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ');
@@ -150,6 +151,76 @@ test('a short STeP question can read the outline, fix a failed read and read the
   assert.match(prompts[2], /REFERENCE_UNAVAILABLE/);
   assert.match(prompts[2], /registered document ID[\s\S]*read_remaining/);
   assert.equal(result, replies[3]);
+});
+test("a read-only lookup on its own line among the model's words is run, never shown as the answer (HR channels, 2026-12-20)", () => {
+  const line = '{"tool":"reference","input":"hr-service-channels","args":{"action":"outline"}}';
+  const expected = [{ tool: 'reference', input: 'hr-service-channels', args: { action: 'outline' } }];
+  for (const reply of [
+    line + '\nรอสักครู่นะครับ',
+    'ขอเปิดเอกสารช่องทางติดต่อ HR ก่อนครับ\n\n' + line + '\n\nแล้วจะสรุปให้ครับ',
+    'ขอเปิดเอกสารก่อนครับ\n```json\n' + line + '\n```',
+    '<think>ต้องดูหัวข้อก่อน</think>\nขอดูก่อน\n' + line + '\nเดี๋ยวสรุปให้',
+  ]) {
+    assert.deepEqual(loopRequests(reply), expected, reply);
+    assert.deepEqual(brokenRequests(reply), [], reply);
+  }
+  // Inside a ``` code example that is not json (or in a sentence) it stays text.
+  assert.equal(loopRequests('ตัวอย่าง:\n```text\n' + line + '\n```\nจบ').length, 0);
+  assert.equal(loopRequests('พิมพ์ `' + line + '` ได้').length, 0);
+});
+test('the short STeP question rules show a step-tool fence the loop reads, and say never json', () => {
+  const example = /```step-tool\n[\s\S]*?\n```/.exec(DIRECT_LOOKUP_TOOLS)![0];
+  assert.deepEqual(loopRequests(example.replace('<document ID>', 'hr-service-channels').replace('<heading>', 'ช่องทางหลัก')), [
+    { tool: 'reference', input: 'hr-service-channels', args: { section: 'ช่องทางหลัก' } },
+  ]);
+  assert.match(DIRECT_LOOKUP_TOOLS, /never json/);
+});
+test('a request that changes something, written bare inside a longer answer, is not run but sent back and never shown', () => {
+  const terminal = '{"tool":"terminal","input":"npm test"}';
+  const reply = 'จะรันเทสต์ให้ครับ\n' + terminal + '\nรอผลสักครู่';
+  assert.equal(loopRequests(reply).length, 0);
+  assert.equal(brokenRequests(reply).length, 1);
+  assert.match(brokenRequests(reply)[0], /"terminal".*step-tool fence/);
+  assert.equal(withoutLooseRequests(reply), 'จะรันเทสต์ให้ครับ\nรอผลสักครู่');
+  // Next to step-tool fences, the bare one is not run either, and is reported.
+  const mixed = request('files', 'a.md') + '\n' + terminal;
+  assert.deepEqual(
+    loopRequests(mixed).map(r => r.tool),
+    ['files'],
+  );
+  assert.equal(brokenRequests(mixed).length, 1);
+  // Ordinary JSON data with a "tool" key, and answers without requests, are left alone.
+  const data = 'ข้อมูล:\n{"tool":"hammer","weight":2}';
+  assert.deepEqual([brokenRequests(data), withoutLooseRequests(data)], [[], data]);
+});
+test('the HR channels lookup written before "รอสักครู่" is read and the next reply is the answer', async () => {
+  const read: string[] = [];
+  const loop = new ToolLoop(host({ execute: async r => (read.push(r.input), '# ช่องทางติดต่อ HR\n## ช่องทางหลัก') }));
+  const replies = [
+    'ขอเปิดเอกสารก่อนครับ\n{"tool":"reference","input":"hr-service-channels","args":{"action":"outline"}}\nรอสักครู่',
+    'ติดต่อฝ่ายบุคคลได้ทางช่องทางหลักตามเอกสาร hr-service-channels',
+  ];
+  let turn = 0;
+  const result = await loop.run('ติดต่อ HR ช่องทางไหน', async () => replies[turn++], signal());
+  assert.deepEqual(read, ['hr-service-channels']);
+  assert.equal(result, replies[1]);
+});
+test('a bare request the loop cannot run is sent back, and if it stays, the answer drops the raw line', async () => {
+  const prompts: string[] = [];
+  const reply = 'ผลตรวจล่าสุดผ่านครับ\n{"tool":"terminal","input":"npm test"}\nสรุป: พร้อมส่ง';
+  const loop = new ToolLoop(host({ execute: async () => assert.fail('nothing runs') }));
+  const result = await loop.run('ตรวจให้หน่อย', async p => (prompts.push(p), reply), signal());
+  assert.match(prompts[1], /INVALID_TOOL_REQUEST/);
+  assert.equal(result, 'ผลตรวจล่าสุดผ่านครับ\nสรุป: พร้อมส่ง');
+});
+test('past the deadline, a bare request with text is refused and the text goes out without the raw line', async () => {
+  const loop = new ToolLoop(host({ deadline: () => true, execute: async () => assert.fail('nothing runs past the deadline') }));
+  const result = await loop.run(
+    'q',
+    async () => 'สรุปจากที่อ่านแล้ว: ติดต่อทางอีเมล\n{"tool":"reference","input":"hr-service-channels","args":{"action":"outline"}}',
+    signal(),
+  );
+  assert.equal(result, 'สรุปจากที่อ่านแล้ว: ติดต่อทางอีเมล');
 });
 test('a model that fences its tool request as json still gets the document and then answers', async () => {
   const read: string[] = [];

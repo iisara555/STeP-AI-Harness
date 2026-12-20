@@ -7,6 +7,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 ## Unreleased
 
 - คำถามสั้นเรื่อง STeP (เช่น ช่องทางติดต่อ HR) เปิดเอกสารได้อีกหนึ่งครั้ง เมื่อขอเอกสารผิดรูปแบบ AI ได้คำแนะนำวิธีขอให้ถูก แล้วอ่านหัวข้อที่ต้องการต่อได้ แทนที่จะตอบว่า "รอยืนยัน"
+- คำตอบไม่เป็นบรรทัด `{"tool":...}` ดิบอีก: เมื่อ AI เขียนคำขอเปิดเอกสารต่อท้ายข้อความสั้น ๆ หรือในกรอบ json แอปจะเปิดเอกสารให้แล้วตอบต่อ คำขออื่นที่เขียนผิดแบบจะถูกส่งกลับให้ AI เขียนใหม่ และไม่แสดงในคำตอบ
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้

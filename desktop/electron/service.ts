@@ -25,7 +25,7 @@ import { Store } from './store';
 import { ProviderSession, type ProviderAdapter, type ProviderContext, type TokenCount } from './providers';
 import { needsPublicWebSearch } from '../../src/modules/router/public-information.js';
 import { usedWebSources, webSources } from '../src/web';
-import { brokenRequests, loopRequests } from '../src/tools';
+import { brokenRequests, loopRequests, withoutLooseRequests } from '../src/tools';
 import { speakingStyleRules } from '../src/speaking-styles';
 import {
   ToolLoop,
@@ -306,8 +306,9 @@ const KNOWLEDGE_RULE =
 // correction when a read fails (3 left only one read after the outline; an HR answer gave up on 2026-12-20).
 export const DIRECT_LOOKUP_TURNS = 4;
 const DIRECT_LOOKUP_READS = 4;
-const DIRECT_LOOKUP_TOOLS =
-  'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, such as {"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most four references and then answer.';
+/** Tool rules for a short STeP question (DIRECT_LOOKUP_TURNS): small, so the form of a request is shown, not described. */
+export const DIRECT_LOOKUP_TOOLS =
+  'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, exactly:\n```step-tool\n{"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}\n```\nThe fence label is step-tool, never json, and the request is never part of the answer. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most four references and then answer.';
 const DIRECT_LOOKUP_RULE =
   'Answer the current question briefly from registered STeP evidence. Check that the source covers the named group, category, or condition before giving a number or rule. If it does not, say what remains unconfirmed and name the team that can confirm it if the evidence identifies that team. Ask one short question if a distinction is needed. Cite only documents that support the answer and never fill the gap from general knowledge.';
 const DIRECT_LOOKUP_WRAP_UP =
@@ -2756,7 +2757,7 @@ export class WorkService {
       }
       if (!result.trim()) throw new Error('EMPTY_RESULT');
       // A chat reply that is only tool requests the loop could not read would show as an empty message.
-      if (chat && !result.replace(/```step-tool[\s\S]*?(?:```|$)/g, '').trim() && brokenRequests(result).length)
+      if (chat && !withoutLooseRequests(result.replace(/```step-tool[\s\S]*?(?:```|$)/g, '')).trim() && brokenRequests(result).length)
         throw new Error('TOOL_REQUEST_UNREADABLE');
       handoff = sanitizeModelOutput(handoff) || handoff;
       const executedTools = (trace.steps.flatMap(s => s.tools || []) || []).filter(t => t.ok).map(t => t.tool);
