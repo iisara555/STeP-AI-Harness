@@ -1399,7 +1399,8 @@ export async function exportDocument(
   const recipientContent = activeRecipient ? invitationForRecipient(baseContent, activeRecipient) : baseContent;
   // TOR clauses typed on the next line of a paragraph are laid out as their own numbered paragraphs.
   const laidOut = options.documentTool === 'tor' && !options.template ? torClauseDocument(recipientContent) : recipientContent;
-  const content = notice ? draftNoticeDocument(laidOut, notice, ['docx', 'pdf'].includes(format)) : laidOut;
+  // An agency template has no page breaks, so its draft list follows the last field instead of a new page.
+  const content = notice ? draftNoticeDocument(laidOut, notice, !options.template && ['docx', 'pdf'].includes(format)) : laidOut;
   const qrs = invitation && ['docx', 'pdf'].includes(format) ? await invitationQrs(invitation) : [];
   const exportLayout = () =>
     invitation

@@ -449,7 +449,9 @@ export function draftNoticeDocument(document: DraftNode, items: DraftReviewItem[
       ...(document.content || []),
       ...(pageBreak ? [{ type: 'pageBreak' }] : []),
       { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'ร่าง · ยังไม่พร้อมใช้' }] },
-      paragraph(`ยังมี ${total} จุดที่ต้องเติมหรือยืนยัน แก้ในร่างแล้วส่งออกใหม่ก่อนเสนอหรือส่งต่อ หน้านี้ไม่ใช่ส่วนของเอกสาร`),
+      paragraph(
+        `ยังมี ${total} จุดที่ต้องเติมหรือยืนยัน แก้ในร่างแล้วส่งออกใหม่ก่อนเสนอหรือส่งต่อ ${pageBreak ? 'หน้านี้' : 'ส่วนนี้'}ไม่ใช่ส่วนของเอกสาร`,
+      ),
       ...groups,
     ],
   };
