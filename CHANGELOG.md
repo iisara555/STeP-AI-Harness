@@ -6,6 +6,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- การปิดบังชื่อบุคคล: บรรทัดที่เป็นช่องให้กรอก เช่น "ลงชื่อ: เติมชื่อผู้ลงนาม" หรือ "ชื่อ: [ชื่อผู้ติดต่อ]" ไม่ถูกปิดบังเป็นชื่อคนแล้ว คำตอบตรวจร่างจึงไม่มีบรรทัดขาดกลางทาง ส่วนชื่อจริงหลังป้ายเดียวกันยังปิดบังเหมือนเดิม
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
