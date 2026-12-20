@@ -1,6 +1,6 @@
 import type { ToolTrace } from '../src/types';
 import { randomUUID } from 'node:crypto';
-import { brokenRequests, LOOP_TOOLS, loopRequests, type LoopRequest } from '../src/tools';
+import { brokenRequests, LOOP_TOOLS, loopRequests, withoutLooseRequests, type LoopRequest } from '../src/tools';
 import { fence } from './prompt';
 import { repairNote, repairNotes } from '../src/tool-repair';
 
@@ -657,10 +657,13 @@ export class ToolLoop {
         }
         if (history.length > MAX_HISTORY_CHARS) return await wrapUp(next);
         if (!requests.length) {
+          // A request the loop could not run is never part of the answer the employee reads (it was hidden while it
+          // streamed). A reply that is nothing else stays as it is, so the caller reports it as unreadable.
+          const answer = broken.length ? withoutLooseRequests(result) || result : result;
           // A finished answer is checked while turns and tools remain; past the deadline it goes out as it is.
-          if (reviewed && reviewed.length >= REVISION_FLOOR_CHARS && result.length < reviewed.length * REVISION_MIN_SHARE)
+          if (reviewed && reviewed.length >= REVISION_FLOOR_CHARS && answer.length < reviewed.length * REVISION_MIN_SHARE)
             return keep('shorter');
-          if (final || !this.host.review || reviews >= MAX_REVIEWS || turn + 1 >= this.maxTurns || broken.length) return result;
+          if (final || !this.host.review || reviews >= MAX_REVIEWS || turn + 1 >= this.maxTurns || broken.length) return answer;
           const feedback = (await this.host.review(result, signal))?.trim().slice(0, 4000);
           if (signal.aborted) throw new Error('CANCELLED');
           if (!feedback || feedback === lastReview) return result;
@@ -682,7 +685,7 @@ export class ToolLoop {
               .replace(/```step-tool[\s\S]*?(?:```|$)/g, '')
               .replace(/<(tool_use|tool_call)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, '')
               .trim();
-            if (text) return text;
+            if (withoutLooseRequests(text)) return withoutLooseRequests(text);
             throw new Error('TOOL_TURN_LIMIT');
           }
           const refused = requests.map(r => ({
