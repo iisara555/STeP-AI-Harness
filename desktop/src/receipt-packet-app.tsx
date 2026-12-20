@@ -6,6 +6,8 @@ import {
   PACKET_DOCUMENT_LABELS,
   FM014_REFERENCE,
   voucherTotal,
+  voucherGaps,
+  type VoucherGap,
   formatSatang,
   thaiBahtWords,
   packetAssessment,
@@ -50,6 +52,32 @@ type Props = {
 };
 
 /** ผู้ช่วยเบิกจ่าย: the case list, the chat inside the open case, and the case's details, evidence and drafts. */
+/** One line per gap in the receipt voucher, in the interface language. */
+function voucherGapLabel(gap: VoucherGap) {
+  if (gap.code === 'field')
+    return t(
+      'ยังไม่มี{0}',
+      t(
+        {
+          date: 'วันที่รับเงิน',
+          recipient: 'ชื่อผู้รับเงิน',
+          address: 'ที่อยู่ผู้รับเงิน',
+          payerSignatory: 'ชื่อผู้จ่ายเงินสำหรับช่องลงนาม',
+        }[gap.field],
+      ),
+    );
+  if (gap.code === 'item') return t('รายการรับเงิน {0} ยังไม่มีรายละเอียดหรือจำนวนเงินที่อ่านได้', gap.index + 1);
+  if (gap.code === 'no-items') return t('ยังไม่มีรายการรับเงิน');
+  if (gap.code === 'total-mismatch')
+    return t(
+      'ยอดในร่าง {0} บาท ไม่ตรงกับยอดใบเสร็จที่ตรวจแล้ว {1} ใบ รวม {2} บาท',
+      formatSatang(gap.voucher),
+      gap.count,
+      formatSatang(gap.receipts),
+    );
+  return t('ยังไม่ได้ติ๊กว่าตรวจข้อมูลร่างเทียบกับหลักฐานแล้ว');
+}
+
 export function ReceiptPacketApp({ active, call, review, notify, chat, onEvent }: Props) {
   const [formMode, setFormMode] = useState<'receipt' | 'disbursement'>('receipt');
   const [packetStep, setPacketStep] = useState<PacketStep>('details');
@@ -392,6 +420,7 @@ export function ReceiptPacketApp({ active, call, review, notify, chat, onEvent }
     </div>
   );
   const total = packet ? voucherTotal(packet.voucher) : null;
+  const voucherGapList = packet ? voucherGaps(packet) : [];
   const assessment = packet ? packetAssessment(packet) : null;
   const missingEvidence = packet
     ? evidenceChecklist(packet).filter(item => item.status === 'missing' && item.source !== 'need-source')
@@ -763,6 +792,17 @@ export function ReceiptPacketApp({ active, call, review, notify, chat, onEvent }
                           />
                           {t('ตรวจเทียบหน้าที่เลือกของ {0} แล้ว', source.name)}
                         </label>
+                        {(() => {
+                          const named = suggestPacketKind(source.name);
+                          const read = caseReadings.some(batch =>
+                            batch.items.some(item => item.sourceId === source.id && item.result?.kind),
+                          );
+                          return named && !read && source.pages.some(page => page.included && page.kind === named && !page.checked) ? (
+                            <p className="small muted evidence-kind-origin">
+                              {t('ประเภทนี้มาจากชื่อไฟล์ ยังไม่ได้เทียบเนื้อหา เปิดต้นฉบับแล้วติ๊กว่าตรวจแล้ว')}
+                            </p>
+                          ) : null;
+                        })()}
                         {suggestPacketKind(source.name) && source.pages.some(page => page.kind === 'other') && (
                           <div className="evidence-file-hint">
                             <p className="small muted">
@@ -1004,10 +1044,21 @@ export function ReceiptPacketApp({ active, call, review, notify, chat, onEvent }
                       />
                       {t('แนบร่าง FM-AF-014 ใน PDF รวม')}
                     </label>
+                    {voucherGapList.length > 0 && (
+                      <div className="packet-voucher-gaps" role="note">
+                        <p className="small">{t('ก่อนใช้ร่างนี้ ยังต้องแก้หรือยืนยัน')}</p>
+                        <ul className="packet-review-items">
+                          {voucherGapList.map((gap, index) => (
+                            <li key={index}>{voucherGapLabel(gap)}</li>
+                          ))}
+                        </ul>
+                        <p className="small muted">{t('ไฟล์ Word เป็นร่างสำหรับตรวจทานและลงนาม AI ไม่ได้อนุมัติการเบิก')}</p>
+                      </div>
+                    )}
                     <div className="packet-actions">
                       <button onClick={() => exportFile('voucher-docx')}>
                         <FileText size={14} />
-                        {t('ส่งออกร่าง Word')}
+                        {voucherGapList.length ? t('ส่งออกร่าง Word (ยังไม่ครบ)') : t('ส่งออกร่าง Word')}
                       </button>
                       <button className="text-link" onClick={() => exportFile('blank-docx')}>
                         {t('แม่แบบ Word เปล่า')}

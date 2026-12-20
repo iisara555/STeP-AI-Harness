@@ -347,3 +347,116 @@ export function draftBlanks(text: string): string[] {
     .map(m => m[1].trim())
     .filter(value => value && !/ถูกปิดบัง$/.test(value));
 }
+
+/** One point a person must settle before a draft is used, from its bracketed blanks. */
+export type DraftReviewItem = {
+  /** The text inside the brackets, e.g. "รอยืนยัน: เลขที่หนังสือ". */
+  text: string;
+  /** conflict: two sources disagree. fact: a number, date, amount, name or approval. ai: wording or a value the AI proposed. */
+  kind: 'conflict' | 'fact' | 'ai' | 'other';
+  /** must: settle before the document is proposed or sent. review: read and accept or change. */
+  level: 'must' | 'review';
+  /** The heading above the blank, or the start of its line: where to go to fix it. */
+  where: string;
+  /** How many places carry this same blank. */
+  count: number;
+};
+
+const REVIEW_FACT =
+  /เลข|วันที่|วัน|เดือน|เวลา|จำนวน|บาท|งบ|ยอด|ราคา|อัตรา|ลงนาม|ผู้ลงนาม|ชื่อ|ตำแหน่ง|อนุมัติ|เห็นชอบ|มติ|สัญญา|ระเบียบ|ข้อ\s*\d|หน่วยงาน|ผู้รับ|เรียน/;
+const REVIEW_ORDER: Record<DraftReviewItem['kind'], number> = { conflict: 0, fact: 1, other: 2, ai: 3 };
+
+/**
+ * The draft's blanks grouped by what they need, most important first, each with where it sits. Local and exact:
+ * the same blanks draftBlanks counts, so the list, the chat summary and the export notice agree.
+ * `[ขัดแย้ง: …]` marks two sources that disagree; `[ข้อเสนอ AI: …]` marks wording or a value the AI proposed that
+ * the source did not state.
+ */
+export function draftReviewItems(text: string): DraftReviewItem[] {
+  const items = new Map<string, DraftReviewItem>();
+  let heading = '';
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    const title = /^#{1,6}\s+(.+)$/.exec(line);
+    if (title) heading = title[1].replace(/\\?\[[^\]]*\\?\]/g, '').trim() || heading;
+    for (const blank of draftBlanks(line)) {
+      const known = items.get(blank);
+      if (known) {
+        known.count++;
+        continue;
+      }
+      const label = blank.replace(/^รอยืนยัน\s*:?\s*/, '');
+      const kind: DraftReviewItem['kind'] = /^(?:ขัดแย้ง|ข้อมูลขัดกัน)/.test(blank)
+        ? 'conflict'
+        : /^(?:ข้อเสนอ\s*AI|AI\s*เสนอ|ข้อสันนิษฐาน)/.test(blank)
+          ? 'ai'
+          : REVIEW_FACT.test(label)
+            ? 'fact'
+            : 'other';
+      const context = line
+        .replace(/^[#>*\-\d.)\s|]+/, '')
+        .replace(/\\?\[[^\]]*\\?\]/g, '…')
+        .replace(/\s+/g, ' ')
+        .trim();
+      items.set(blank, {
+        text: blank,
+        kind,
+        level: kind === 'conflict' || kind === 'fact' ? 'must' : 'review',
+        where: (title ? heading : [heading, context].filter(Boolean).join(' · ')).slice(0, 80),
+        count: 1,
+      });
+    }
+  }
+  return [...items.values()].sort((a, b) => REVIEW_ORDER[a.kind] - REVIEW_ORDER[b.kind]);
+}
+
+/** Group headings of the review list, in the order they are shown. */
+export const DRAFT_REVIEW_GROUPS: { kind: DraftReviewItem['kind']; label: string }[] = [
+  { kind: 'conflict', label: 'ข้อมูลขัดกัน ต้องเลือกให้ถูกก่อนใช้' },
+  { kind: 'fact', label: 'ข้อเท็จจริงที่ต้องยืนยันก่อนเสนอ' },
+  { kind: 'other', label: 'ช่องที่ยังต้องเติม' },
+  { kind: 'ai', label: 'ข้อความที่ AI เสนอ ต้องมีคนทบทวน' },
+];
+
+/**
+ * The same document with a "ร่าง" appendix that lists every blank still in it, so a file exported before the draft is
+ * ready says so on paper. The appendix starts on its own page and leaves the document's own layout alone.
+ */
+export function draftNoticeDocument(document: DraftNode, items: DraftReviewItem[], pageBreak = true): DraftNode {
+  if (!items.length) return document;
+  const paragraph = (value: string, bold = false): DraftNode => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text: value, ...(bold ? { marks: [{ type: 'bold' }] } : {}) }],
+  });
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  const groups = DRAFT_REVIEW_GROUPS.flatMap(group => {
+    const list = items.filter(item => item.kind === group.kind);
+    if (!list.length) return [];
+    return [
+      paragraph(group.label, true),
+      {
+        type: 'bulletList',
+        content: list.map(item => ({
+          type: 'listItem',
+          content: [paragraph(`[${item.text}]${item.where ? ` · ${item.where}` : ''}${item.count > 1 ? ` (${item.count} จุด)` : ''}`)],
+        })),
+      },
+    ];
+  });
+  return {
+    ...document,
+    content: [
+      ...(document.content || []),
+      ...(pageBreak ? [{ type: 'pageBreak' }] : []),
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'ร่าง · ยังไม่พร้อมใช้' }] },
+      paragraph(
+        `ยังมี ${total} จุดที่ต้องเติมหรือยืนยัน แก้ในร่างแล้วส่งออกใหม่ก่อนเสนอหรือส่งต่อ ${pageBreak ? 'หน้านี้' : 'ส่วนนี้'}ไม่ใช่ส่วนของเอกสาร`,
+      ),
+      ...groups,
+    ],
+  };
+}
+
+/** Header text for a draft that still has blanks. */
+export const draftNoticeHeader = (items: DraftReviewItem[]) =>
+  items.length ? `ร่าง · ยังมี ${items.reduce((sum, item) => sum + item.count, 0)} จุดรอยืนยัน` : '';

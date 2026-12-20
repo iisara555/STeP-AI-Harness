@@ -375,12 +375,12 @@ try {
       assert.equal(garuda.length, 1);
       assert.match(garuda[0], new RegExp(`cy="${id === 'memo' ? '540000' : '1080000'}"`));
       await page.getByLabel('ตราครุฑ', { exact: true }).selectOption('none');
-      await page.getByRole('button', { name: 'ส่งออก', exact: true }).click();
+      await page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).click();
       await expect(page.locator('.document-export-info')).toContainText('ไม่ใส่ตราครุฑ');
       await page.getByLabel('รูปแบบส่งออก', { exact: true }).selectOption('pdf');
       await expect(page.getByLabel('ฟอนต์ PDF', { exact: true })).toHaveValue('auto');
       await page.getByLabel('ตราครุฑ', { exact: true }).selectOption('auto');
-      await page.getByRole('button', { name: 'ส่งออก', exact: true }).click();
+      await page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).click();
       await expect(page.locator('.document-export-info')).toContainText(`ตราครุฑสูง ${id === 'memo' ? '1.5' : '3'} ซม.`);
       const pdf = await page.evaluate(id => window.step.call('export', { id, format: 'pdf' }), last.id);
       await writeFile(join(previewFolder, `app-${id}.pdf`), await readFile(pdf.path));
@@ -435,8 +435,8 @@ try {
   await app.evaluate(({ dialog }) => {
     dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] });
   });
-  await page.getByRole('button', { name: 'ส่งออก', exact: true }).click();
-  await expect.poll(async () => page.getByRole('button', { name: 'ส่งออก', exact: true }).isEnabled()).toBe(true);
+  await page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).click();
+  await expect.poll(async () => page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).isEnabled()).toBe(true);
   assert.equal((await snapshot()).settings.workspace, '');
   assert.equal((await snapshot()).sessions.find(s => s.id === last.id).draft, savedDraft);
   const newFolder = join(home, 'created-from-export');
@@ -450,7 +450,7 @@ try {
       return { canceled: false, filePaths: [folder] };
     };
   }, newFolder);
-  await page.getByRole('button', { name: 'ส่งออก', exact: true }).click();
+  await page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).click();
   await expect.poll(() => app.evaluate(() => globalThis.__exportFolderPending)).toBe(true);
   const duplicate = await page.evaluate(
     id =>
@@ -463,16 +463,16 @@ try {
   assert.ok(duplicate.includes('EXPORT_BUSY'));
   await app.evaluate(() => globalThis.__releaseExportFolder());
   await expect.poll(async () => (await snapshot()).settings.workspace).toBe(newFolder);
-  await expect.poll(async () => page.getByRole('button', { name: 'ส่งออก', exact: true }).isEnabled()).toBe(true);
+  await expect.poll(async () => page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).isEnabled()).toBe(true);
   const createdExport = await page.evaluate(id => window.step.call('export', { id, format: 'docx' }), last.id);
   assert.ok(createdExport.path.startsWith(newFolder));
   assert.equal((await snapshot()).sessions.find(s => s.id === last.id).draft, savedDraft);
   await page.getByLabel('ฟอนต์ DOCX', { exact: true }).selectOption('TH Sarabun New');
-  await page.getByRole('button', { name: 'ส่งออก', exact: true }).click();
+  await page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).click();
   await expect(page.locator('.document-export-info')).toContainText('TH Sarabun New');
   await expect(page.locator('.document-export-info')).toContainText('ฝังฟอนต์ครบแล้ว');
   await page.getByLabel('ฝังฟอนต์เพื่อเปิดและแก้ไขบนเครื่องอื่น').uncheck();
-  await page.getByRole('button', { name: 'ส่งออก', exact: true }).click();
+  await page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).click();
   await expect(page.locator('.document-export-info')).toContainText('ตรวจไม่พบฟอนต์นี้');
   const invalidFont = await page.evaluate(
     async id =>
@@ -545,7 +545,7 @@ try {
       return context;
     };
   });
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: /^Export(?: as draft)?$/ }).click();
   await expect(page.locator('.document-export-info')).toContainText('This file uses TH SarabunPSK');
   await expect(page.locator('.document-export-info')).toContainText('Uses a working layout');
   await expect(page.locator('.document-export-info')).not.toContainText('not detected');

@@ -120,6 +120,11 @@ export function ClaimCaseChat({
   }, [call]);
   const messages = (session?.messages || []).filter(message => message.role !== 'status' || message.text !== 'CANCELLED');
   const lastAnswer = messages.map(message => message.role).lastIndexOf('assistant');
+  const lastQuestion =
+    [...messages]
+      .reverse()
+      .find(message => message.role === 'user')
+      ?.text.trim() || '';
   const proposal = (() => {
     if (lastAnswer < 0 || running || dismissed[`${id}:${lastAnswer}`]) return null;
     return pendingClaimUpdate(packet, splitClaimReply(messages[lastAnswer].text).update);
@@ -238,12 +243,24 @@ export function ClaimCaseChat({
                 )}
               </article>
             );
-          if (message.role === 'status')
+          if (message.role === 'status') {
+            // A failed answer says so where the answer would be, and the same question can be asked again; the case
+            // and its files are kept, so nothing is typed twice.
+            const retry = index === messages.length - 1 && !running && lastQuestion && ai.ready;
             return (
               <article key={`${id || 'case'}:${index}`} className="message status" aria-label={t('สถานะงาน')}>
-                <div className="message-body">{errorText[message.text] || t(message.text)}</div>
+                <div className="message-body">
+                  {errorText[message.text] ||
+                    (/^[A-Z][A-Z0-9_]+$/.test(message.text) ? t('AI ตอบไม่สำเร็จ ({0})', message.text) : t(message.text))}
+                </div>
+                {retry && (
+                  <button type="button" className="text-link" onClick={() => void ask(lastQuestion)}>
+                    {t('ถามคำถามเดิมอีกครั้ง')}
+                  </button>
+                )}
               </article>
             );
+          }
           const reply = splitClaimReply(message.text);
           return (
             <article key={`${id || 'case'}:${index}`} className="message assistant" aria-label={t('ผู้ช่วยเบิกจ่าย')}>
@@ -332,7 +349,10 @@ export function ClaimCaseChat({
             {stream.trim() ? (
               <RichText className="message-body streaming" text={splitClaimReply(stream, true).text} onLink={openLink} />
             ) : (
-              <p className="message-body muted">{t('กำลังหาคำตอบจากเอกสาร STeP…')}</p>
+              <p className="message-body muted">
+                {t('กำลังหาคำตอบจากเอกสาร STeP…')}
+                <span className="small"> {t('ออกจากหน้านี้ได้ คำตอบจะอยู่ในเรื่องนี้เมื่อเสร็จ')}</span>
+              </p>
             )}
           </article>
         )}

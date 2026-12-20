@@ -1184,3 +1184,15 @@
     animation: none;
   }
 }
+/* What the receipt voucher still lacks, right above its Word export. */
+.packet-voucher-gaps {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--line-strong);
+}
+.packet-voucher-gaps p {
+  margin: 0 0 var(--space-1);
+}
+.evidence-kind-origin {
+  margin: var(--space-1) 0 0;
+}

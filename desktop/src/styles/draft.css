@@ -339,3 +339,11 @@
   gap: var(--space-1-5);
   padding: var(--space-0-5) 0 0;
 }
+.export-waiting,
+.export-draft-note {
+  color: var(--muted);
+}
+.export-draft-note {
+  margin: 0;
+  padding: 0 var(--space-6) var(--space-2);
+}

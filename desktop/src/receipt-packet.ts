@@ -400,3 +400,37 @@ export function packetCategoryConflicts(packet: ReceiptPacket) {
     return kept && kept !== 'unsure' && kept !== packetCategory ? [{ id: doc.id, name: doc.name, category: kept }] : [];
   });
 }
+
+/** What still stands between the FM-AF-014 draft and a voucher a person can sign, checked against the case's evidence. */
+export type VoucherGap =
+  | { code: 'field'; field: 'date' | 'recipient' | 'address' | 'payerSignatory' }
+  | { code: 'item'; index: number }
+  | { code: 'no-items' }
+  | { code: 'total-mismatch'; voucher: number; receipts: number; count: number }
+  | { code: 'unchecked' };
+
+/**
+ * Gaps in the receipt voucher before it is exported to Word. The total is compared with the receipts the person
+ * already checked in this case; nothing here approves a claim, it only says what to fix or confirm first.
+ */
+export function voucherGaps(packet: Pick<ReceiptPacket, 'voucher' | 'documents'>): VoucherGap[] {
+  const { voucher } = packet;
+  const gaps: VoucherGap[] = [];
+  for (const field of ['date', 'recipient', 'address', 'payerSignatory'] as const)
+    if (!voucher[field].trim()) gaps.push({ code: 'field', field });
+  const populated = voucher.items.filter(item => item.description.trim() || item.amount.trim());
+  if (!populated.length) gaps.push({ code: 'no-items' });
+  voucher.items.forEach((item, index) => {
+    if ((item.description.trim() || item.amount.trim()) && (!item.description.trim() || moneySatang(item.amount) === null))
+      gaps.push({ code: 'item', index });
+  });
+  const total = voucherTotal(voucher);
+  const receipts = packet.documents
+    .map(doc => (doc.reviewedReceipt ? moneySatang(doc.reviewedReceipt.values.total) : null))
+    .filter((value): value is number => value !== null);
+  const sum = receipts.reduce((a, b) => a + b, 0);
+  if (total !== null && receipts.length && sum !== total)
+    gaps.push({ code: 'total-mismatch', voucher: total, receipts: sum, count: receipts.length });
+  if (!voucher.checked) gaps.push({ code: 'unchecked' });
+  return gaps;
+}

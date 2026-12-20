@@ -11,6 +11,8 @@ import type { DocumentToolbar as Toolbar } from './document-toolbar';
 import type { Editor } from '@tiptap/react';
 import { InvitationLinks, invalidInvitationLinks } from './invitation-links';
 import { RichText } from './ui';
+import { DraftReviewList } from './draft-review-list';
+import { draftReviewItems } from './draft';
 import { SectionArt } from './illustration';
 import type { ToolTab } from './tools';
 import type { DraftVersion, DraftVersionOrigin } from './types';
@@ -42,6 +44,18 @@ const checkPart = (part: string) =>
     เลิกประชุม: t('เลิกประชุม'),
     ผู้จดรายงาน: t('ผู้จดรายงาน'),
   })[part] || part;
+
+/** Selects the first place a blank is written in the editor and scrolls to it. */
+function locateBlank(editor: Editor, blank: string) {
+  let found: { from: number; to: number } | undefined;
+  editor.state.doc.descendants((node, pos) => {
+    if (found || !node.isText || !node.text) return !found;
+    const at = node.text.indexOf('[' + blank + ']');
+    if (at >= 0) found = { from: pos + at, to: pos + at + blank.length + 2 };
+    return !found;
+  });
+  if (found) editor.chain().focus().setTextSelection(found).scrollIntoView().run();
+}
 
 const originLabel = (origin?: DraftVersionOrigin) => {
   if (origin === 'ai') return t('AI ร่าง');
@@ -122,6 +136,7 @@ export function SidePanel({ v }: { v: AppView }) {
     setProposalMode('diff');
     setCompareRevision(null);
   }, [selected]);
+  const pendingBlanks = session ? draftReviewItems(session.draft).reduce((sum, item) => sum + item.count, 0) : 0;
   const nonEmptyVersions = session
     ? session.versions
         .filter(item => item.text.trim())
@@ -495,6 +510,10 @@ export function SidePanel({ v }: { v: AppView }) {
                   <div className={'editor-scroll' + (!session.draft.trim() && session.proposals.length ? ' waiting' : '')}>
                     {editor && <EditorContent editor={editor} />}
                   </div>
+                  {/* The export settings take this space while they are open; the export button still names the blanks. */}
+                  {!exportSettings && (
+                    <DraftReviewList text={session.draft} onLocate={editor ? item => locateBlank(editor, item.text) : undefined} />
+                  )}
                   <details className="sources">
                     <summary>
                       {t('แหล่งอ้างอิงที่ใช้ (')}
@@ -659,9 +678,18 @@ export function SidePanel({ v }: { v: AppView }) {
                         <SlidersHorizontal size={16} />
                       </button>
                     )}
+                    {running && <span className="export-waiting small muted">{t('AI กำลังเขียนร่าง ส่งออกได้เมื่อเสร็จหรือกดหยุด')}</span>}
                     <button
                       data-word-step="export"
+                      title={
+                        running
+                          ? t('รอ AI เขียนเสร็จ')
+                          : pendingBlanks
+                            ? t('ยังมี {0} จุดรอยืนยัน ไฟล์จะติดป้าย “ร่าง” และมีรายการท้ายไฟล์', pendingBlanks)
+                            : undefined
+                      }
                       disabled={
+                        running ||
                         exporting ||
                         (!session.draft && !dirty) ||
                         Boolean(presentation.invitation && invalidInvitationLinks(presentation.invitation).length)
@@ -699,13 +727,18 @@ export function SidePanel({ v }: { v: AppView }) {
                       }
                     >
                       <Download size={16} />
-                      {t('ส่งออก')}
+                      {pendingBlanks ? t('ส่งออกเป็นร่าง') : t('ส่งออก')}
                     </button>
                   </footer>
                   {(exportInfo || exportPath) && (
                     <div className="export-status">
                       {exportInfo && (
                         <div className="document-export-info" role="status">
+                          {exportInfo.draftPending ? (
+                            <p className="export-check">
+                              {t('ไฟล์ติดป้าย “ร่าง” · รายการ {0} จุดที่ต้องยืนยันอยู่หน้าสุดท้าย', exportInfo.draftPending)}
+                            </p>
+                          ) : null}
                           {exportInfo.checks?.map(check => (
                             <p className="export-check" key={check.code}>
                               {check.code === 'missing'

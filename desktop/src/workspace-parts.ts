@@ -46,6 +46,8 @@ export type ExportInfo = {
   garudaHeightCm?: number;
   templateName?: string;
   checks?: DocumentCheck[];
+  /** Blanks the file still carries: it was exported with a "ร่าง" header and an appendix listing them. */
+  draftPending?: number;
 };
 
 /** The draft's export choices; font, Garuda and the last export's report reset when another task opens. */
