@@ -125,29 +125,103 @@ function jsonObjects(text: string): string[] | null {
   return objects;
 }
 const isToolObject = (body: string) => /^\{\s*"tool"\s*:/.test(body);
+const toolName = (body: string) => {
+  try {
+    const value = JSON.parse(body);
+    return value && typeof value.tool === 'string' ? value.tool : '';
+  } catch {
+    return '';
+  }
+};
+/**
+ * Read-only lookups the loop runs even when the model writes them as a bare line among its own words (before a
+ * closing "รอสักครู่", between paragraphs) or in a ```json fence after a note. They change nothing, so reading
+ * an example by mistake costs a turn at most; any other tool written that way is sent back to be written properly.
+ */
+const LOOKUP_TOOLS = new Set([
+  'reference',
+  'skill',
+  'session_search',
+  'read_remaining',
+  'doc_outline',
+  'doc_section',
+  'sheet_read',
+  'search_files',
+  'artifact_read',
+  'tool_search',
+  'tool_describe',
+]);
+/**
+ * Tool requests written outside a step-tool fence, wherever they are: a bare line that is nothing but request
+ * objects, or a ```json / unlabelled fence that holds exactly one request. `raw` is the text that shows it.
+ * Only known tool names count, so ordinary JSON data with a "tool" key is left alone.
+ */
+function looseBlocks(text: string) {
+  const blocks: { raw: string; body: string }[] = [];
+  for (const [idx, segment] of withoutThink(text)
+    .split(/(```[\s\S]*?```)/g)
+    .entries()) {
+    if (idx % 2 === 1) {
+      const fenced = /^```(?:json)?[ \t]*\n([\s\S]*?)```$/.exec(segment);
+      const objects = fenced && isToolObject(fenced[1].trim()) ? jsonObjects(fenced[1].trim()) : null;
+      if (objects?.length === 1 && LOOP_TOOLS.includes(toolName(objects[0]))) blocks.push({ raw: segment, body: objects[0] });
+      continue;
+    }
+    for (const line of segment.split('\n')) {
+      const trimmed = line.trim();
+      if (!isToolObject(trimmed)) continue;
+      const objects = jsonObjects(trimmed);
+      if (objects?.length && objects.every(body => LOOP_TOOLS.includes(toolName(body))))
+        blocks.push(...objects.map(body => ({ raw: line, body })));
+    }
+  }
+  return blocks;
+}
 /**
  * Tool requests written without a step-tool fence. Smaller models (DeepSeek on the org gateway, Qwen) write them as
  * a ```json fence, an unlabelled fence or bare JSON, sometimes several at once, one per line. Read are:
  * - a reply that is nothing but such requests (one or more, bare or each in its own json/unlabelled fence);
  * - bare one-line requests that end a reply after a short note, each on its own line ("ขอเปิดเอกสารก่อน" then
- *   {"tool":...} lines). visibleStream hides these lines, so they must run, not end the task as its answer.
- * A JSON example inside a longer answer, or a fenced example after text, is never read as a request.
+ *   {"tool":...} lines). visibleStream hides these lines, so they must run, not end the task as its answer;
+ * - otherwise, read-only lookups (LOOKUP_TOOLS) on their own line or in their own json fence anywhere in the reply.
+ * Any other request inside a longer answer is not run here: brokenRequests reports it so the model writes it again.
  */
 function looseRequest(text: string) {
   const cleaned = withoutThink(text).trim();
   const unfenced = cleaned.replace(/^```(?:json)?[ \t]*$/gm, '');
   const whole = jsonObjects(unfenced === cleaned ? cleaned : unfenced);
   if (whole?.length && whole.every(isToolObject)) return whole;
-  if (/```/.test(cleaned)) return [];
-  const lines = cleaned.split('\n');
-  const tail: string[] = [];
-  while (lines.length && isToolObject(lines[lines.length - 1].trim())) {
-    const objects = jsonObjects(lines[lines.length - 1].trim());
-    if (objects?.length !== 1) break;
-    tail.unshift(objects[0]);
-    lines.pop();
+  if (!/```/.test(cleaned)) {
+    const lines = cleaned.split('\n');
+    const tail: string[] = [];
+    while (lines.length && isToolObject(lines[lines.length - 1].trim())) {
+      const objects = jsonObjects(lines[lines.length - 1].trim());
+      if (objects?.length !== 1) break;
+      tail.unshift(objects[0]);
+      lines.pop();
+    }
+    if (tail.length) return tail;
   }
-  return tail;
+  return looseBlocks(cleaned)
+    .filter(block => LOOKUP_TOOLS.has(toolName(block.body)))
+    .map(block => block.body);
+}
+/**
+ * The reply without tool requests written outside a step-tool fence (bare request lines, json-fenced requests).
+ * What the employee reads must never be a raw {"tool":...} line: while streaming they are hidden, so a final answer
+ * that still holds one (a request the loop did not run) drops it the same way.
+ */
+export function withoutLooseRequests(text: string) {
+  const blocks = looseBlocks(text);
+  if (!blocks.length) return text;
+  let out = text;
+  for (const raw of new Set(blocks.map(block => block.raw)))
+    out = out
+      .split(raw + '\n')
+      .join('')
+      .split(raw)
+      .join('');
+  return out.replace(/\n{3,}/g, '\n\n').trim();
 }
 /** Extract `<tool_use>...</tool_use>` and `<tool_call>...</tool_call>` payloads outside fenced code blocks. */
 function xmlToolRequests(text: string): string[] {
@@ -225,6 +299,15 @@ export function brokenRequests(text: string): string[] {
       problems.push('invalid JSON: ' + String((error as Error).message).slice(0, 200));
     }
   }
+  // A request written outside a step-tool fence that the loop does not read (it sits inside a longer answer, or the
+  // reply also has step-tool fences) would otherwise be shown to the employee as raw JSON.
+  const fencedOrTagged = /```step-tool[ \t]*\n/.test(text) || xmlToolRequests(text).length > 0;
+  const taken = new Set(fencedOrTagged ? [] : looseRequest(text));
+  for (const block of looseBlocks(text))
+    if (!taken.has(block.body))
+      problems.push(
+        `request for tool ${JSON.stringify(toolName(block.body))} written outside a step-tool fence was not run: if it is still needed, send it again inside a \`\`\`step-tool fence; never show it in the answer`,
+      );
   return problems;
 }
 export function toolRequests(text: string): ToolRequest[] {
