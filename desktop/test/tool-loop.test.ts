@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ToolLoop, TOOL_RULES, FAILED_TURNS, toolRemediationHint, type LoopHost } from '../electron/tool-loop';
 import { compact } from '../electron/compact';
-import { DIRECT_LOOKUP_TOOLS } from '../electron/service';
+import { DIRECT_LOOKUP_TOOLS, DIRECT_LOOKUP_TURNS } from '../electron/service';
 import { errorText } from '../src/messages';
 import { brokenRequests, loopRequests, visibleStream, withoutLooseRequests } from '../src/tools';
 const request = (tool: string, input = '', args?: unknown) => '```step-tool\n' + JSON.stringify({ tool, input, args }) + '\n```';
@@ -124,6 +124,33 @@ test('several bare JSON requests, one per line, are all requests (DeepSeek on th
   assert.equal(loopRequests('{"tool":"delete","input":"a"}\n{"tool":"wipe","input":"b"}').length, 0);
   assert.equal(visibleStream('ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ\n' + lines), 'ขอเปิดเอกสารที่เกี่ยวข้องก่อนครับ');
   assert.equal(visibleStream(lines), '');
+});
+test('a short STeP question can read the outline, fix a failed read and read the section before answering', async () => {
+  const ran: string[] = [];
+  const loop = new ToolLoop(
+    host({
+      execute: async r => {
+        ran.push(r.input + (r.args ? ' ' + JSON.stringify(r.args) : ''));
+        if (r.input === 'ref-1') throw new Error('REFERENCE_UNAVAILABLE');
+        return r.args?.action === 'outline' ? '["ช่องทางตามเรื่อง (ติดต่อ HR หรือทีม HD)"]' : 'ขอสลิปเงินเดือนผ่าน STeP MIS';
+      },
+    }),
+    DIRECT_LOOKUP_TURNS,
+  );
+  const replies = [
+    request('reference', 'hr-service-channels', { action: 'outline' }),
+    request('reference', 'ref-1', { offset: 0 }),
+    request('reference', 'hr-service-channels', { section: 'ช่องทางตามเรื่อง (ติดต่อ HR หรือทีม HD)' }),
+    'ขอสลิปเงินเดือนผ่าน STeP MIS',
+  ];
+  const prompts: string[] = [];
+  const result = await loop.run('ขอสลิปเงินเดือนที่ไหน', async p => (prompts.push(p), replies[prompts.length - 1]), signal());
+  assert.equal(ran.length, 3);
+  assert.match(ran[2], /ช่องทางตามเรื่อง/);
+  // The failed read tells the model what input reference takes and where the next page comes from.
+  assert.match(prompts[2], /REFERENCE_UNAVAILABLE/);
+  assert.match(prompts[2], /registered document ID[\s\S]*read_remaining/);
+  assert.equal(result, replies[3]);
 });
 test("a read-only lookup on its own line among the model's words is run, never shown as the answer (HR channels, 2026-12-20)", () => {
   const line = '{"tool":"reference","input":"hr-service-channels","args":{"action":"outline"}}';
