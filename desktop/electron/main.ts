@@ -109,7 +109,7 @@ import { PDF_MARGINS, exportDocument, exportFormats } from './export';
 import { resolveDocumentLayout, probeDocumentFont } from '../src/document-layout';
 import { documentChecks } from '../src/saraban-checks';
 import { formRevisionCheck, parseRegister, type RegisterEntry } from '../src/qs-register';
-import { markdownDocument } from '../src/draft';
+import { draftReviewItems, markdownDocument } from '../src/draft';
 import { draftExportAction } from './actions';
 import { OcrService, OCR_EXTENSIONS, isOcrFolder, ocrPython, type OcrStatus, readOcrInput } from './ocr';
 import { installTyphoon, typhoonBuild } from './typhoon';
@@ -6295,6 +6295,10 @@ async function main() {
         const s = store.session(input.id),
           format = input.format;
         if (!exportFormats.includes(format) || !s.draft.trim()) throw new Error('INVALID_EXPORT');
+        // A draft the AI is still writing is not a document yet: wait for the run to finish or stop it first.
+        if (['running', 'queued'].includes(s.status)) throw new Error('DRAFT_STILL_WRITING');
+        // Blanks still in the draft travel with the file: a "ร่าง" header and an appendix that lists them.
+        const draftNotice = draftReviewItems(s.draft);
         // The stored task selects the layout; renderer input cannot replace its Skill or template.
         const layout = ['docx', 'pdf'].includes(format) ? resolveDocumentLayout(s.documentTool, input.font, input.garuda) : undefined;
         if (layout && s.presentation?.invitation) {
@@ -6350,6 +6354,7 @@ async function main() {
                   ? { ...s.presentation, invitation: { ...s.presentation.invitation, recipients: [item] } }
                   : s.presentation,
               images,
+              draftNotice,
             });
             exportPaths.add(target.path);
             results.push(target);
@@ -6364,7 +6369,8 @@ async function main() {
                 }
               : {}),
           };
-          if (!layout) return result;
+          const pending = draftNotice.reduce((sum, item) => sum + item.count, 0);
+          if (!layout) return { ...result, ...(pending ? { draftPending: pending } : {}) };
           const font = template ? s.documentTemplate!.font : layout.font;
           const fontStatus = await window.webContents
             .executeJavaScript(`(${probeDocumentFont.toString()})(${JSON.stringify(font)})`)
@@ -6381,6 +6387,7 @@ async function main() {
               fontStatus,
               ...(exported ? exported : {}),
               ...(template ? { templateName: s.documentTemplate!.name } : { garudaHeightCm: layout.garudaHeightCm }),
+              ...(pending ? { draftPending: pending } : {}),
               checks: [
                 ...(template
                   ? [formRevisionCheck(await templateControlText(template), await loadQsRegister())].filter(check => check !== undefined)

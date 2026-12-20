@@ -29,7 +29,17 @@ import {
 } from 'docx';
 import ExcelJS from 'exceljs';
 import PptxGenJS from 'pptxgenjs';
-import { type DraftNode, documentMarkdown, documentText, plainDocument, validateDocument, documentImageIds } from '../src/draft';
+import {
+  type DraftNode,
+  type DraftReviewItem,
+  documentMarkdown,
+  documentText,
+  draftNoticeDocument,
+  draftNoticeHeader,
+  plainDocument,
+  validateDocument,
+  documentImageIds,
+} from '../src/draft';
 import type { DocumentImage } from './document-assets';
 import { documentLayoutRoles, resolveDocumentLayout, sarabanSpacing, type DocumentLayout, type LayoutRole } from '../src/document-layout';
 import { GARUDA_DATA_URI, GARUDA_PNG } from './garuda-image';
@@ -1335,6 +1345,8 @@ export type ExportDocumentOptions = {
   template?: Uint8Array;
   presentation?: unknown;
   images?: ReadonlyMap<string, DocumentImage>;
+  /** Blanks still in the draft: the file gets a "ร่าง" header and an appendix that lists them. */
+  draftNotice?: DraftReviewItem[];
 };
 
 export type PdfPageSettings = { displayHeaderFooter: boolean; headerTemplate: string; footerTemplate: string };
@@ -1364,7 +1376,15 @@ export async function exportDocument(
     )
       throw new Error('DOCX_PRESENTATION_ONLY');
   }
-  if (format === 'md') return writeFile(path, rich ? documentMarkdown(rich) : text, 'utf8');
+  const notice = options.draftNotice?.length ? options.draftNotice : undefined;
+  if (format === 'md') {
+    const body = rich ? documentMarkdown(rich) : text;
+    return writeFile(
+      path,
+      notice ? body.trimEnd() + '\n\n' + documentMarkdown(draftNoticeDocument({ type: 'doc', content: [] }, notice, false)) : body,
+      'utf8',
+    );
+  }
   // A draft without structure is plain text: one paragraph per line, nothing read as Markdown.
   const baseContent = rich || plainDocument(text);
   const invitation = resolvePresentation(
@@ -1378,7 +1398,8 @@ export async function exportDocument(
       : undefined;
   const recipientContent = activeRecipient ? invitationForRecipient(baseContent, activeRecipient) : baseContent;
   // TOR clauses typed on the next line of a paragraph are laid out as their own numbered paragraphs.
-  const content = options.documentTool === 'tor' && !options.template ? torClauseDocument(recipientContent) : recipientContent;
+  const laidOut = options.documentTool === 'tor' && !options.template ? torClauseDocument(recipientContent) : recipientContent;
+  const content = notice ? draftNoticeDocument(laidOut, notice, ['docx', 'pdf'].includes(format)) : laidOut;
   const qrs = invitation && ['docx', 'pdf'].includes(format) ? await invitationQrs(invitation) : [];
   const exportLayout = () =>
     invitation
@@ -1386,7 +1407,9 @@ export async function exportDocument(
       : resolveDocumentLayout(options.documentTool, options.font, options.garuda);
 
   if (format === 'docx') {
-    const presentation = resolvePresentation(options.presentation, typeof options.documentTool === 'string' ? options.documentTool : false);
+    const chosen = resolvePresentation(options.presentation, typeof options.documentTool === 'string' ? options.documentTool : false);
+    // A draft with blanks says so on every page; an agency template keeps its own header.
+    const presentation = notice && !options.template && !chosen.headerText ? { ...chosen, headerText: draftNoticeHeader(notice) } : chosen;
     if (
       options.template &&
       (presentation.toc ||

@@ -151,7 +151,7 @@ try {
   await expect(accept).toBeVisible();
   await editor.fill(exportDraft);
   await format.selectOption('pdf');
-  await page.getByRole('button', { name: 'ส่งออก', exact: true }).click();
+  await page.getByRole('button', { name: /^ส่งออก(?:เป็นร่าง)?$/ }).click();
   const invalidLayout = page.getByRole('alert').filter({ hasText: 'การตั้งค่ารูปแบบเอกสารไม่ถูกต้อง' });
   const exportStatus = page.locator('.document-export-info');
   await expect(exportStatus.or(invalidLayout)).toBeVisible();
