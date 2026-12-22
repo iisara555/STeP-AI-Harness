@@ -134,3 +134,176 @@ test("without native tools, or on the Anthropic protocol, tool calls stay refuse
     /INVALID_INPUT/,
   );
 });
+
+test("parallel tool calls whose fragments interleave by index each become their own request, in index order", async () => {
+  const a = JSON.stringify({
+    tool: "reference",
+    input: "hr-welfare",
+    args: { action: "outline" },
+  });
+  const b = JSON.stringify({ tool: "reference", input: "afp-claims" });
+  const c = JSON.stringify({ tool: "skill", input: "thai-official-documents" });
+  const call = (index, fields) => ({ index, ...fields });
+  const fetcher = async () =>
+    stream(
+      event({
+        choices: [
+          {
+            delta: {
+              tool_calls: [
+                call(0, {
+                  id: "c0",
+                  type: "function",
+                  function: { name: "step_tool", arguments: a.slice(0, 9) },
+                }),
+                call(1, {
+                  id: "c1",
+                  type: "function",
+                  function: { name: "step_tool", arguments: b.slice(0, 5) },
+                }),
+              ],
+            },
+          },
+        ],
+      }) +
+        event({
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  call(2, {
+                    id: "c2",
+                    function: { name: "step_tool", arguments: c },
+                  }),
+                ],
+              },
+            },
+          ],
+        }) +
+        event({
+          choices: [
+            {
+              delta: {
+                tool_calls: [call(1, { function: { arguments: b.slice(5) } })],
+              },
+            },
+          ],
+        }) +
+        event({
+          choices: [
+            {
+              delta: {
+                tool_calls: [call(0, { function: { arguments: a.slice(9) } })],
+              },
+              finish_reason: "tool_calls",
+            },
+          ],
+        }) +
+        "data: [DONE]\n\n",
+    );
+  const text = await compatibleRun(
+    "task",
+    profile,
+    { nativeTools: [TOOL] },
+    fetcher,
+  );
+  assert.deepEqual(fenceBodies(text), [
+    JSON.parse(a),
+    JSON.parse(b),
+    JSON.parse(c),
+  ]);
+});
+
+test("a service that leaves index out starts each parallel call with an id and continues it without one", async () => {
+  const a = JSON.stringify({ tool: "files", input: "a.md" });
+  const b = JSON.stringify({ tool: "files", input: "b.md" });
+  const fetcher = async () =>
+    stream(
+      event({
+        choices: [
+          {
+            delta: {
+              tool_calls: [
+                {
+                  id: "x",
+                  function: { name: "step_tool", arguments: a.slice(0, 7) },
+                },
+              ],
+            },
+          },
+        ],
+      }) +
+        event({
+          choices: [
+            {
+              delta: { tool_calls: [{ function: { arguments: a.slice(7) } }] },
+            },
+          ],
+        }) +
+        event({
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  {
+                    id: "y",
+                    function: { name: "step_tool", arguments: b.slice(0, 4) },
+                  },
+                ],
+              },
+            },
+          ],
+        }) +
+        event({
+          choices: [
+            {
+              delta: { tool_calls: [{ function: { arguments: b.slice(4) } }] },
+            },
+          ],
+        }) +
+        "data: [DONE]\n\n",
+    );
+  const text = await compatibleRun(
+    "task",
+    profile,
+    { nativeTools: [TOOL] },
+    fetcher,
+  );
+  assert.deepEqual(fenceBodies(text), [JSON.parse(a), JSON.parse(b)]);
+});
+
+test("a service that refuses the function offer is asked once more without it", async () => {
+  const bodies = [];
+  const fetcher = async (_url, options) => {
+    bodies.push(JSON.parse(options.body));
+    if (bodies.length === 1)
+      return new Response(
+        JSON.stringify({ error: { message: "tools are not supported" } }),
+        {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    return stream(
+      event({
+        choices: [
+          {
+            delta: {
+              content: '```step-tool\n{"tool":"files","input":"a.md"}\n```',
+            },
+          },
+        ],
+      }) + "data: [DONE]\n\n",
+    );
+  };
+  const text = await compatibleRun(
+    "task",
+    profile,
+    { nativeTools: [TOOL] },
+    fetcher,
+  );
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies[0].tools, [TOOL]);
+  assert.ok(!Object.hasOwn(bodies[1], "tools"));
+  assert.deepEqual(fenceBodies(text), [{ tool: "files", input: "a.md" }]);
+});
