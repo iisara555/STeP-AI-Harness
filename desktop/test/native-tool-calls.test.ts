@@ -26,7 +26,7 @@ test('a converted call with a code fence in its content is read whole', () => {
   assert.deepEqual(loopRequests('บันทึก\n\n' + fence), [{ tool: 'changes', input: 'a.md', content }]);
 });
 
-function run(connection: Partial<Connection>, native: boolean) {
+function run(connection: Partial<Connection>, native: boolean, scoped?: string) {
   const store = new Store(':memory:');
   store.put('connection', 'c', { id: 'c', provider: 'compatible', model: 'fixture', ready: true, ...connection } as Connection);
   store.put('settings', 'main', { workspace: tmpdir(), team: 'cc' });
@@ -41,6 +41,7 @@ function run(connection: Partial<Connection>, native: boolean) {
     nextOutput: async () => null,
     toolLoop: () => true,
     nativeToolCalls: () => native,
+    ...(scoped ? { toolInstructions: () => scoped } : {}),
     tools: async () => ({
       enabled: () => true,
       check: async () => {},
@@ -92,6 +93,11 @@ test('the organization gateway turns native calls on per model, without policy n
   assert.ok(on[0].system.includes(NATIVE_TOOL_RULE));
   assert.equal((await run(listed(false), false))[0].tools, undefined);
   assert.equal((await run(listed(), false))[0].tools, undefined);
+  // Scoped tool rules (the web's Workspace tools) get the offer for such a model, never from the policy switch alone.
+  const scoped = await run(listed(true), false, 'Only workspace tools: files, reference.');
+  assert.deepEqual(scoped[0].tools, [NATIVE_TOOL]);
+  assert.ok(scoped[0].system.includes(NATIVE_TOOL_RULE));
+  assert.equal((await run({}, true, 'Only workspace tools: files, reference.'))[0].tools, undefined);
   // Another model on the same list does not count, and the Anthropic protocol never gets the offer.
   assert.equal((await run({ model: 'other', ...listed(true) }, false))[0].tools, undefined);
   assert.equal((await run({ protocol: 'anthropic', ...listed(true) }, false))[0].tools, undefined);
