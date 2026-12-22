@@ -8,7 +8,7 @@ _Last updated: 2026-12-22_
 
 ## In flight
 
-- **Privacy gate false positives (2026-12-22).** A live run on DeepSeek V4.1 Flash 1214 (desktop-v0.6.68) scored 10.00 on answer-quality but 4/12 on `eval:golden`: all 8 failures were `PRIVACY_REVIEW_REQUIRED` on synthetic drafts with no personal data. The gate read "ยังไม่กำหนดชื่อบุคคล" as a name label, the end of "ออนไลน์" as a LINE ID, a file's "นามสกุล" as a surname, and its own mask "[Line ID ถูกปิดบัง]" as a new finding. Fixed in `src/modules/privacy/index.js`. Left on purpose, because a real name can follow: a table column headed only "ชื่อ" and a bare "ชื่อผู้ประสานงาน" cell. **Waits on the owner:** merge, then the next release and Webapp pin.
+- **Privacy gate false positives (2026-12-22).** A live run on DeepSeek V4.1 Flash 1214 (desktop-v0.6.68) scored 10.00 on answer-quality but 4/12 on `eval:golden`: all 8 failures were `PRIVACY_REVIEW_REQUIRED` on synthetic drafts with no personal data. The gate read "ยังไม่กำหนดชื่อบุคคล" as a name label, the end of "ออนไลน์" as a LINE ID, a file's "นามสกุล" as a surname, and its own mask "[Line ID ถูกปิดบัง]" as a new finding. Fixed in `src/modules/privacy/index.js`. Left on purpose, because a real name can follow: a table column headed only "ชื่อ" and a bare "ชื่อผู้ประสานงาน" or "รายชื่อผู้รับผิดชอบ". **Waits on the owner:** merge, then the next release and Webapp pin.
 
 - **Desktop 0.6.68 release (2026-12-20).** Owner asked (2026-12-20) to merge Webapp #243, Harness #538 and Harness #539, release Desktop 0.6.68, move the Webapp harness pin and deploy :10000 for the Tuesday demo. 0.6.68 ships #538 (run lookups beside prose; never show raw tool lines) and #539 (one more read turn for short STeP questions + REFERENCE_UNAVAILABLE hint).
 
