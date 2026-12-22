@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { loopRequests } from '../src/tools';
-import { NATIVE_TOOL, NATIVE_TOOL_RULE } from '../electron/tool-loop';
+import { NATIVE_TOOL, NATIVE_TOOL_RULE, nativeToolModel } from '../electron/tool-loop';
+import { compatibleModels } from '../electron/providers';
 import { LOOP_TOOLS } from '../src/tools';
 import { WorkService, type Harness } from '../electron/service';
 import { Store } from '../electron/store';
@@ -25,7 +26,7 @@ test('a converted call with a code fence in its content is read whole', () => {
   assert.deepEqual(loopRequests('บันทึก\n\n' + fence), [{ tool: 'changes', input: 'a.md', content }]);
 });
 
-function run(connection: Partial<Connection>, native: boolean) {
+function run(connection: Partial<Connection>, native: boolean, scoped?: string) {
   const store = new Store(':memory:');
   store.put('connection', 'c', { id: 'c', provider: 'compatible', model: 'fixture', ready: true, ...connection } as Connection);
   store.put('settings', 'main', { workspace: tmpdir(), team: 'cc' });
@@ -40,6 +41,7 @@ function run(connection: Partial<Connection>, native: boolean) {
     nextOutput: async () => null,
     toolLoop: () => true,
     nativeToolCalls: () => native,
+    ...(scoped ? { toolInstructions: () => scoped } : {}),
     tools: async () => ({
       enabled: () => true,
       check: async () => {},
@@ -80,4 +82,45 @@ test('policy nativeToolCalls offers the function only to OpenAI-compatible conne
   assert.equal(anthropic[0].tools, undefined);
   const codex = await run({ provider: 'openai' }, true);
   assert.equal(codex[0].tools, undefined);
+});
+
+test('the organization gateway turns native calls on per model, without policy nativeToolCalls', async () => {
+  const listed = (nativeToolCalls?: boolean) => ({
+    models: [{ id: 'fixture', label: 'fixture', ...(nativeToolCalls === undefined ? {} : { nativeToolCalls }) }],
+  });
+  const on = await run(listed(true), false);
+  assert.deepEqual(on[0].tools, [NATIVE_TOOL]);
+  assert.ok(on[0].system.includes(NATIVE_TOOL_RULE));
+  assert.equal((await run(listed(false), false))[0].tools, undefined);
+  assert.equal((await run(listed(), false))[0].tools, undefined);
+  // Scoped tool rules (the web's Workspace tools) get the offer for such a model, never from the policy switch alone.
+  const scoped = await run(listed(true), false, 'Only workspace tools: files, reference.');
+  assert.deepEqual(scoped[0].tools, [NATIVE_TOOL]);
+  assert.ok(scoped[0].system.includes(NATIVE_TOOL_RULE));
+  assert.equal((await run({}, true, 'Only workspace tools: files, reference.'))[0].tools, undefined);
+  // Another model on the same list does not count, and the Anthropic protocol never gets the offer.
+  assert.equal((await run({ model: 'other', ...listed(true) }, false))[0].tools, undefined);
+  assert.equal((await run({ protocol: 'anthropic', ...listed(true) }, false))[0].tools, undefined);
+});
+
+test('only an explicit native_tool_calls field in a model list marks a model; OpenRouter "tools" does not', async () => {
+  const list = async (data: unknown[]) =>
+    compatibleModels(
+      { id: 'c', provider: 'compatible', model: 'step-chat', baseUrl: 'https://fixture.invalid/v1' } as Connection,
+      'k',
+      (async () => new Response(JSON.stringify({ data }), { headers: { 'content-type': 'application/json' } })) as typeof fetch,
+    );
+  const models = await list([
+    { id: 'step-chat', native_tool_calls: true, supports_tools: true },
+    { id: 'step-long' },
+    { id: 'deepseek/deepseek-v4.1-flash-1214', supported_parameters: ['tools', 'tool_choice', 'parallel_tool_calls'] },
+    { id: 'no-tools', native_tool_calls: true, supports_tools: false },
+  ]);
+  assert.deepEqual(
+    models.filter(m => m.nativeToolCalls).map(m => m.id),
+    ['step-chat'],
+  );
+  assert.equal(nativeToolModel({ model: 'step-chat', models }), true);
+  assert.equal(nativeToolModel({ model: 'step-long', models }), false);
+  assert.ok(NATIVE_TOOL_RULE.includes('same reply'));
 });

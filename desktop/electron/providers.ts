@@ -1208,6 +1208,7 @@ export function normalizeModels(items: unknown[]): ModelOption[] {
     const supportsVision = typeof item.supportsVision === 'boolean' ? item.supportsVision : undefined;
     const supportsReasoning = typeof item.supportsReasoning === 'boolean' ? item.supportsReasoning : undefined;
     const supportsTools = typeof item.supportsTools === 'boolean' ? item.supportsTools : undefined;
+    const nativeToolCalls = item.nativeToolCalls === true;
     models.push({
       id,
       label: text(item.label, 160) || id,
@@ -1220,6 +1221,7 @@ export function normalizeModels(items: unknown[]): ModelOption[] {
       ...(supportsVision !== undefined ? { supportsVision } : {}),
       ...(supportsReasoning !== undefined ? { supportsReasoning } : {}),
       ...(supportsTools !== undefined ? { supportsTools } : {}),
+      ...(nativeToolCalls ? { nativeToolCalls } : {}),
     });
   }
   return models;
@@ -1508,6 +1510,8 @@ export async function compatibleModels(connection: Connection, key?: string, fet
             ? params.some((p: string) => p === 'reasoning' || p === 'include_reasoning' || p === 'reasoning_effort')
             : undefined;
       const supportsTools = typeof item?.supports_tools === 'boolean' ? item.supports_tools : params ? params.includes('tools') : undefined;
+      // Listed by the organization's AI gateway only (its per-model nativeTools setting), never inferred from "tools".
+      const nativeToolCalls = item?.native_tool_calls === true && supportsTools !== false;
       models.push({
         id,
         label,
@@ -1520,6 +1524,7 @@ export async function compatibleModels(connection: Connection, key?: string, fet
         ...(supportsReasoning !== undefined ? { supportsReasoning } : {}),
         ...(supportsReasoning ? { efforts: [{ id: 'low' }, { id: 'medium' }, { id: 'high' }] } : {}),
         ...(supportsTools !== undefined ? { supportsTools } : {}),
+        ...(nativeToolCalls ? { nativeToolCalls } : {}),
       });
       if (models.length >= 500) break;
     }

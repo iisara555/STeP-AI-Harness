@@ -125,7 +125,15 @@ export const NATIVE_TOOL = {
   },
 } as const;
 export const NATIVE_TOOL_RULE =
-  'Tool requests in this conversation: call the step_tool function with the same fields (tool, input, content, args) instead of writing a step-tool fence; this replaces the fence instruction above. Several calls in one reply are allowed (at most eight). Results still arrive as <tool_results>.';
+  'Tool requests in this conversation: call the step_tool function with the same fields (tool, input, content, args) instead of writing a step-tool fence; this replaces the fence instruction above. Several calls in one reply are allowed (at most eight): when you need several independent reads (different documents, sections, Skills, files or searches), make all of those calls in the same reply instead of one per reply; a request that needs an earlier result waits for that result. Results still arrive as <tool_results>.';
+
+/**
+ * True when the connection's model was listed with native tool calls by the organization's AI gateway (its per-model
+ * nativeTools setting, e.g. for a model that sends several tool calls in one reply). Model lists from other services
+ * never carry this field, so it does not turn native calls on for them.
+ */
+export const nativeToolModel = (connection: { model: string; models?: { id: string; nativeToolCalls?: boolean }[] }) =>
+  connection.models?.some(m => m.id === connection.model && m.nativeToolCalls === true) === true;
 
 export type ToolResult = {
   traceId?: string;

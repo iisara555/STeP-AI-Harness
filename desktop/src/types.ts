@@ -25,6 +25,11 @@ export type ModelOption = {
   supportsVision?: boolean;
   supportsReasoning?: boolean;
   supportsTools?: boolean;
+  /**
+   * The organization's AI gateway offers this model native tool calls (several in one reply), per model in its settings
+   * file. Only that gateway lists it; Desktop then sends the step_tool function as policy nativeToolCalls would.
+   */
+  nativeToolCalls?: boolean;
 };
 export type ProviderRouting = {
   zdrOnly?: boolean;

@@ -464,8 +464,9 @@ async function main() {
     store.put('settings', 'main', { ...store.settings(), whatsNewSeen: app.getVersion() });
   // Claude's model catalog comes from the Agent SDK bundled with the app (new models such as Fable 5.2 arrive with an
   // app update), so a list loaded by an older version is marked stale and reloaded the next time the connection is used.
+  // The organization's AI list is reloaded the same way: an older version did not keep fields it adds (nativeToolCalls).
   for (const c of store.list<Connection>('connection')) {
-    if (c.provider !== 'claude' || !c.modelsAt || c.modelsVersion === app.getVersion()) continue;
+    if ((c.provider !== 'claude' && c.preset !== ORGANIZATION_PRESET.id) || !c.modelsAt || c.modelsVersion === app.getVersion()) continue;
     delete c.modelsAt;
     store.put('connection', c.id, c);
   }
