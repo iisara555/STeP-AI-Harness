@@ -79,6 +79,46 @@ test("compatible transports report actual output truncation and retain usage", a
   }
 });
 
+test("a long answer sent one token per event is not cut by the size of its envelopes", async () => {
+  const padding = "x".repeat(320);
+  const encode = (text) => new TextEncoder().encode(text);
+  // 100 events in one read, as they arrive from the network.
+  const part = encode(
+    event({
+      id: padding,
+      choices: [{ delta: { content: "", reasoning: "คิด" } }],
+    }).repeat(100),
+  );
+  const reply = (events) => {
+    let left = events / 100;
+    return new Response(
+      new ReadableStream({
+        pull(controller) {
+          if (left-- > 0) return controller.enqueue(part);
+          controller.enqueue(
+            encode(
+              event({ choices: [{ delta: { content: "ร่าง TOR" } }] }) +
+                "data: [DONE]\n\n",
+            ),
+          );
+          controller.close();
+        },
+      }),
+      { headers: { "content-type": "text/event-stream" } },
+    );
+  };
+  const run = (events) =>
+    compatibleRun(
+      "Request",
+      { baseUrl: "https://fixture.invalid/v1", model: "fixture" },
+      {},
+      async () => reply(events),
+    );
+  // About 8 MB of reasoning events before the first word of the answer.
+  assert.equal(await run(20_000), "ร่าง TOR");
+  await assert.rejects(run(70_000), /PROVIDER_OUTPUT_LIMIT/);
+});
+
 test("Gemini reported input includes cached content and output includes thinking without doubling cache tokens", () => {
   assert.deepEqual(
     providerUsage("gemini", {
