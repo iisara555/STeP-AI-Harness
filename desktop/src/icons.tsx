@@ -111,6 +111,8 @@ import { useReducedMotion } from './reduced-motion';
 export type { LucideIcon, LucideProps } from 'lucide-react';
 // A loading indicator follows real work, rather than the interaction animation below.
 export { LoaderCircle } from 'lucide-react';
+// The ⋯ of a card's menu stays still: it opens a menu, it does not do work.
+export { Ellipsis } from 'lucide-react';
 
 // Individual CSS transforms compose with stateful CSS transforms (for example expanded chevrons).
 const movements = {
