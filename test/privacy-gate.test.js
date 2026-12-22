@@ -110,3 +110,54 @@ test('Lightweight Privacy Gate', async (t) => {
     assert.ok(!state.feedback[0].note.includes('demo.person@example.com'));
   });
 });
+
+test('wording that says no name is known, file extensions and "ออนไลน์" are not personal data', () => {
+  // Lines that stopped synthetic drafts in the 2026-12-22 golden run.
+  for (const line of [
+    'ยังไม่กำหนดชื่อบุคคลใดเป็นเจ้าภาพ ใช้ Role/TBD',
+    'เป็น active แต่ยังไม่มีชื่อผู้มีอำนาจจริงในโครงการนี้',
+    'ไม่ได้ระบุชื่อผู้รับผิดชอบรายบุคคลหรือผู้ประสานงาน ต้องยืนยัน',
+    '| งานที่ 1 | ยังไม่มีชื่อผู้รับผิดชอบ |',
+    '- ไม่มีชื่อผู้รับผิดชอบ ผู้ประสานงาน ผู้อนุมัติ และไม่มีกำหนดวันที่ใด ๆ [รอยืนยัน]',
+    '| ไม่มีชื่อผู้อนุมัติในสรุปโครงการ [รอยืนยัน] | ไม่มีชื่อผู้อนุมัติและวงอำนาจ |',
+    'รายชื่อ process และ process owner ที่อยู่ใน scope',
+    'ระบุสเปกไฟล์ (นามสกุล, ความละเอียด, โหมดสี, ฟอนต์)',
+    'ไฟล์ต้นฉบับต้องเป็นนามสกุลอะไร ความละเอียดเท่าไร',
+    'ส่งด้วยตนเองหรือไฟล์ออนไลน์\n\n---',
+    'ไทม์ไลน์ 30 วัน และอบรมออนไลน์ 2 รอบ',
+  ]) {
+    const result = evaluatePrivacyGate(line);
+    assert.equal(result.action, 'pass', line);
+    assert.equal(result.redactedText, line);
+  }
+});
+
+test('the same words still stop or mask real personal data', () => {
+  for (const line of [
+    'ไม่ได้ระบุชื่อผู้รับผิดชอบ สมชาย ใจดี',
+    'ไม่ได้ระบุชื่อผู้รับผิดชอบคือสมชาย ใจดี',
+    'ไม่ได้ระบุชื่อผู้รับผิดชอบ แต่คาดว่าเป็น สมชาย ใจดี',
+    'ไม่ระบุชื่อผู้รับผิดชอบ (สมชาย ใจดี)',
+    'ไม่มีชื่อผู้รับผิดชอบ: สมชาย ใจดี',
+    'ยังไม่มีชื่อผู้อนุมัติ\nชื่อผู้ประสานงาน สมชาย ใจดี',
+    '| ชื่อผู้ประสานงาน | สมชาย ใจดี |',
+    'รายชื่อ process owner สมชาย ใจดี',
+    'แนบไฟล์แล้ว นามสกุล ใจดี',
+    'ไฟล์รายชื่อ (ชื่อ, นามสกุล, ความละเอียด)',
+    'ไฟล์ออนไลน์ส่งแล้ว ชื่อ สมชาย ใจดี',
+  ]) {
+    assert.notEqual(evaluatePrivacyGate(line).action, 'pass', line);
+  }
+  for (const line of ['ไลน์ somchai99', 'แอดไลน์: somchai99', 'ไลน์ไอดี somchai99', 'Line ID: somchai99', 'ประชุมออนไลน์ ไลน์ somchai99']) {
+    const { redactedText } = evaluatePrivacyGate(line);
+    assert.ok(redactedText.includes('[Line ID ถูกปิดบัง]') && !redactedText.includes('somchai99'), line);
+  }
+});
+
+test('text that was already masked is not a new finding when it is scanned again', () => {
+  for (const line of ['ไลน์ somchai99', 'โทร 081-234-5678', 'วันเกิด 1 มกราคม 2540', 'passport AB1234567']) {
+    const masked = redactPrivacyText(line).redactedText;
+    assert.notEqual(masked, line);
+    assert.equal(evaluatePrivacyGate(masked).action, 'pass', masked);
+  }
+});

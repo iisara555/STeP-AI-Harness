@@ -43,7 +43,8 @@ const PATTERNS = [
   },
   {
     id: 'line-id', label: 'Line ID', class: 'restricted',
-    regex: /(?:\bline\s*(?:id|ไอดี)|ไลน์(?:ไอดี)?)\s*[:：=]?\s*[a-z0-9._-]{2,30}/gi,
+    // "ออนไลน์", "ไทม์ไลน์" and similar words end in "ไลน์" without naming the app.
+    regex: /(?:\bline\s*(?:id|ไอดี)|ไลน์ไอดี|(?<!ออน|ออฟ|ไทม์|เดด|ไกด์|เฮด|ไปป์|ฮอต)ไลน์)\s*[:：=]?\s*[a-z0-9._-]{2,30}/gi,
     replacement: '[Line ID ถูกปิดบัง]',
   },
   {
@@ -128,9 +129,19 @@ const ENGLISH_SENSITIVE = /\b(?:medical\s+record|medical\s+history|health\s+reco
 const NAME_TABLE_HEADER = /ชื่อ\s*[-–]?\s*(?:นามสกุล|สกุล)|(?:^|[\r\n|,\t])\s*(?:ชื่อ|นามสกุล|full\s*name|first\s*name|last\s*name|surname)\s*(?=[|,\t\r\n]|$)/im;
 // "ชื่อ" is only a personal-name signal when it labels a value ("ชื่อ:", "ชื่อ สมชาย") or names a person
 // ("ชื่อผู้…", "ชื่อพนักงาน"). Naming things ("ตั้งชื่อแคมเปญ", "ชื่อโครงการ") is ordinary drafting work.
-const NOT_PERSON_NOUN = 'โครงการ|บริษัท|องค์กร|หน่วยงาน|เรื่อง|เอกสาร|ไฟล์|แคมเปญ|งาน|สินค้า|บริการ|แบรนด์|หลักสูตร|กิจกรรม|การประชุม|ประชุม|บทบาท|ตำแหน่ง|ฝ่าย|ทีม|แผนก|ระบบ|เว็บไซต์|แบบฟอร์ม|ฟอร์ม|หัวข้อ|รายการ|ผู้ให้บริการ|ตาราง|แม่แบบ';
+const NOT_PERSON_NOUN = 'โครงการ|บริษัท|องค์กร|หน่วยงาน|เรื่อง|เอกสาร|ไฟล์|แคมเปญ|งาน|สินค้า|บริการ|แบรนด์|หลักสูตร|กิจกรรม|การประชุม|ประชุม|บทบาท|ตำแหน่ง|ฝ่าย|ทีม|แผนก|ระบบ|เว็บไซต์|แบบฟอร์ม|ฟอร์ม|หัวข้อ|รายการ|ผู้ให้บริการ|ตาราง|แม่แบบ|process\\b(?!\\s*owner)|milestone\\b|gate\\b';
 const PERSON_NAME_LABEL = `(?<!ตั้ง|คิด|เปลี่ยน)ชื่อ(?:\\s*[:：=]|\\s+(?!(?:${NOT_PERSON_NOUN}))(?=[\\u0E01-\\u0E2EA-Za-z])|\\s*[-–]|จริง|เล่น|สกุล|ผู้(?!ให้บริการ(?!\\s*[:：=]|\\s+[\\u0E01-\\u0E2EA-Za-z]))|นัก|พนักงาน|ลูกค้า|บุคคล|เจ้าหน้าที่|อาจารย์|ครู|วิทยากร|บิดา|มารดา|คู่สมรส|บุตร)`;
 const UNRESOLVED_ID_LABEL = new RegExp(String.raw`(?<!ไฟล์\s{0,3})นามสกุล(?!\s*(?:ของ)?\s*ไฟล์|\s*\.[A-Za-z0-9]{2,5}\b)|ผู้(?:เข้าอบรม|สมัคร)\s*[:：]|` + PERSON_NAME_LABEL + String.raw`|หนังสือเดินทาง|ใบ(?:อนุญาต)?ขับขี่|บัตรเครดิต|วัน(?:เดือนปี)?เกิด|\b(?:passport|line\s*id|credit\s*card|date\s*of\s*birth|dob|surname|full\s*name|first\s*name|last\s*name)\b`, 'i');
+
+// Wording that carries an identifier label but, by its own words, no value. It is dropped before the label check
+// only; every pattern above still runs on the full text. Anything that could introduce a name after the label
+// ("คือ", "แต่", ":", "(", ",") keeps the review.
+const NO_VALUE_WORDING = [
+  // "ยังไม่กำหนดชื่อบุคคลใด", "ไม่ได้ระบุชื่อผู้รับผิดชอบ ต้องยืนยัน"
+  /ไม่(?:ได้)?(?:มี|ระบุ|กำหนด|พบ|ปรากฏ|ทราบ)(?:ราย)?ชื่อ(?:ผู้|บุคคล|พนักงาน|เจ้าหน้าที่)(?:(?!คือ|ได้แก่|แต่|ชื่อ|นาย|นาง)[ก-๙])*(?![ก-๙])(?=[ \t]*(?:$|[\r\n|.;]|\[(?:รอ|ต้อง)|(?:ผู้|ใช้|ต้อง|และ|หรือ|จึง|รอยืนยัน|ควร)))/g,
+  // "สเปกไฟล์ (นามสกุล, ความละเอียด, …)", "ไฟล์ต้นฉบับต้องเป็นนามสกุลอะไร"
+  /(?<=ไฟล์(?:(?!ชื่อ)[^\r\n|]){0,30})นามสกุล(?=[ \t]*(?:อะไร|ใด|ไหน|,[ \t]*(?:ความละเอียด|โหมดสี|ฟอนต์)))/g,
+];
 
 function isLuhnCard(value) {
   const digits = normalizeDigits(value);
@@ -266,6 +277,9 @@ export function scanPrivacyText(text = '', { allowedIdentifiers = [] } = {}) {
   for (const pattern of PATTERNS) {
     unmatched = unmatched.replace(pattern.regex, (value) => isAllowedMatch(pattern, value, allowed) ? value : '');
   }
+  // Our own masks name what they hide ("[Line ID ถูกปิดบัง]"); scanning masked text again is not a new finding.
+  for (const { replacement } of PATTERNS) unmatched = unmatched.replaceAll(replacement, '•');
+  for (const wording of NO_VALUE_WORDING) unmatched = unmatched.replace(wording, '•');
   const nameTable = NAME_TABLE_HEADER.test(scanText);
   const unresolvedIdentifier = UNRESOLVED_ID_LABEL.test(unmatched);
   if (nameTable || unresolvedIdentifier) {
