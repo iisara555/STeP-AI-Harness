@@ -414,11 +414,15 @@ test('OIDC signature, nonce, audience and Workspace membership are checked again
     return data + '.' + sign('RSA-SHA256', Buffer.from(data), privateKey).toString('base64url');
   };
   assert.equal((await googleIdentity(jwt(claims), clientId, 'nonce', transport)).sub, '123');
+  // A personal Gmail carries no hd: it is a valid identity that the domain check refuses as not the organization's.
+  const { hd: _hd, ...personal } = claims;
+  assert.equal((await googleIdentity(jwt({ ...personal, email: 'fixture@gmail.test' }), clientId, 'nonce', transport)).hd, '');
   for (const changed of [
     { ...claims, aud: 'other-client' },
     { ...claims, nonce: 'other' },
     { ...claims, email_verified: false },
     { ...claims, exp: 0 },
+    { ...claims, hd: 42 },
   ])
     await assert.rejects(googleIdentity(jwt(changed), clientId, 'nonce', transport), /GOOGLE_IDENTITY_INVALID/);
 });

@@ -9,6 +9,7 @@ _Last updated: 2026-12-22_
 ## In flight
 
 - **Parallel tool calls on the organization's AI (2026-12-22).** Owner asked to support DeepSeek V4.1 Flash 1214's parallel tool calling. The `step_tool` native function (policy `nativeToolCalls`, off) now also turns on per model when the AI gateway lists it with `native_tool_calls` (Webapp: `nativeTools` in ai-gateway.json); the native rule asks for all independent reads in one reply; streamed calls without `index` and services that refuse the offer are handled. Synthetic tests only, no live model run. **Waits on the owner:** merge, release, Webapp pin + gateway setting `nativeTools: true` on the DeepSeek model, then a live check that one turn carries several calls.
+- **Personal Gmail at Google sign-in (2026-12-22).** A personal Gmail carries no `hd`, so Desktop refused it as `GOOGLE_IDENTITY_INVALID` ("ตรวจยืนยันบัญชี Google ไม่สำเร็จ"). It is now `GOOGLE_ORGANIZATION_DENIED` with a message that says to use the work email. The web side of the same problem is in STeP-AI-Webapp. **Waits on the owner:** merge, then the next release.
 
 - **Desktop 0.6.68 release (2026-12-20).** Owner asked (2026-12-20) to merge Webapp #243, Harness #538 and Harness #539, release Desktop 0.6.68, move the Webapp harness pin and deploy :10000 for the Tuesday demo. 0.6.68 ships #538 (run lookups beside prose; never show raw tool lines) and #539 (one more read turn for short STeP questions + REFERENCE_UNAVAILABLE hint).
 

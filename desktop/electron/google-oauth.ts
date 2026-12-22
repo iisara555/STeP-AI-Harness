@@ -122,13 +122,14 @@ export async function googleIdentity(
       typeof claims.email !== 'string' ||
       claims.email.length > 254 ||
       !/^[^\s@]+@[^\s@]+$/.test(claims.email) ||
-      typeof claims.hd !== 'string'
+      (claims.hd !== undefined && typeof claims.hd !== 'string')
     )
       throw new Error();
     return {
       sub: claims.sub,
       email: claims.email,
-      hd: claims.hd.toLowerCase(),
+      // A personal Gmail has no hd: the identity is still Google's, and the domain check below refuses it by name.
+      hd: typeof claims.hd === 'string' ? claims.hd.toLowerCase() : '',
       ...(typeof claims.name === 'string' && claims.name.length <= 200 && !/[\x00-\x1f]/.test(claims.name) ? { name: claims.name } : {}),
     };
   } catch {
@@ -254,7 +255,7 @@ export async function googleAuthorization(
     )
       reject('GOOGLE_RESPONSE_INVALID');
     const who = await identity(tokens.id_token, config.clientId, nonce, transport);
-    if (!config.domains.includes(who.hd)) reject('GOOGLE_ORGANIZATION_DENIED');
+    if (!who.hd || !config.domains.includes(who.hd)) reject('GOOGLE_ORGANIZATION_DENIED');
     return {
       who,
       scopes: tokens.scope
