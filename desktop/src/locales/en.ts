@@ -4275,6 +4275,12 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'AI ขอเปิดเอกสาร Skill หรือค้นหลายอย่างในคำตอบเดียวได้ กับโมเดลที่องค์กรเปิดใช้ ตอบเร็วขึ้นเพราะไม่ต้องรอทีละรอบ':
+    'With models your organization enables, the AI can open several documents, Skills or searches in one reply, so answers come faster.',
+  'เชื่อมบัญชี Google ด้วย Gmail ส่วนตัว แอปบอกชัดว่าให้ใช้อีเมลที่ทำงาน':
+    'Connecting a personal Gmail now clearly says to use your work email.',
+  'ร่าง TOR และรายงานประชุมไม่หยุดรอตรวจข้อมูลส่วนบุคคล เพราะคำว่า “ออนไลน์” หรือข้อความที่บอกว่ายังไม่มีชื่อผู้รับผิดชอบ':
+    'TOR and meeting drafts no longer stop for a personal-data check over the Thai word for “online” or a note that no owner is named yet.',
   'คำตอบไม่แสดงโค้ดคำขอเปิดเอกสารดิบอีก เมื่อ AI เขียนคำขอปนมากับข้อความ แอปจะเปิดเอกสารให้แล้วตอบต่อ':
     'Answers no longer show raw lookup JSON; when the AI writes a document lookup beside text, the app opens it and continues.',
   'คำถามสั้นเรื่อง STeP เปิดอ่านเอกสารได้อีกหนึ่งรอบ พร้อมคำแนะนำเมื่อขอเอกสารผิดรูปแบบ แทนที่จะตอบว่ารอยืนยัน':
