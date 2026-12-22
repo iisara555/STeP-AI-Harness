@@ -239,8 +239,10 @@ reads that took one model turn each arrive in one turn. Without a native functio
   `native_tool_calls: true` and `supports_tools: true`. `compatibleModels` keeps the field as `ModelOption.nativeToolCalls`
   only from that explicit field: an OpenRouter list that merely says `tools` does not turn anything on.
 - `nativeToolModel(connection)` is true when the run's model (after the organization document-model switch) is listed so;
-  the service then offers `step_tool` exactly as with policy `nativeToolCalls`. Policy `nativeToolCalls: true` still turns
-  it on for every OpenAI-compatible connection. The Anthropic protocol and other providers are unchanged.
+  the service then offers `step_tool` exactly as with policy `nativeToolCalls`, also with scoped tool rules (the web's
+  Workspace tools, short STeP questions), whose tools are all `LOOP_TOOLS` names. Policy `nativeToolCalls: true` still
+  turns it on for every OpenAI-compatible connection with the full tool rules only. The Anthropic protocol and other
+  providers are unchanged.
 - `NATIVE_TOOL_RULE` asks for every independent read in the same reply and keeps dependent requests for the next turn.
   The loop's limits are unchanged: at most eight requests per turn, read-only requests run three at a time, everything
   else one by one, through the same permission, consent and privacy checks.
