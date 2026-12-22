@@ -145,7 +145,7 @@ export async function compatibleRun(
     throw new Error("INVALID_INPUT");
   const protocol = profile.protocol || "openai",
     endpoint = providerEndpoint(profile.baseUrl, protocol);
-  const native =
+  let native =
     protocol === "openai" &&
     Array.isArray(context.nativeTools) &&
     context.nativeTools.length > 0;
@@ -352,7 +352,10 @@ export async function compatibleRun(
     if (response.ok) break;
     let code = await failureCode(response);
     if (
-      (sentReasoningEffort || sentAnthropicThinking || sentJsonFormat) &&
+      (sentReasoningEffort ||
+        sentAnthropicThinking ||
+        sentJsonFormat ||
+        native) &&
       attempt === 0 &&
       [400, 422].includes(response.status) &&
       code === "PROVIDER_REQUEST_FAILED"
@@ -369,6 +372,12 @@ export async function compatibleRun(
       if (sentJsonFormat) {
         delete body.response_format;
         sentJsonFormat = false;
+      }
+      // A service that refuses the function offer (or the request around it) is asked once more without it; the
+      // model then writes step-tool fences, which the same loop reads.
+      if (native) {
+        delete body.tools;
+        native = false;
       }
       continue;
     }
@@ -476,7 +485,13 @@ export async function compatibleRun(
       throw new Error("PROVIDER_TOOL_DENIED");
     if (native)
       for (const call of event.choices?.[0]?.delta?.tool_calls || []) {
-        const index = Number.isSafeInteger(call?.index) ? call.index : calls.length;
+        // Several calls in one reply (parallel tool calls) are told apart by index. A service that leaves index out
+        // starts each call with an id and continues it without one.
+        const index = Number.isSafeInteger(call?.index)
+          ? call.index
+          : call?.id || !calls.length
+            ? calls.length
+            : calls.length - 1;
         if (index < 0 || index > 15) throw new Error("PROVIDER_OUTPUT_LIMIT");
         calls[index] ??= { name: "", arguments: "" };
         const name = call.function?.name ?? "",

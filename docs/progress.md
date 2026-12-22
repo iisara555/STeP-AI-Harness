@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-22_
 
 ## In flight
+
+- **Parallel tool calls on the organization's AI (2026-12-22).** Owner asked to support DeepSeek V4.1 Flash 1214's parallel tool calling. The `step_tool` native function (policy `nativeToolCalls`, off) now also turns on per model when the AI gateway lists it with `native_tool_calls` (Webapp: `nativeTools` in ai-gateway.json); the native rule asks for all independent reads in one reply; streamed calls without `index` and services that refuse the offer are handled. Synthetic tests only, no live model run. **Waits on the owner:** merge, release, Webapp pin + gateway setting `nativeTools: true` on the DeepSeek model, then a live check that one turn carries several calls.
 
 - **Desktop 0.6.68 release (2026-12-20).** Owner asked (2026-12-20) to merge Webapp #243, Harness #538 and Harness #539, release Desktop 0.6.68, move the Webapp harness pin and deploy :10000 for the Tuesday demo. 0.6.68 ships #538 (run lookups beside prose; never show raw tool lines) and #539 (one more read turn for short STeP questions + REFERENCE_UNAVAILABLE hint).
 

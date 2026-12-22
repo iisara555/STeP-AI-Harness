@@ -35,6 +35,7 @@ import {
   SMALL_MODEL_TOOL_RULE,
   NATIVE_TOOL,
   NATIVE_TOOL_RULE,
+  nativeToolModel,
   needsBrowserRules,
   smallModel,
   type LoopHost,
@@ -1828,12 +1829,14 @@ export class WorkService {
               : BROWSER_RULES_ON_REQUEST
             : '';
         // Native function calls only where the transport supports them: OpenAI-compatible chat completions, full tool rules.
+        // On for every such connection with policy nativeToolCalls, or for one model the organization's AI gateway lists
+        // with native tool calls (several requests in one reply, e.g. DeepSeek V4.1 Flash 1214).
         const nativeTools =
           toolsEnabled &&
           scopedToolInstructions === undefined &&
           connection.provider === 'compatible' &&
           (connection.protocol ?? 'openai') === 'openai' &&
-          Boolean(this.harness.nativeToolCalls?.());
+          (Boolean(this.harness.nativeToolCalls?.()) || nativeToolModel(connection));
         const baseRules = textOnly ? TEXT_RULES : chat ? CHAT_RULES : DRAFTING_RULES;
         // A weak keyword match is often the wrong document ("อยากตรวจคุณภาพอาหาร" matched the quality manual), so the
         // index narrows to the matched documents only when the match is strong; otherwise the answer sees every document
