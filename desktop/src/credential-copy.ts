@@ -151,7 +151,10 @@ const errors: Record<string, readonly [string, string]> = {
     'The Workspace administrator has not allowed this app or service.',
   ],
   GOOGLE_CONSENT_DENIED: ['การเชื่อมบัญชีถูกยกเลิก ไม่ได้บันทึกสิทธิ์ใหม่', 'The connection was cancelled. No new grant was stored.'],
-  GOOGLE_ORGANIZATION_DENIED: ['บัญชีไม่อยู่ในโดเมน Workspace ที่ผู้ดูแลอนุญาต', 'The account is outside the approved Workspace domains.'],
+  GOOGLE_ORGANIZATION_DENIED: [
+    'บัญชีนี้ไม่ใช่บัญชีขององค์กร ลองใหม่ด้วยอีเมลที่ทำงาน',
+    'This is not an organization account. Try again with your work email.',
+  ],
   GOOGLE_IDENTITY_INVALID: [
     'ตรวจยืนยันบัญชี Google ไม่สำเร็จ ไม่มีการบันทึกข้อมูลบัญชี',
     'Google identity verification failed. No account was stored.',

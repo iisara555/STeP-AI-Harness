@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-22_
 
 ## In flight
+
+- **Personal Gmail at Google sign-in (2026-12-22).** A personal Gmail carries no `hd`, so Desktop refused it as `GOOGLE_IDENTITY_INVALID` ("ตรวจยืนยันบัญชี Google ไม่สำเร็จ"). It is now `GOOGLE_ORGANIZATION_DENIED` with a message that says to use the work email. The web side of the same problem is in STeP-AI-Webapp. **Waits on the owner:** merge, then the next release.
 
 - **Desktop 0.6.68 release (2026-12-20).** Owner asked (2026-12-20) to merge Webapp #243, Harness #538 and Harness #539, release Desktop 0.6.68, move the Webapp harness pin and deploy :10000 for the Tuesday demo. 0.6.68 ships #538 (run lookups beside prose; never show raw tool lines) and #539 (one more read turn for short STeP questions + REFERENCE_UNAVAILABLE hint).
 
