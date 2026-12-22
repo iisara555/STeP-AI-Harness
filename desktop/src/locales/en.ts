@@ -460,6 +460,9 @@ export const en: Record<string, string> = {
   อ่านปฏิทินได้บางส่วน: 'Some calendar events could not be read',
   อ่านปฏิทินไม่สำเร็จ: 'Could not read the calendar',
   ไม่มีข้อเสนอที่รอติดตาม: 'No suggestions to follow up',
+  เรื่องที่ต้องทำ: 'To do',
+  ตัวเลือกเพิ่มเติม: 'More options',
+  'อีก {0} เรื่อง': '{0} more',
   นัดซ้อนกัน: 'Overlapping meetings',
   คำเชิญที่ยังไม่ได้ตอบ: 'Invitation awaiting a response',
   นัดไม่มีชื่อ: 'Untitled event',
@@ -4477,7 +4480,6 @@ export const en: Record<string, string> = {
   เช็กเวลาว่างและเตรียมช่วงเวลาสำรองก่อนตอบ: 'Check your availability and prepare alternative times before replying.',
   อ่านฉบับเต็มแล้วจดสิ่งที่ผู้ส่งขอและกำหนดตอบ: 'Read the full message. Note the request and the response deadline.',
   ดูข้อความบางส่วน: 'Preview message',
-  'ข้อเสนอให้ทำต่อ ({0})': 'Suggested next steps ({0})',
   'ตรวจอัตโนมัติทุกวัน 08:30 น. ตามสิทธิ์ที่เปิดไว้': 'Daily read-only check at 08:30 for the sources you enable.',
   'อ่านเฉพาะข้อมูลที่อนุญาตเพื่อช่วยเตรียมนัด อีเมล และงานค้าง':
     'Use only permitted information to prepare for meetings, email and outstanding work.',

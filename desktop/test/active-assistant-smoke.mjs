@@ -214,9 +214,10 @@ try {
   await expect(shortcut.locator('.assistant-count-pill')).toHaveText('1');
   await assistant.getByRole('button', { name: 'ตรวจตอนนี้เลย' }).click();
   await expect(assistant.getByText(/สรุปเช้าวันนี้ · ประชุมวันนี้ 1 รายการ/)).toBeHidden();
-  await expect(assistant.getByText('ดูร่างที่เตรียมไว้')).toBeHidden();
-  await assistant.locator('.assistant-follow > summary').click();
-  await expect(assistant.getByText('ดูร่างที่เตรียมไว้')).toBeVisible();
+  // One feed (no collapsed group): one main button and a ⋯ menu per card.
+  const invite = assistant.locator('.assistant-card', { hasText: 'ประชุมสังเคราะห์' });
+  await expect(invite.getByText('ดูร่างที่เตรียมไว้')).toBeVisible();
+  await expect(invite.getByRole('button')).toHaveCount(2);
   const local = assistant.getByRole('region', { name: 'ต่อจากงานของคุณ' });
   await expect(local.getByRole('button', { name: 'เปิดงานเดิม' })).toHaveCount(0);
   await local.locator('.inbox-group > summary').click();
@@ -257,7 +258,8 @@ try {
   await expect(plan.getByText('นำผังห้องและรายชื่อทีมมาด้วย')).toHaveCount(0);
 
   await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: true })).toBeVisible();
-  await assistant.getByRole('button', { name: 'ร่างคำขอให้ช่วยต่อ' }).click();
+  await invite.getByRole('button', { name: 'ตัวเลือกเพิ่มเติม' }).click();
+  await assistant.getByRole('menuitem', { name: 'ร่างคำขอให้ช่วยต่อ' }).click();
   await expect(composer).toHaveValue(/^ร่างเดิม[\s\S]*ประชุมสังเคราะห์/);
   await page.locator('.staff-next', { hasText: 'นัดทดสอบ' }).click();
   const meetingDialog = page.getByRole('dialog', { name: /นัดวันนี้/ });
@@ -279,8 +281,8 @@ try {
   await expect(assistant.getByText(/สรุปเช้าวันนี้ · ประชุมวันนี้ 1 รายการ/)).toBeVisible();
   await assistant.getByRole('switch', { name: 'คัดกรองอีเมลที่ควรตอบกลับ' }).click();
   await assistant.getByRole('button', { name: /กล่องงาน/ }).click();
-  await assistant.locator('.assistant-follow > summary').click();
-  await assistant.getByRole('button', { name: 'ซ่อน', exact: true }).click();
+  await invite.getByRole('button', { name: 'ตัวเลือกเพิ่มเติม' }).click();
+  await assistant.getByRole('menuitem', { name: 'ซ่อน', exact: true }).click();
   await expect(assistant.getByText('ประชุมสังเคราะห์', { exact: false })).toHaveCount(0);
   await assistant.getByRole('button', { name: 'งานอัตโนมัติ' }).click();
   await assistant.getByRole('button', { name: 'พักการตรวจ' }).click();

@@ -535,3 +535,86 @@
   line-height: 1.6;
   padding-block: 7px;
 }
+
+/* One feed: each card has one main button and a ⋯ menu (same as the web assistant). */
+.assistant-feed {
+  display: grid;
+  gap: 6px;
+}
+.assistant-card-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.assistant-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+.assistant-card.is-urgent {
+  border-left: 3px solid var(--accent);
+}
+.assistant-card-meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.assistant-card-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.assistant-card-why {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.assistant-card-more > summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--accent-ink);
+}
+.assistant-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.assistant-card-menu {
+  position: relative;
+  margin-left: auto;
+}
+.assistant-card-menu-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  min-width: 180px;
+  display: grid;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  box-shadow: 0 6px 18px var(--shadow-popover, rgb(0 0 0 / 0.12));
+}
+.assistant-card-menu-list button {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.assistant-card-menu-list button:hover,
+.assistant-card-menu-list button:focus-visible {
+  background: var(--hover);
+}
+.assistant-feed-more {
+  justify-self: start;
+}
