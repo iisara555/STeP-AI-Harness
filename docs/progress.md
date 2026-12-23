@@ -8,6 +8,8 @@ _Last updated: 2026-12-22_
 
 ## In flight
 
+- **macOS checks no longer wait for Apple silicon runners (2026-12-23).** GitHub is short of macOS arm64 runners and cancels a job that gets none within about 15 minutes; on 2026-12-22 and 23 this held up #544, #546, #547 and #548 although no test failed. Pull requests now run the three smoke shards on `macos-26-intel`; every push to `main` still runs them on `macos-latest` (Apple silicon, the only Mac we ship for). So a fault that shows only on Apple silicon is found after the merge: check the `main` run before publishing. The release build itself still needs an Apple silicon runner.
+
 - **Assistant cards: one button + ⋯ (2026-12-22).** Owner asked to make "ผู้ช่วยของฉัน" simpler and more proactive (plan in the Webapp, PRs there for the gateway and web). Desktop part: suggestions are one feed (urgent first, then soonest; three cards, then "อีก N เรื่อง") instead of a collapsed "ข้อเสนอให้ทำต่อ" group, and each card has one main button with "ร่างคำขอให้ช่วยต่อ" and "ซ่อน" in a ⋯ menu. No change to data, permissions or the gateway. **Waits on the owner:** review and merge; ships with the next release.
 
 - **Desktop 0.6.69 release (2026-12-22).** Owner asked (2026-12-22) to merge the day's work, release a new Desktop, move the Webapp harness pin and redeploy :10000. 0.6.69 ships #541 (native, parallel tool calls for models the organization AI gateway marks `native_tool_calls`) and #542 (personal Gmail at Google sign-in says to use the work email) and #543 (privacy gate false positives on drafts), merged together so macOS CI runs once. **Waits on:** publish, Webapp pin, :10000 deploy, and turning on `nativeTools` for step-chat.
