@@ -16,8 +16,10 @@ try {
     if (!splash) await new Promise(done => setTimeout(done, 50));
   }
   assert.ok(splash, 'the loading window did not open');
-  // The page's own start time stands in for when the window opened; a slow runner can find the window late.
-  const splashOpenedAt = await splash.evaluate(() => performance.timeOrigin);
+  // The page carries the moment the app opened the window. Its own start time comes later (over 200 ms on a slow
+  // runner), which would make the minimum below look too short.
+  const splashOpenedAt = Number(await splash.evaluate(() => document.documentElement.dataset.openedAt));
+  assert.ok(splashOpenedAt > 0, 'the loading window does not say when it opened');
   await splash.getByRole('img', { name: 'STeP Desktop' }).waitFor();
   assert.ok((await splash.getByRole('status').textContent())?.startsWith('กำลัง'));
   const visible = () =>

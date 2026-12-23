@@ -4278,6 +4278,8 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'คำถามสั้นเรื่อง STeP ที่ต้องดูหลายข้อ เช่น ลาพักผ่อนกับลาป่วย เปิดอ่านระเบียบได้ครบขึ้น':
+    'Short questions about STeP that need several sections, such as annual and sick leave, can now read all of them.',
   'ร่างเอกสารยาว เช่น TOR ไม่หายไปตอน AI เขียนจบ และไม่หยุดรอตรวจเพราะช่องที่ยังเป็น TBD':
     'Long drafts such as a TOR are no longer lost when the AI finishes, and no longer stop for a check over a field that is still TBD.',
   'คำภาษาอื่นที่ AI เผลอแทรกกลางประโยคไทย ถูกเปลี่ยนเป็นคำไทยก่อนส่งคำตอบ':
