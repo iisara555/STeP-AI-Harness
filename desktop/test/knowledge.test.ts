@@ -197,6 +197,57 @@ test('short organization lookups use current evidence and stop before searching 
   }
 });
 
+test('a short question about two rules can read a section for each, several at a time; the limit is not called a denial', async () => {
+  const section = (name: string) =>
+    '```step-tool\n' + JSON.stringify({ tool: 'reference', input: 'hr-personnel-welfare-2569', args: { section: name } }) + '\n```';
+  const question = 'ระเบียบการลาพักผ่อนและลาป่วยของ STeP ต้องแจ้งล่วงหน้ากี่วัน และใช้หลักฐานอะไร';
+  const ask = async (batches: string[][]) => {
+    const captured = { prompt: '', system: '', webSearch: [] as boolean[] };
+    const read: string[] = [];
+    const { store, work, session } = service(
+      captured,
+      false,
+      true,
+      {
+        toolLoop: () => true,
+        tools: async () => ({
+          enabled: () => true,
+          check: async () => {},
+          readOnly: () => true,
+          outgoing: async value => value,
+          execute: async request => {
+            read.push(String(request.args?.section));
+            return 'เนื้อหา ' + request.args?.section;
+          },
+        }),
+      },
+      [...batches.map(names => names.map(section).join('\n')), 'ลาพักผ่อนแจ้งล่วงหน้าอย่างน้อย 5 วันทำการ'],
+    );
+    try {
+      await work.run(session.id, question, '', true, undefined, 'chat');
+      return { read, prompt: captured.prompt };
+    } finally {
+      store.close();
+    }
+  };
+  // As the live check of 2026-12-23: two reads, then three more in one reply; the fifth is the annual leave section.
+  const live = await ask([
+    ['4.1', '4.2'],
+    ['4.3', '4.5', '4.4'],
+  ]);
+  assert.deepEqual(live.read, ['4.1', '4.2', '4.3', '4.5', '4.4']);
+  assert.doesNotMatch(live.prompt, /TOOL_DENIED|REFERENCE_READ_LIMIT/);
+  // Still bounded, and the model is told it ran out of reads, not that someone refused.
+  const many = await ask([
+    ['a', 'b', 'c', 'd', 'e'],
+    ['f', 'g', 'h', 'i'],
+  ]);
+  assert.equal(many.read.length, 8);
+  assert.match(many.prompt, /REFERENCE_READ_LIMIT/);
+  assert.match(many.prompt, /nobody denied/);
+  assert.doesNotMatch(many.prompt, /TOOL_DENIED/);
+});
+
 test('personal schedule/mail queries mentioning STeP, live public events, and chats with prior files keep full tools', async () => {
   const { isDirectKnowledgeQuestion } = await import('../electron/knowledge');
   for (const excluded of [
