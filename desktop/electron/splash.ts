@@ -6,9 +6,9 @@ import { sketchLogo } from './sketch-logo';
 
 const escape = (text: string) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-function page(dark: boolean, step: string) {
+function page(dark: boolean, step: string, openedAt: number) {
   const logo = sketchLogo(dark);
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  return `<!doctype html><html data-opened-at="${openedAt}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>STeP Desktop</title><style>
 html,body{margin:0;height:100%;background:${dark ? '#1b1819' : '#fafaf8'};-webkit-user-select:none;user-select:none;cursor:default}
 main{height:100%;display:grid;place-items:center;-webkit-app-region:drag}
@@ -45,7 +45,7 @@ export class Splash {
     window.once('ready-to-show', () => window.isDestroyed() || window.show());
     window.on('closed', () => (this.window = undefined));
     void window
-      .loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page(dark, tm('กำลังเตรียมพื้นที่ทำงาน…'))))
+      .loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page(dark, tm('กำลังเตรียมพื้นที่ทำงาน…'), this.openedAt)))
       .catch(() => undefined);
   }
   /** Tells screen readers what is loading now, in the person's language; the window itself shows only the logo. */

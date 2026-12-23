@@ -232,6 +232,8 @@ export function toolRemediationHint(_tool: string, failureCode: string, _request
       return 'The Google API response exceeded the host size limit. Request a smaller cell range (for example A1:Z300) or omit includeGridData and fetch ranges in chunks.';
     case 'REFERENCE_UNAVAILABLE':
       return 'input must be a registered document ID from the registry, not a result ID, page offset or file name. For one section use reference(input=document ID,args.section=heading from the outline); for the next page of an earlier result use read_remaining(input=result ID,args.offset=nextOffset); reference(input="",args.action=catalog) lists readable documents.';
+    case 'REFERENCE_READ_LIMIT':
+      return 'This short question has used all its document reads; nobody denied or blocked the document. Do not request more. Answer from the sections already read, and for a part not read name the document and section to open; never tell the employee that access was denied or suspended.';
     case 'TOOL_FAILED':
       return 'The tool failed. Check the argument types and the workspace state before trying a different approach.';
     default:

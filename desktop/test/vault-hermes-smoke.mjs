@@ -14,9 +14,10 @@ const { key, cert, fingerprint } = httpsFixture();
 let logins = 0,
   codes = 0,
   automaticOtp = false;
-const currentCode = (steps = 0) => {
+// stepsAgo 1 is the code of the previous 30 seconds.
+const codeAt = stepsAgo => {
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) - steps));
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) - stepsAgo));
   const hash = createHmac('sha1', Buffer.from('12345678901234567890')).update(counter).digest();
   return String((hash.readUInt32BE(hash.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
 };
@@ -39,10 +40,10 @@ const server = createServer({ key, cert }, (req, res) => {
           '<form method="post" action="/code"><label>Verification code<input name="otp" autocomplete="one-time-code"></label><button>Verify</button></form>',
         );
       } else {
-        // A code made just before a 30-second boundary arrives in the next step; like a real TOTP check, the one
-        // step before counts too.
-        if (automaticOtp) assert.ok([currentCode(), currentCode(1)].includes(values.get('otp')), 'automatic OTP');
-        else assert.equal(values.get('otp'), '123456');
+        // The code is filled, then the person approves "Verify", so a 30-second step can pass in between. Like real
+        // sites (RFC 6238, 5.2), the previous step's code is still good.
+        const accepted = automaticOtp ? [codeAt(0), codeAt(1)] : ['123456'];
+        assert.ok(accepted.includes(values.get('otp')), `${values.get('otp')} is not one of ${accepted}`);
         codes++;
         res.end('<h1>Vault login verified</h1>');
       }
