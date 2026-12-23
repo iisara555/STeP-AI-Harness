@@ -1,0 +1,34 @@
+name: Probe macOS fullscreen
+on:
+  push:
+    branches: [claude/probe-mac-fullscreen]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      ELECTRON_MIRROR: https://cdn.npmmirror.com/binaries/electron/
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: node -e "require('electron')"
+      - run: node test/html-preview-smoke.mjs
+      - if: always()
+        run: node test/html-preview-smoke.mjs
+      - if: always()
+        run: system_profiler SPDisplaysDataType; screencapture -x /tmp/s.png; ls -l /tmp/s.png || true
