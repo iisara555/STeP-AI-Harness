@@ -4278,6 +4278,12 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'ร่างเอกสารยาว เช่น TOR ไม่หายไปตอน AI เขียนจบ และไม่หยุดรอตรวจเพราะช่องที่ยังเป็น TBD':
+    'Long drafts such as a TOR are no longer lost when the AI finishes, and no longer stop for a check over a field that is still TBD.',
+  'คำภาษาอื่นที่ AI เผลอแทรกกลางประโยคไทย ถูกเปลี่ยนเป็นคำไทยก่อนส่งคำตอบ':
+    'A foreign word the AI slips into a Thai sentence is changed to Thai before the answer is shown.',
+  'ผู้ช่วยของฉันเรียงเรื่องด่วนขึ้นก่อน แต่ละการ์ดมีปุ่มหลักปุ่มเดียว ที่เหลืออยู่ในปุ่ม ⋯':
+    'My Assistant puts urgent items first, and each card has one main button with the rest under ⋯.',
   'AI ขอเปิดเอกสาร Skill หรือค้นหลายอย่างในคำตอบเดียวได้ กับโมเดลที่องค์กรเปิดใช้ ตอบเร็วขึ้นเพราะไม่ต้องรอทีละรอบ':
     'With models your organization enables, the AI can open several documents, Skills or searches in one reply, so answers come faster.',
   'เชื่อมบัญชี Google ด้วย Gmail ส่วนตัว แอปบอกชัดว่าให้ใช้อีเมลที่ทำงาน':

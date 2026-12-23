@@ -58,6 +58,7 @@ import { promptMetrics } from './prompt-metrics';
 import { extractStructuredJson } from './json-schema';
 import { selectSkillBundle } from './skill-resources';
 import { sanitizeModelOutput, evaluateOutputQuality, buildRepairPrompt } from './output-quality';
+import { fixStrayWords, otherScriptWords, STRAY_SCHEMA, STRAY_SYSTEM, strayPrompt, strayWords, wantsOtherLanguage } from './stray-script';
 import {
   SKILL_REVIEW_SCHEMA,
   SKILL_REVIEW_SYSTEM,
@@ -99,6 +100,8 @@ export const STEP_TIMEOUT_MS = 1_200_000;
 export const STEP_PROGRESS_BUDGETS = 3;
 /** An answer turn longer than this share of the step timeout is not reviewed: its rewrite could time out. */
 export const REVIEW_TURN_SHARE = 0.5;
+/** How long the finished answer may wait for its stray words to be put into Thai. */
+const STRAY_TIMEOUT_MS = 30_000;
 export const MAX_PARALLEL_RUNS = 3;
 // Failures that usually pass on their own: a dropped connection, a busy service, a runtime that exited.
 const TRACE_LIMIT = 20;
@@ -1226,6 +1229,8 @@ export class WorkService {
       let retrieved = '';
       // What the AI's own web_search calls returned in this run, for the sources shown under the answer.
       const searched: string[] = [];
+      // Words in other scripts that tools returned: the answer may quote those, any other is a slip (stray-script.ts).
+      const quotable = new Set<string>();
       // Public pages the AI opened with a web tool in this run; with the links the answer cites, they pick which
       // web_search hits are shown as the answer's sources.
       const browsed = new Set<string>();
@@ -2682,6 +2687,10 @@ export class WorkService {
               if (request.tool === 'reference' && request.input) opened.add(request.input);
               if (['web_fetch', 'web_extract', 'browser'].includes(request.tool) && request.input) browsed.add(request.input);
               const done = host.execute(request, signal);
+              void done.then(
+                value => otherScriptWords(value).forEach(word => quotable.add(word)),
+                () => {},
+              );
               if (
                 (request.tool === 'changes' && request.content !== undefined) ||
                 ['patch', 'sheet_create', 'sheet_edit', 'slides_create'].includes(request.tool)
@@ -2818,6 +2827,57 @@ export class WorkService {
         } catch {
           checkAbort();
         } finally {
+          usage = combineUsage(usage, counted);
+          recordUsage(counted);
+        }
+      }
+      // A word in another script that slipped into Thai text ("คอลัมน์週"): one small call names the Thai word for each,
+      // and only those words are replaced. When it fails, the answer goes out as the model wrote it.
+      const stray = wantsOtherLanguage([session.originalQuery, latest].filter(Boolean).join('\n'))
+        ? []
+        : strayWords(
+            handoff,
+            [
+              latest,
+              incomingSource,
+              session.sourceText,
+              working,
+              knowledgeText(given),
+              ...searched,
+              ...quotable,
+              ...session.messages.map(m => m.text),
+            ]
+              .filter(Boolean)
+              .join('\n'),
+          );
+      if (stray.length) {
+        const strayRequest = strayPrompt(handoff, stray);
+        const calledAt = Date.now();
+        const call: ProviderCallTrace = { ...promptMetrics(STRAY_SYSTEM, strayRequest), kind: 'check', outcome: 'running', ms: 0 };
+        trace.steps.at(-1)?.providerCalls?.push(call);
+        let counted: TokenCount = { input: 0, output: 0, total: 0 };
+        try {
+          checkAbort();
+          const reply = await runtime.adapter.run(strayRequest, connection, {
+            ...runtime.context,
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(STRAY_TIMEOUT_MS)]),
+            system: STRAY_SYSTEM,
+            jsonSchema: STRAY_SCHEMA,
+            effort: autoEffort(modelOption(selectedConnection)?.efforts, 'small'),
+            emit: () => {},
+            onUsage: count => {
+              counted = combineUsage(counted, count, 'max');
+            },
+          });
+          handoff = fixStrayWords(handoff, stray, reply).text;
+          call.outcome = 'completed';
+        } catch (error) {
+          checkAbort();
+          call.outcome = 'error';
+          call.code = codeOf(error);
+        } finally {
+          call.ms = Date.now() - calledAt;
+          if (counted.total) call.usage = counted;
           usage = combineUsage(usage, counted);
           recordUsage(counted);
         }

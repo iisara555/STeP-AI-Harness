@@ -132,10 +132,14 @@ jobs:
   desktop-macos-smokes:
     # Release packaging runs on macOS too. Keep its real Electron/browser smoke in main CI so
     # native WebContentsView regressions are caught before a desktop-v* tag is created.
-    runs-on: macos-latest
+    # Pull requests use an Intel runner: GitHub is short of Apple silicon ones and cancels a job that gets none within
+    # about 15 minutes, which blocked merges for hours. The smokes run again on Apple silicon, the only Mac we ship
+    # for, on every push to main. macos-26-intel is not used: its fullscreen animation never finishes, which stalls
+    # html-preview-smoke.
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-15-intel' || 'macos-latest' }}
     # All smokes in one job took about 15 minutes and unit tests 3; a shard takes about 7 plus setup and the
     # Electron download (a few seconds to over 3 minutes).
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
