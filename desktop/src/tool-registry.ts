@@ -538,7 +538,9 @@ function validate(value: unknown, schema: Schema, field = 'request') {
           ? schema.enum.join('|')
           : schema.type === 'integer'
             ? `an integer ${schema.minimum ?? 0}..${schema.maximum ?? Number.MAX_SAFE_INTEGER}`
-            : `${schema.type}${schema.maxLength !== undefined ? ` up to ${schema.maxLength} characters` : ''}`;
+            : schema.type === 'array' && schema.maxItems !== undefined
+              ? `an array of at most ${schema.maxItems} items`
+              : `${schema.type}${schema.maxLength !== undefined ? ` up to ${schema.maxLength} characters` : ''}`;
     throw Object.assign(new Error('INVALID_INPUT'), { field: `${field} must be ${expected}` });
   };
   if (schema.const !== undefined && value !== schema.const) fail();

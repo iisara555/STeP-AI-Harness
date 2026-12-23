@@ -165,3 +165,29 @@ test('large payloads (>30 KB) and dot-style coding aliases parse and hoist clean
   assert.equal(one({ tool: 'file.edit', input: 'a.ts', args: { old_string: 'a', new_string: 'b' } }).tool, 'patch');
   assert.equal(one({ tool: 'shell.run', input: 'npm test' }).tool, 'terminal');
 });
+
+test('a list over its limit says how many items it may hold', () => {
+  const sections = ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6'];
+  assert.match(
+    brokenRequests(fenced({ tool: 'reference', input: 'hr-leave', args: { sections } }))[0],
+    /args\.sections must be an array of at most 5 items/,
+  );
+});
+
+test('why requests could not be read is kept in the loop stats without the words in them', async () => {
+  const loop = new ToolLoop({
+    enabled: () => true,
+    check: async () => {},
+    readOnly: () => true,
+    execute: async () => 'contents',
+    outgoing: async text => text,
+  });
+  const broken = '```step-tool\n{"tool":"reference","input":"ลาพักผ่อน "ข้อ 4.4" ของฉัน"}\n```';
+  const replies = [broken, fenced({ tool: 'reference', input: 'hr-leave', args: { action: 'nope' } }), 'คำตอบ'];
+  await loop.run('task', async () => replies.shift()!, new AbortController().signal);
+  const notes = loop.stats.unreadable!;
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /^invalid JSON: /);
+  assert.doesNotMatch(notes.join(), /ลาพักผ่อน|ของฉัน/);
+  assert.equal(notes[1], 'invalid field: args.action must be catalog|outline');
+});

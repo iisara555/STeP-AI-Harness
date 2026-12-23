@@ -6,6 +6,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- คำถามที่จบด้วย "AI ส่งคำขอมาในรูปแบบที่อ่านไม่ได้" (`TOOL_REQUEST_UNREADABLE`) เก็บเหตุผลที่อ่านไม่ได้ไว้ในบันทึกการทำงานของ run เช่น JSON เสียตรงตำแหน่งไหน หรือช่องไหนผิดชนิด โดยตัดข้อความในเครื่องหมายคำพูดออก จึงไม่เก็บถ้อยคำของพนักงาน และรายการที่ยาวเกินกำหนด (เช่น `sections` เกิน 5 ข้อ) บอก AI ว่าใส่ได้กี่ข้อ แทนข้อความที่ดูเหมือนส่งผิดชนิด
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
