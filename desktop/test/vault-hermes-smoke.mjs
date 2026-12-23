@@ -14,9 +14,9 @@ const { key, cert, fingerprint } = httpsFixture();
 let logins = 0,
   codes = 0,
   automaticOtp = false;
-const currentCode = () => {
+const currentCode = (steps = 0) => {
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) - steps));
   const hash = createHmac('sha1', Buffer.from('12345678901234567890')).update(counter).digest();
   return String((hash.readUInt32BE(hash.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
 };
@@ -39,7 +39,10 @@ const server = createServer({ key, cert }, (req, res) => {
           '<form method="post" action="/code"><label>Verification code<input name="otp" autocomplete="one-time-code"></label><button>Verify</button></form>',
         );
       } else {
-        assert.equal(values.get('otp'), automaticOtp ? currentCode() : '123456');
+        // A code made just before a 30-second boundary arrives in the next step; like a real TOTP check, the one
+        // step before counts too.
+        if (automaticOtp) assert.ok([currentCode(), currentCode(1)].includes(values.get('otp')), 'automatic OTP');
+        else assert.equal(values.get('otp'), '123456');
         codes++;
         res.end('<h1>Vault login verified</h1>');
       }
