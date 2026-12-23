@@ -309,10 +309,12 @@ const KNOWLEDGE_RULE =
 // The last turn writes the answer and never runs tools, so 4 turns leave 3 for reads: outline, a section, and one
 // correction when a read fails (3 left only one read after the outline; an HR answer gave up on 2026-12-20).
 export const DIRECT_LOOKUP_TURNS = 4;
-const DIRECT_LOOKUP_READS = 4;
+// Counted per document read, not per turn: a model may ask for several sections in one reply (parallel tool calls), and
+// with 4 a question about two kinds of leave ran out before the second one's section (2026-12-23).
+const DIRECT_LOOKUP_READS = 8;
 /** Tool rules for a short STeP question (DIRECT_LOOKUP_TURNS): small, so the form of a request is shown, not described. */
 export const DIRECT_LOOKUP_TOOLS =
-  'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, exactly:\n```step-tool\n{"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}\n```\nThe fence label is step-tool, never json, and the request is never part of the answer. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most four references and then answer.';
+  'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, exactly:\n```step-tool\n{"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}\n```\nThe fence label is step-tool, never json, and the request is never part of the answer. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most eight references and then answer.';
 const DIRECT_LOOKUP_RULE =
   'Answer the current question briefly from registered STeP evidence. Check that the source covers the named group, category, or condition before giving a number or rule. If it does not, say what remains unconfirmed and name the team that can confirm it if the evidence identifies that team. Ask one short question if a distinction is needed. Cite only documents that support the answer and never fill the gap from general knowledge.';
 const DIRECT_LOOKUP_WRAP_UP =
@@ -2681,7 +2683,8 @@ export class WorkService {
             execute: (request, signal) => {
               checkAbort();
               if (directLookup) {
-                if (request.tool !== 'reference' || referenceReads >= DIRECT_LOOKUP_READS) throw new Error('TOOL_DENIED');
+                if (request.tool !== 'reference') throw new Error('TOOL_DENIED');
+                if (referenceReads >= DIRECT_LOOKUP_READS) throw new Error('REFERENCE_READ_LIMIT');
                 referenceReads++;
               }
               if (request.tool === 'reference' && request.input) opened.add(request.input);

@@ -8,7 +8,9 @@ _Last updated: 2026-12-23_
 
 ## In flight
 
-- **Desktop 0.6.70 release (2026-12-23).** Owner chose (2026-12-23) to merge #546 and #547, release Desktop 0.6.70, move the Webapp harness pin and deploy :10000. 0.6.70 ships #546, #547 and #545, merged together so macOS CI runs once. **Waits on:** publish, Webapp pin, and the owner's typed approval for the :10000 deploy; then a paid re-run of the evals.
+- **Short questions ran out of document reads (2026-12-23).** The live check after the 0.6.70 deploy asked for the notice period and evidence for annual and sick leave; the answer gave no annual leave days and said opening section 4.4 was "suspended". Short STeP questions stop after 4 `reference` reads, the model asked for 2 and then 3 in one reply (parallel tool calls), and a read past the limit came back as `TOOL_DENIED`, whose hint says policy or the employee refused. Now 8 reads (still 4 turns), and past that `REFERENCE_READ_LIMIT`, which says nobody refused. The live run did not save which section each call asked for, so the match with the live answer is by call counts; a scripted test repeats it. **Waits on the owner:** merge and a release. Not tried with a live model.
+
+- **Desktop 0.6.70 release (2026-12-23): done.** Published 03:57 UTC with #545, #546 and #547; Webapp #276 pins it and :10000 runs it since 07:41 UTC. **Left:** a paid re-run of the DeepSeek evals (about $0.06), only if the owner asks.
 
 - **macOS checks no longer wait for Apple silicon runners (2026-12-23).** GitHub is short of macOS arm64 runners and cancels a job that gets none within about 15 minutes; on 2026-12-22 and 23 this held up #544, #546, #547 and #548 although no test failed. Pull requests now run the three smoke shards on `macos-15-intel` (on `macos-26-intel` the native fullscreen transition in `html-preview-smoke` never finishes); every push to `main` still runs them on `macos-latest` (Apple silicon, the only Mac we ship for). So a fault that shows only on Apple silicon is found after the merge: check the `main` run before publishing. The release build itself still needs an Apple silicon runner.
 
