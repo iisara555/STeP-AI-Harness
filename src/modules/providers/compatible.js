@@ -1,4 +1,8 @@
 import { parseRateLimitHeaders, providerUsage } from "./usage.js";
+// The raw stream is far larger than the answer in it: some services send one event of about 500 bytes per token,
+// reasoning included, so an answer of 32,000 tokens can pass 16 MB. This only stops a stream that never ends; the
+// text, one event and the tool calls have limits of their own.
+const STREAM_BYTES = 24_000_000;
 // Error bodies are untrusted and may contain private text. Inspect only a bounded structured code/type
 // and test message against static limit patterns without returning or logging raw text.
 async function failureCode(response) {
@@ -523,7 +527,7 @@ export async function compatibleRun(
       const chunk = await reader.read();
       if (chunk.done) break;
       bytes += chunk.value.byteLength;
-      if (bytes > 2_000_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
+      if (bytes > STREAM_BYTES) throw new Error("PROVIDER_OUTPUT_LIMIT");
       buffer += decoder.decode(chunk.value, { stream: true });
       buffer = buffer.replace(/\r\n/g, "\n");
       if (buffer.length > 250_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
