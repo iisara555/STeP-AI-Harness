@@ -6,10 +6,10 @@ import { extractStructuredJson } from './json-schema';
  * each, and only that word is replaced: the rest of the answer, its numbers and its layout never pass through the model.
  */
 
-/** A letter Thai office writing does not use. Latin and Greek stay out: μ, Σ and β are symbols in reports. */
-const LETTER = '(?![\\p{Script=Thai}\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Common}\\p{Script=Inherited}])\\p{L}';
+/** A letter or vowel sign Thai office writing does not use. Latin and Greek stay out: μ, Σ and β are symbols in reports. */
+const LETTER = '(?![\\p{Script=Thai}\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Common}\\p{Script=Inherited}])[\\p{L}\\p{M}]';
 /** One word, or a short phrase of them ("Программная модель времени"). */
-const STRAY = new RegExp(`${LETTER}(?:${LETTER}|\\p{M}|ー| (?=${LETTER}))*`, 'gu');
+const STRAY = new RegExp(`${LETTER}(?:${LETTER}|\\p{Script=Inherited}|ー| (?=${LETTER}))*`, 'gu');
 /** The employee works with another language on purpose, so words in it belong in the answer. */
 const OTHER_LANGUAGE =
   /แปล(?!ง)|translat|ภาษา(?:จีน|ญี่ปุ่น|เกาหลี|รัสเซีย|อาหรับ|ฮินดี|ฮีบรู|ยูเครน|ต่างประเทศ|อื่น)|\b(?:chinese|japanese|korean|russian|arabic|hindi|hebrew|ukrainian)\b/i;

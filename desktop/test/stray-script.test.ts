@@ -18,6 +18,8 @@ test('words in another script inside Thai text are found; quotations, code and o
     ),
     ['Программная модель времени', 'తెలుగు'],
   );
+  // A vowel sign can come first, and a Thai tone mark after the slip belongs to the Thai word ("ต้อง").
+  assert.deepEqual(words('คำขอ\u0c3e\u0c30้องให้สร้างตารางหลักฐานประกอบการตรวจ'), ['\u0c3e\u0c30']);
   assert.deepEqual(words('ค่าเฉลี่ย μ และ Σ ของแบบสอบถาม STeP ใช้ β = 0.5 ตามคู่มือ'), []);
   assert.deepEqual(words('แบรนด์เสียวหมี่ (小米) เข้าร่วมงานแสดงสินค้าที่เชียงใหม่ในปีนี้'), []);
   assert.deepEqual(words('ใช้คำสั่งนี้เพื่อพิมพ์ข้อความทดสอบบนหน้าจอ\n```\nprint("привет")\n```'), []);
