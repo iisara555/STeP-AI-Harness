@@ -316,11 +316,6 @@ export const DIRECT_LOOKUP_TURNS = 4;
 // Counted per document read, not per turn: a model may ask for several sections in one reply (parallel tool calls), and
 // with 4 a question about two kinds of leave ran out before the second one's section (2026-12-23).
 const DIRECT_LOOKUP_READS = 8;
-// The catalog and outlines are counted apart: they are short, and finding two documents took 3 to 4 of the 8 reads, so
-// a native tool loop comparing two QPs ran out before the sections it needed (live A/B, 2026-12-24).
-const DIRECT_LOOKUP_NAVIGATION = 8;
-/** With this many content reads left, a short question's result says so, so the model asks for what it lacks together. */
-const DIRECT_LOOKUP_WARN = 2;
 /** Tool rules for a short STeP question (DIRECT_LOOKUP_TURNS): small, so the form of a request is shown, not described. */
 export const DIRECT_LOOKUP_TOOLS =
   'Use the supplied excerpts first. If you need registered evidence, emit one JSON object per step-tool fence, exactly:\n```step-tool\n{"tool":"reference","input":"<document ID>","args":{"section":"<heading>"}}\n```\nThe fence label is step-tool, never json, and the request is never part of the answer. Use args.action=outline for headings or read_remaining(input=result ID,args.offset=nextOffset) for another page. Wait for the tool results before continuing. Read at most eight references and then answer.';
@@ -2591,7 +2586,6 @@ export class WorkService {
             },
           });
           let referenceReads = 0;
-          let navigationReads = 0;
           const loopHost: LoopHost = {
             ...host,
             ...(directLookup ? { wrapUpNotice: DIRECT_LOOKUP_WRAP_UP } : {}),
@@ -2703,35 +2697,14 @@ export class WorkService {
             },
             execute: (request, signal) => {
               checkAbort();
-              let readsLeft: number | undefined;
               if (directLookup) {
                 if (request.tool !== 'reference') throw new Error('TOOL_DENIED');
-                if (['catalog', 'outline'].includes(String(request.args?.action ?? ''))) {
-                  if (navigationReads >= DIRECT_LOOKUP_NAVIGATION) throw new Error('REFERENCE_READ_LIMIT');
-                  navigationReads++;
-                } else {
-                  if (referenceReads >= DIRECT_LOOKUP_READS) throw new Error('REFERENCE_READ_LIMIT');
-                  readsLeft = DIRECT_LOOKUP_READS - ++referenceReads;
-                }
+                if (referenceReads >= DIRECT_LOOKUP_READS) throw new Error('REFERENCE_READ_LIMIT');
+                referenceReads++;
               }
               if (request.tool === 'reference' && request.input) opened.add(request.input);
               if (['web_fetch', 'web_extract', 'browser'].includes(request.tool) && request.input) browsed.add(request.input);
-              const run = host.execute(request, signal);
-              // A warning in the result, as Hermes Agent steers inside tool results, instead of only a refusal after the last.
-              const done =
-                readsLeft !== undefined && readsLeft <= DIRECT_LOOKUP_WARN
-                  ? run.then((value: any) =>
-                      value && typeof value === 'object' && !Array.isArray(value)
-                        ? {
-                            ...value,
-                            readsLeft,
-                            hint: readsLeft
-                              ? `${readsLeft} document read(s) left for this question: ask for every section you still need in one request (args.sections takes up to 5 headings).`
-                              : 'That was the last document read for this question: answer now from what you have read.',
-                          }
-                        : value,
-                    )
-                  : run;
+              const done = host.execute(request, signal);
               void done.then(
                 value => otherScriptWords(value).forEach(word => quotable.add(word)),
                 () => {},

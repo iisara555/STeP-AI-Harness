@@ -365,26 +365,6 @@ export class ToolLoop {
       return false;
     }
   }
-  /** An earlier reference read of the same document whose text holds this section's text whole. */
-  private containedIn(r: LoopRequest, approved: string) {
-    if (r.tool !== 'reference' || typeof r.args?.section !== 'string') return undefined;
-    const text = (value: string) => {
-      try {
-        const parsed = JSON.parse(value);
-        return typeof parsed?.text === 'string' ? parsed.text : '';
-      } catch {
-        return '';
-      }
-    };
-    const part = text(approved).trim();
-    if (part.length < 200) return undefined;
-    for (const read of this.reads.values()) {
-      if (read.request.tool !== 'reference' || read.request.input !== r.input) continue;
-      const earlier = this.outputs.get(read.id);
-      if (earlier && text(earlier).includes(part)) return read;
-    }
-    return undefined;
-  }
   /** Same tool, input and arguments of a static read; remote (server) discovery is consented per call, so never cached. */
   private staticKey(r: LoopRequest) {
     if (!STATIC_READS.has(r.tool) || r.content !== undefined || r.args?.server !== undefined) return '';
@@ -485,22 +465,6 @@ export class ToolLoop {
       if (raw.length > 1_000_000 || this.cachedChars + raw.length > 4_000_000) throw new Error('TOOL_OUTPUT_LIMIT');
       // Only approved/masked content goes into the paging cache and subsequent model turns.
       const approved = await this.host.outgoing(raw, signal, r);
-      // A section already inside an earlier reading of the same document (4.1 after 4) is pointed to, not sent again: the
-      // live A/B on 2026-12-24 spent its last reads on such sections. Like Hermes's "unchanged since last read".
-      const within = this.containedIn(r, approved);
-      if (within) {
-        ok = repeat = true;
-        this.stats.repeats++;
-        return {
-          tool: r.tool,
-          ok: true,
-          traceId,
-          id: within.id,
-          total: within.total,
-          repeat: true,
-          text: 'This section is already part of an earlier result with this id (a larger section of the same document). Use that result instead of reading it again; if its text is no longer in front of you, call read_remaining with this id.',
-        };
-      }
       const id = randomUUID();
       this.outputs.set(id, approved);
       if (KNOWLEDGE_TOOLS.has(r.tool)) this.pageSizes.set(id, this.previewChars * KNOWLEDGE_PAGE_FACTOR);

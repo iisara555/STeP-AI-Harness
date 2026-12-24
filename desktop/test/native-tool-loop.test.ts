@@ -130,39 +130,3 @@ test('reads repeated in a row inside the native loop are steered, then refused (
   assert.ok(outcome.trail?.some(t => t.includes('(repeat)')));
   assert.ok(outcome.calls?.some(c => c.startsWith('files notes action=list')));
 });
-
-test('a section inside an earlier read of the same document is pointed to, not sent again', async () => {
-  const { ToolLoop } = await import('../electron/tool-loop');
-  const whole = '4. ขั้นตอน\n' + 'ก'.repeat(300) + '\n4.1 กรณีที่ 1\n' + 'ข'.repeat(400) + '\n4.2 กรณีที่ 2\n' + 'ค'.repeat(400);
-  const texts: Record<string, string> = {
-    '4. ขั้นตอน': whole,
-    '4.1 กรณีที่ 1': '4.1 กรณีที่ 1\n' + 'ข'.repeat(400),
-    '5. แบบฟอร์ม': '5. แบบฟอร์ม\n' + 'ฟ'.repeat(400),
-  };
-  let executed = 0;
-  const loop = new ToolLoop({
-    enabled: () => true,
-    check: async () => {},
-    readOnly: () => true,
-    outgoing: async value => value,
-    execute: async request => {
-      executed++;
-      return { id: request.input, section: request.args?.section, text: texts[String(request.args?.section)] };
-    },
-  } as any);
-  const signal = new AbortController().signal;
-  // Bridged calls go through the same execute as text requests (bridge() adds only the run check).
-  const call = (section: string, input = 'afp-procurement-procedure') =>
-    (loop as any).execute({ tool: 'reference', input, args: { section } }, signal);
-  const first = await call('4. ขั้นตอน');
-  const inner = await call('4.1 กรณีที่ 1');
-  const other = await call('5. แบบฟอร์ม');
-  const elsewhere = await call('4.1 กรณีที่ 1', 'afp-annual-inventory-procedure');
-  assert.equal(executed, 4);
-  assert.equal(first.ok, true);
-  assert.equal(inner.repeat, true);
-  assert.equal(inner.id, first.id);
-  assert.match(inner.text, /already part of an earlier result/);
-  assert.notEqual(other.repeat, true);
-  assert.notEqual(elsewhere.repeat, true);
-});
