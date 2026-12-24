@@ -34,6 +34,7 @@ import {
   BROWSER_RULES_ON_REQUEST,
   SMALL_MODEL_TOOL_RULE,
   TOOL_USE_RULE,
+  MAX_TOOL_TURNS,
   toolUseModel,
   NATIVE_TOOL,
   NATIVE_TOOL_RULE,
@@ -42,6 +43,7 @@ import {
   smallModel,
   type LoopHost,
 } from './tool-loop';
+import { NATIVE_LOOP_RULE, nativeToolFunctions, nativeToolLoopModel } from './native-tools';
 import { SUBAGENT_MAX_TURNS, SUBAGENT_TOOLS, subagentSystem } from './subagents';
 import type { ToolScope } from './tools';
 import { RETRYABLE_CODES, RETRY_DELAYS_MS, retryDelay } from './retry';
@@ -1846,6 +1848,11 @@ export class WorkService {
           connection.provider === 'compatible' &&
           (connection.protocol ?? 'openai') === 'openai' &&
           ((scopedToolInstructions === undefined && Boolean(this.harness.nativeToolCalls?.())) || nativeToolModel(connection));
+        // The native tool loop (gateway per-model nativeToolLoop): one function per core tool and each result as a
+        // role:"tool" message answered during the provider turn (native-tools.ts). Scoped rules (the web's Workspace
+        // tools, short STeP questions) keep the single step_tool function, whose enum the scoped rules narrow in words.
+        const nativeLoop = nativeTools && nativeToolLoopModel(connection);
+        const nativeFunctions = nativeLoop && scopedToolInstructions === undefined ? nativeToolFunctions() : [NATIVE_TOOL];
         const baseRules = textOnly ? TEXT_RULES : chat ? CHAT_RULES : DRAFTING_RULES;
         // A weak keyword match is often the wrong document ("อยากตรวจคุณภาพอาหาร" matched the quality manual), so the
         // index narrows to the matched documents only when the match is strong; otherwise the answer sees every document
@@ -1887,7 +1894,7 @@ export class WorkService {
           browserRules,
           toolsEnabled && !directLookup && smallModel(connection.model) && SMALL_MODEL_TOOL_RULE,
           toolsEnabled && toolUseModel(connection) && TOOL_USE_RULE,
-          nativeTools && NATIVE_TOOL_RULE,
+          nativeTools && (nativeLoop ? NATIVE_LOOP_RULE : NATIVE_TOOL_RULE),
           !toolsEnabled &&
             !textOnly &&
             'Host tool execution is disabled for this turn. The Desktop draft export UI supports DOCX, PDF, Markdown, XLSX and PPTX where policy permits. For Excel provide the requested table in the draft and direct the user to XLSX export; do not claim a file was created or substitute CSV without their choice. Direct Google Sheets access requires an available authorized connector.',
@@ -2311,7 +2318,12 @@ export class WorkService {
                 webSearch: search,
                 longFormTor: !search && !analysisImage && draftingTool?.id === 'tor',
                 session: search || analysisImage ? undefined : providerSession,
-                nativeTools: nativeTools && !search && !analysisImage ? [NATIVE_TOOL] : undefined,
+                nativeTools: nativeTools && !search && !analysisImage ? nativeFunctions : undefined,
+                nativeToolCall:
+                  nativeLoop && bridgeLoop && !search && !analysisImage
+                    ? (toolCall, signal) => bridgeLoop!.bridgeCall(toolCall, signal)
+                    : undefined,
+                nativeToolRounds: nativeLoop ? (directLookup ? DIRECT_LOOKUP_TURNS : MAX_TOOL_TURNS) : undefined,
                 nativeBridge:
                   bridgeOn && bridgeLoop && !search && !analysisImage
                     ? (request, signal) => bridgeLoop!.bridge(request, signal)

@@ -30,6 +30,11 @@ export type ModelOption = {
    * file. Only that gateway lists it; Desktop then sends the step_tool function as policy nativeToolCalls would.
    */
   nativeToolCalls?: boolean;
+  /**
+   * With nativeToolCalls: the gateway also turns on the native tool loop for this model (one function per core tool,
+   * results as role:"tool" messages), per model in its settings file (nativeToolLoop).
+   */
+  nativeToolLoop?: boolean;
 };
 export type ProviderRouting = {
   zdrOnly?: boolean;

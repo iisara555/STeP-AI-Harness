@@ -153,10 +153,14 @@ export async function compatibleRun(
     protocol === "openai" &&
     Array.isArray(context.nativeTools) &&
     context.nativeTools.length > 0;
+  // One function per tool comes only with the native tool loop (context.nativeToolCall); the fence conversion offers
+  // at most the generic step_tool and a few others.
+  const toolLoop = typeof context.nativeToolCall === "function";
   if (
     native &&
-    (context.nativeTools.length > 8 ||
-      JSON.stringify(context.nativeTools).length > 20_000)
+    (context.nativeTools.length > (toolLoop ? 64 : 8) ||
+      JSON.stringify(context.nativeTools).length >
+        (toolLoop ? 120_000 : 20_000))
   )
     throw new Error("INVALID_INPUT");
   if (context.webSearch) throw new Error("PROVIDER_CAPABILITY_UNSUPPORTED");
@@ -334,250 +338,355 @@ export async function compatibleRun(
             },
           ],
         };
-  let response;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let spent, roundUsage;
+  const round = async () => {
+    roundUsage = undefined;
+    let response;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        response = await fetcher(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(body),
+          redirect: "error",
+          signal,
+        });
+      } catch {
+        if (signal.aborted)
+          throw new Error(
+            context.signal?.aborted ? "CANCELLED" : "PROVIDER_TIMEOUT",
+          );
+        throw new Error("PROVIDER_NETWORK_FAILED");
+      }
+      const rateLimits = parseRateLimitHeaders(response.headers);
+      if (rateLimits.length) context.onRateLimits?.(rateLimits);
+      if (response.ok) break;
+      let code = await failureCode(response);
+      if (
+        (sentReasoningEffort ||
+          sentAnthropicThinking ||
+          sentJsonFormat ||
+          native) &&
+        attempt === 0 &&
+        [400, 422].includes(response.status) &&
+        code === "PROVIDER_REQUEST_FAILED"
+      ) {
+        if (sentReasoningEffort) {
+          delete body.reasoning_effort;
+          sentReasoningEffort = false;
+        }
+        if (sentAnthropicThinking) {
+          delete body.thinking;
+          body.max_tokens = anthropicBaseMax;
+          sentAnthropicThinking = false;
+        }
+        if (sentJsonFormat) {
+          delete body.response_format;
+          sentJsonFormat = false;
+        }
+        // A service that refuses the function offer (or the request around it) is asked once more without it; the
+        // model then writes step-tool fences, which the same loop reads.
+        if (native && !body.messages.some((m) => m.role === "tool")) {
+          delete body.tools;
+          delete body.tool_choice;
+          native = false;
+        }
+        continue;
+      }
+      if (
+        images.length &&
+        code === "PROVIDER_REQUEST_FAILED" &&
+        [400, 404, 415, 422].includes(response.status)
+      )
+        code = "VISION_UNAVAILABLE";
+      const header = response.headers.get("retry-after");
+      const seconds = header === null ? NaN : Number(header);
+      const wait = Number.isFinite(seconds)
+        ? seconds * 1000
+        : Date.parse(header || "") - Date.now();
+      throw Object.assign(
+        new Error(code),
+        Number.isFinite(wait) && wait > 0
+          ? { retryAfterMs: Math.min(wait, 120_000) }
+          : {},
+      );
+    }
+    if (
+      !response.body ||
+      !response.headers.get("content-type")?.includes("text/event-stream")
+    ) {
+      await response.body?.cancel();
+      throw new Error("PROVIDER_STREAM_INVALID");
+    }
+    let reasoning = "",
+      reasoningField;
+    let text = "",
+      buffer = "",
+      bytes = 0,
+      ended = false,
+      outputTruncated = false;
+    let usage,
+      rawUsage = {};
+    const calls = [];
+    let callChars = 0;
+    const reader = response.body.getReader(),
+      decoder = new TextDecoder("utf-8", { fatal: true });
+    const consume = (block) => {
+      const data = block
+        .split("\n")
+        .filter((l) => l.startsWith("data:"))
+        .map((l) => l.slice(5).trimStart())
+        .join("\n");
+      if (!data) return;
+      if (data === "[DONE]") {
+        ended = true;
+        return;
+      }
+      let event;
+      try {
+        event = JSON.parse(data);
+      } catch {
+        throw new Error("PROVIDER_STREAM_INVALID");
+      }
+      if (event.error || event.type === "error")
+        throw new Error("PROVIDER_REQUEST_FAILED");
+      if (event.type === "message_stop") ended = true;
+      if (
+        (protocol === "anthropic" &&
+          event.type === "message_delta" &&
+          event.delta?.stop_reason === "max_tokens") ||
+        (protocol === "openai" &&
+          event.choices?.some((choice) => choice.finish_reason === "length"))
+      )
+        outputTruncated = true;
+      const reported =
+        protocol === "anthropic"
+          ? event.type === "message_start"
+            ? event.message?.usage
+            : event.type === "message_delta"
+              ? event.usage
+              : undefined
+          : event.usage;
+      if (reported) {
+        rawUsage = { ...rawUsage, ...reported };
+        usage = providerUsage(protocol, rawUsage);
+      }
+      const reasoningDelta =
+        protocol === "anthropic"
+          ? event.type === "content_block_delta" &&
+            event.delta?.type === "thinking_delta" &&
+            typeof event.delta.thinking === "string"
+            ? event.delta.thinking
+            : ""
+          : typeof event.choices?.[0]?.delta?.reasoning_content === "string"
+            ? event.choices[0].delta.reasoning_content
+            : typeof event.choices?.[0]?.delta?.reasoning === "string"
+              ? event.choices[0].delta.reasoning
+              : "";
+      if (reasoningDelta) {
+        context.onReasoning?.(reasoningDelta);
+        // Kept for the native tool loop: DeepSeek's thinking mode refuses the next request (400) unless the reasoning
+        // of a reply with tool calls comes back in its assistant message, in the field it arrived in.
+        if (protocol === "openai" && reasoning.length < 400_000) {
+          reasoning += reasoningDelta;
+          reasoningField ??=
+            typeof event.choices?.[0]?.delta?.reasoning_content === "string"
+              ? "reasoning_content"
+              : "reasoning";
+        }
+      }
+      const delta =
+        protocol === "anthropic"
+          ? event.type === "content_block_delta" &&
+            event.delta?.type === "text_delta"
+            ? event.delta.text
+            : ""
+          : event.choices?.[0]?.delta?.content || "";
+      if (
+        protocol === "anthropic" &&
+        event.type === "content_block_start" &&
+        event.content_block?.type === "tool_use"
+      )
+        throw new Error("PROVIDER_TOOL_DENIED");
+      if (native)
+        for (const call of event.choices?.[0]?.delta?.tool_calls || []) {
+          // Several calls in one reply (parallel tool calls) are told apart by index. A service that leaves index out
+          // starts each call with an id and continues it without one.
+          const index = Number.isSafeInteger(call?.index)
+            ? call.index
+            : call?.id || !calls.length
+              ? calls.length
+              : calls.length - 1;
+          if (index < 0 || index > 15) throw new Error("PROVIDER_OUTPUT_LIMIT");
+          calls[index] ??= { name: "", arguments: "" };
+          if (typeof call.id === "string" && call.id && !calls[index].id)
+            calls[index].id = call.id;
+          const name = call.function?.name ?? "",
+            args = call.function?.arguments ?? "";
+          if (typeof name !== "string" || typeof args !== "string")
+            throw new Error("PROVIDER_STREAM_INVALID");
+          calls[index].name += name;
+          calls[index].arguments += args;
+          callChars += name.length + args.length;
+          if (callChars > 1_700_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
+        }
+      if (
+        event.choices?.some(
+          (c) =>
+            (!native && c.delta?.tool_calls?.length) || c.delta?.function_call,
+        )
+      )
+        throw new Error("PROVIDER_TOOL_DENIED");
+      if (typeof delta !== "string") throw new Error("PROVIDER_STREAM_INVALID");
+      text += delta;
+      if (text.length > 200_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
+      if (delta) context.emit?.(delta);
+    };
+    const cancel = () => void reader.cancel().catch(() => {});
+    signal.addEventListener("abort", cancel, { once: true });
     try {
-      response = await fetcher(endpoint, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-        redirect: "error",
-        signal,
-      });
-    } catch {
+      while (!ended) {
+        signal.throwIfAborted();
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        bytes += chunk.value.byteLength;
+        if (bytes > STREAM_BYTES) throw new Error("PROVIDER_OUTPUT_LIMIT");
+        buffer += decoder.decode(chunk.value, { stream: true });
+        buffer = buffer.replace(/\r\n/g, "\n");
+        if (buffer.length > 250_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
+        let boundary;
+        while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+          consume(buffer.slice(0, boundary));
+          buffer = buffer.slice(boundary + 2);
+          if (ended) break;
+        }
+      }
       if (signal.aborted)
         throw new Error(
           context.signal?.aborted ? "CANCELLED" : "PROVIDER_TIMEOUT",
         );
-      throw new Error("PROVIDER_NETWORK_FAILED");
+      if (ended && outputTruncated)
+        throw Object.assign(new Error("PROVIDER_OUTPUT_LIMIT"), {
+          outputTruncated: true,
+        });
+      if (!ended) throw new Error("PROVIDER_STREAM_INCOMPLETE");
+      return { text, calls: calls.filter(Boolean), reasoning, reasoningField };
+    } catch (error) {
+      if (signal.aborted)
+        throw new Error(
+          context.signal?.aborted ? "CANCELLED" : "PROVIDER_TIMEOUT",
+        );
+      if (error instanceof TypeError)
+        throw new Error("PROVIDER_STREAM_INVALID");
+      throw error;
+    } finally {
+      signal.removeEventListener("abort", cancel);
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+      // One observation per attempt, including a stream that fails after reporting usage. Rounds of the native tool
+      // loop report the sum so far: the host keeps the largest observation of one provider call.
+      if (usage) context.onUsage?.(spent ? addUsage(spent, usage) : usage);
+      if (usage) roundUsage = usage;
     }
-    const rateLimits = parseRateLimitHeaders(response.headers);
-    if (rateLimits.length) context.onRateLimits?.(rateLimits);
-    if (response.ok) break;
-    let code = await failureCode(response);
-    if (
-      (sentReasoningEffort ||
-        sentAnthropicThinking ||
-        sentJsonFormat ||
-        native) &&
-      attempt === 0 &&
-      [400, 422].includes(response.status) &&
-      code === "PROVIDER_REQUEST_FAILED"
-    ) {
-      if (sentReasoningEffort) {
-        delete body.reasoning_effort;
-        sentReasoningEffort = false;
-      }
-      if (sentAnthropicThinking) {
-        delete body.thinking;
-        body.max_tokens = anthropicBaseMax;
-        sentAnthropicThinking = false;
-      }
-      if (sentJsonFormat) {
-        delete body.response_format;
-        sentJsonFormat = false;
-      }
-      // A service that refuses the function offer (or the request around it) is asked once more without it; the
-      // model then writes step-tool fences, which the same loop reads.
-      if (native) {
-        delete body.tools;
-        native = false;
-      }
-      continue;
-    }
-    if (
-      images.length &&
-      code === "PROVIDER_REQUEST_FAILED" &&
-      [400, 404, 415, 422].includes(response.status)
-    )
-      code = "VISION_UNAVAILABLE";
-    const header = response.headers.get("retry-after");
-    const seconds = header === null ? NaN : Number(header);
-    const wait = Number.isFinite(seconds)
-      ? seconds * 1000
-      : Date.parse(header || "") - Date.now();
-    throw Object.assign(
-      new Error(code),
-      Number.isFinite(wait) && wait > 0
-        ? { retryAfterMs: Math.min(wait, 120_000) }
-        : {},
-    );
-  }
-  if (
-    !response.body ||
-    !response.headers.get("content-type")?.includes("text/event-stream")
-  ) {
-    await response.body?.cancel();
-    throw new Error("PROVIDER_STREAM_INVALID");
-  }
-  let text = "",
-    buffer = "",
-    bytes = 0,
-    ended = false,
-    outputTruncated = false;
-  let usage,
-    rawUsage = {};
-  const calls = [];
-  let callChars = 0;
-  const reader = response.body.getReader(),
-    decoder = new TextDecoder("utf-8", { fatal: true });
-  const consume = (block) => {
-    const data = block
-      .split("\n")
-      .filter((l) => l.startsWith("data:"))
-      .map((l) => l.slice(5).trimStart())
-      .join("\n");
-    if (!data) return;
-    if (data === "[DONE]") {
-      ended = true;
-      return;
-    }
-    let event;
-    try {
-      event = JSON.parse(data);
-    } catch {
-      throw new Error("PROVIDER_STREAM_INVALID");
-    }
-    if (event.error || event.type === "error")
-      throw new Error("PROVIDER_REQUEST_FAILED");
-    if (event.type === "message_stop") ended = true;
-    if (
-      (protocol === "anthropic" &&
-        event.type === "message_delta" &&
-        event.delta?.stop_reason === "max_tokens") ||
-      (protocol === "openai" &&
-        event.choices?.some((choice) => choice.finish_reason === "length"))
-    )
-      outputTruncated = true;
-    const reported =
-      protocol === "anthropic"
-        ? event.type === "message_start"
-          ? event.message?.usage
-          : event.type === "message_delta"
-            ? event.usage
-            : undefined
-        : event.usage;
-    if (reported) {
-      rawUsage = { ...rawUsage, ...reported };
-      usage = providerUsage(protocol, rawUsage);
-    }
-    const reasoningDelta =
-      protocol === "anthropic"
-        ? event.type === "content_block_delta" &&
-          event.delta?.type === "thinking_delta" &&
-          typeof event.delta.thinking === "string"
-          ? event.delta.thinking
-          : ""
-        : typeof event.choices?.[0]?.delta?.reasoning_content === "string"
-          ? event.choices[0].delta.reasoning_content
-          : typeof event.choices?.[0]?.delta?.reasoning === "string"
-            ? event.choices[0].delta.reasoning
-            : "";
-    if (reasoningDelta) context.onReasoning?.(reasoningDelta);
-    const delta =
-      protocol === "anthropic"
-        ? event.type === "content_block_delta" &&
-          event.delta?.type === "text_delta"
-          ? event.delta.text
-          : ""
-        : event.choices?.[0]?.delta?.content || "";
-    if (
-      protocol === "anthropic" &&
-      event.type === "content_block_start" &&
-      event.content_block?.type === "tool_use"
-    )
-      throw new Error("PROVIDER_TOOL_DENIED");
-    if (native)
-      for (const call of event.choices?.[0]?.delta?.tool_calls || []) {
-        // Several calls in one reply (parallel tool calls) are told apart by index. A service that leaves index out
-        // starts each call with an id and continues it without one.
-        const index = Number.isSafeInteger(call?.index)
-          ? call.index
-          : call?.id || !calls.length
-            ? calls.length
-            : calls.length - 1;
-        if (index < 0 || index > 15) throw new Error("PROVIDER_OUTPUT_LIMIT");
-        calls[index] ??= { name: "", arguments: "" };
-        const name = call.function?.name ?? "",
-          args = call.function?.arguments ?? "";
-        if (typeof name !== "string" || typeof args !== "string")
-          throw new Error("PROVIDER_STREAM_INVALID");
-        calls[index].name += name;
-        calls[index].arguments += args;
-        callChars += name.length + args.length;
-        if (callChars > 1_700_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
-      }
-    if (
-      event.choices?.some(
-        (c) =>
-          (!native && c.delta?.tool_calls?.length) || c.delta?.function_call,
-      )
-    )
-      throw new Error("PROVIDER_TOOL_DENIED");
-    if (typeof delta !== "string") throw new Error("PROVIDER_STREAM_INVALID");
-    text += delta;
-    if (text.length > 200_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
-    if (delta) context.emit?.(delta);
   };
-  const cancel = () => void reader.cancel().catch(() => {});
-  signal.addEventListener("abort", cancel, { once: true });
-  try {
-    while (!ended) {
-      signal.throwIfAborted();
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      bytes += chunk.value.byteLength;
-      if (bytes > STREAM_BYTES) throw new Error("PROVIDER_OUTPUT_LIMIT");
-      buffer += decoder.decode(chunk.value, { stream: true });
-      buffer = buffer.replace(/\r\n/g, "\n");
-      if (buffer.length > 250_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
-      let boundary;
-      while ((boundary = buffer.indexOf("\n\n")) >= 0) {
-        consume(buffer.slice(0, boundary));
-        buffer = buffer.slice(boundary + 2);
-        if (ended) break;
-      }
-    }
-    if (signal.aborted)
-      throw new Error(
-        context.signal?.aborted ? "CANCELLED" : "PROVIDER_TIMEOUT",
-      );
-    if (ended && outputTruncated)
-      throw Object.assign(new Error("PROVIDER_OUTPUT_LIMIT"), {
-        outputTruncated: true,
-      });
-    // Each structured call becomes the same step-tool request the text protocol uses, so one parser, one validator and
-    // every host gate apply. Backticks are escaped so content holding a code fence cannot end the block early.
-    for (const call of calls.filter(Boolean)) {
-      let request;
-      try {
-        const parsed = JSON.parse(call.arguments || "{}");
-        request =
-          call.name === "step_tool"
-            ? parsed
-            : { tool: call.name, ...(parsed && typeof parsed === "object" ? parsed : {}) };
-        request = JSON.stringify(request);
-      } catch {
-        // Arguments that are not JSON stay as they came, so the loop reports the request as unreadable.
-        request = call.arguments;
-      }
-      text += "\n\n```step-tool\n" + request.replace(/`/g, "\\u0060") + "\n```";
-    }
-    if (!ended) throw new Error("PROVIDER_STREAM_INCOMPLETE");
-    if (!text.trim()) throw new Error("PROVIDER_EMPTY_RESPONSE");
-    return text;
-  } catch (error) {
-    if (signal.aborted)
-      throw new Error(
-        context.signal?.aborted ? "CANCELLED" : "PROVIDER_TIMEOUT",
-      );
-    if (error instanceof TypeError) throw new Error("PROVIDER_STREAM_INVALID");
-    throw error;
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
-    // One observation per attempt, including a stream that fails after reporting usage.
-    if (usage) context.onUsage?.(usage);
+  // Without the loop callback each structured call becomes the same step-tool request the text protocol uses, so one
+  // parser, one validator and every host gate apply. Backticks are escaped so content holding a code fence cannot end
+  // the block early.
+  const fences = (calls) =>
+    calls
+      .map((call) => {
+        let request;
+        try {
+          const parsed = JSON.parse(call.arguments || "{}");
+          request =
+            call.name === "step_tool"
+              ? parsed
+              : {
+                  tool: call.name,
+                  ...(parsed && typeof parsed === "object" ? parsed : {}),
+                };
+          request = JSON.stringify(request);
+        } catch {
+          // Arguments that are not JSON stay as they came, so the loop reports the request as unreadable.
+          request = call.arguments;
+        }
+        return (
+          "\n\n```step-tool\n" + request.replace(/`/g, "\\u0060") + "\n```"
+        );
+      })
+      .join("");
+  const loop = native && toolLoop;
+  if (!loop) {
+    const { text, calls } = await round();
+    const answer = text + fences(calls);
+    if (!answer.trim()) throw new Error("PROVIDER_EMPTY_RESPONSE");
+    return answer;
   }
+  // Native tool loop (Hermes-style): each call runs through the host's gates now and its result goes back as a
+  // role:"tool" message tied to the call's id, so the model sees its own earlier calls and words as an assistant turn
+  // instead of one growing user message. The host returns the result text; the round cap ends with one reply that may
+  // not call tools.
+  const maxRounds = Number.isSafeInteger(context.nativeToolRounds)
+    ? Math.max(1, Math.min(context.nativeToolRounds, 60))
+    : 40;
+  const sent = [];
+  for (let turn = 0; ; turn++) {
+    const { text, calls, reasoning, reasoningField } = await round();
+    if (roundUsage) spent = spent ? addUsage(spent, roundUsage) : roundUsage;
+    if (!calls.length || body.tool_choice === "none" || !native) {
+      // A service that refused the function offer (400/422) was asked again without it: its fences go to the loop.
+      const answer = text + (native ? "" : fences(calls));
+      if (!answer.trim()) throw new Error("PROVIDER_EMPTY_RESPONSE");
+      return answer;
+    }
+    const ids = calls.map((call, index) =>
+      typeof call.id === "string" && call.id && call.id.length <= 200
+        ? call.id
+        : `call_${turn}_${index}`,
+    );
+    body.messages.push({
+      role: "assistant",
+      content: text || null,
+      ...(reasoning && reasoningField ? { [reasoningField]: reasoning } : {}),
+      tool_calls: calls.map((call, index) => ({
+        id: ids[index],
+        type: "function",
+        function: { name: call.name, arguments: call.arguments || "{}" },
+      })),
+    });
+    for (const [index, call] of calls.entries()) {
+      signal.throwIfAborted();
+      const result = await context.nativeToolCall(
+        { name: call.name, arguments: call.arguments || "" },
+        signal,
+      );
+      const message = {
+        role: "tool",
+        tool_call_id: ids[index],
+        content: String(result ?? "").slice(0, 240_000),
+      };
+      body.messages.push(message);
+      sent.push(message);
+    }
+    // Older results shrink to a short preview once the conversation grows large; the newest round stays whole.
+    let size = JSON.stringify(body.messages).length;
+    for (const message of sent.slice(0, -calls.length)) {
+      if (size <= 240_000) break;
+      if (message.content.length <= 700) continue;
+      size -= message.content.length - 640;
+      message.content =
+        message.content.slice(0, 600) +
+        "\n[earlier result shortened; call the tool again if needed]";
+    }
+    if (size > 390_000) throw new Error("PROMPT_TOO_LONG");
+    if (text) context.emit?.("\n\n");
+    if (turn + 1 >= maxRounds) body.tool_choice = "none";
+  }
+}
+
+function addUsage(a, b) {
+  const sum = { ...a };
+  for (const [key, value] of Object.entries(b))
+    if (typeof value === "number") sum[key] = (sum[key] || 0) + value;
+  return sum;
 }

@@ -34,9 +34,10 @@ export async function evaluationRuntime(env: NodeJS.ProcessEnv = process.env) {
   if (maxOutputTokens !== undefined && (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 256 || maxOutputTokens > 65_536))
     throw new Error('EVAL_OUTPUT_LIMIT_INVALID');
   // STEP_EVAL_NATIVE=step lists the model with native tool calls, as the organization AI gateway does for a model whose
-  // settings say nativeTools: true, so a compatible run compares the two request forms on the same model.
+  // settings say nativeTools: true, so a compatible run compares the request forms on the same model; =loop also turns
+  // on the native tool loop (nativeToolLoop: one function per core tool, results as tool messages).
   const native = env.STEP_EVAL_NATIVE || 'off';
-  if (!['off', 'step'].includes(native) || (native !== 'off' && provider !== 'compatible')) throw new Error('EVAL_NATIVE_INVALID');
+  if (!['off', 'step', 'loop'].includes(native) || (native !== 'off' && provider !== 'compatible')) throw new Error('EVAL_NATIVE_INVALID');
   const key = subscription ? undefined : env.STEP_EVAL_API_KEY;
   if (!subscription && !key) throw new Error('API_KEY_REQUIRED');
   const profile = env.STEP_EVAL_CLAUDE_PROFILE;
@@ -55,7 +56,17 @@ export async function evaluationRuntime(env: NodeJS.ProcessEnv = process.env) {
     ...(baseUrl ? { protocol: 'openai' as const, baseUrl } : {}),
     ...(maxOutputTokens ? { maxOutputTokens } : {}),
     ...(native !== 'off'
-      ? { models: [{ id: env.STEP_EVAL_MODEL || '', label: env.STEP_EVAL_MODEL || '', supportsTools: true, nativeToolCalls: true }] }
+      ? {
+          models: [
+            {
+              id: env.STEP_EVAL_MODEL || '',
+              label: env.STEP_EVAL_MODEL || '',
+              supportsTools: true,
+              nativeToolCalls: true,
+              ...(native === 'loop' ? { nativeToolLoop: true } : {}),
+            },
+          ],
+        }
       : {}),
     executable:
       provider === 'antigravity'

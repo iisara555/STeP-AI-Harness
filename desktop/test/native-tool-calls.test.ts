@@ -115,10 +115,17 @@ test('only an explicit native_tool_calls field in a model list marks a model; Op
     { id: 'step-long' },
     { id: 'deepseek/deepseek-v4.1-flash-1214', supported_parameters: ['tools', 'tool_choice', 'parallel_tool_calls'] },
     { id: 'no-tools', native_tool_calls: true, supports_tools: false },
+    { id: 'step-loop', native_tool_calls: true, native_tool_loop: true, supports_tools: true },
+    { id: 'loop-only', native_tool_loop: true, supports_tools: true },
   ]);
   assert.deepEqual(
     models.filter(m => m.nativeToolCalls).map(m => m.id),
-    ['step-chat'],
+    ['step-chat', 'step-loop'],
+  );
+  // The native tool loop needs native calls too; the field alone does nothing.
+  assert.deepEqual(
+    models.filter(m => m.nativeToolLoop).map(m => m.id),
+    ['step-loop'],
   );
   assert.equal(nativeToolModel({ model: 'step-chat', models }), true);
   assert.equal(nativeToolModel({ model: 'step-long', models }), false);

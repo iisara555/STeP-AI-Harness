@@ -66,6 +66,12 @@ test('STEP_EVAL_NATIVE=step lists the compatible model with native tool calls; o
   } finally {
     await plain.close();
   }
+  const loop = await evaluationRuntime({ ...base, STEP_EVAL_NATIVE: 'loop' });
+  try {
+    assert.equal(loop.connection.models?.[0].nativeToolLoop, true);
+  } finally {
+    await loop.close();
+  }
   await assert.rejects(evaluationRuntime({ ...base, STEP_EVAL_NATIVE: 'yes' }), /EVAL_NATIVE_INVALID/);
   await assert.rejects(evaluationRuntime({ ...base, STEP_EVAL_MAX_TOKENS: '10' }), /EVAL_TOKEN_LIMIT_INVALID/);
 });

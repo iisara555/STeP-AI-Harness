@@ -534,6 +534,37 @@ export class ToolLoop {
     const { ok, code, hint, tool: _tool, ...result } = row;
     return { ok, ...(Object.keys(result).length ? { result } : {}), ...(code ? { code } : {}), ...(hint ? { hint } : {}) };
   }
+  /**
+   * One native function call of the native tool loop (see native-tools.ts), answered during the provider turn. The call
+   * is read exactly as the fence conversion would read it (repair, validation, field hints), runs through bridge(), and
+   * returns the text for its `role: "tool"` message.
+   */
+  async bridgeCall(call: { name: string; arguments: string }, signal: AbortSignal): Promise<string> {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(call.arguments || '{}');
+    } catch {
+      parsed = undefined;
+    }
+    const raw =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? call.name === 'step_tool'
+          ? parsed
+          : { tool: call.name, ...(parsed as Record<string, unknown>) }
+        : undefined;
+    const fenced = '```step-tool\n' + (raw ? JSON.stringify(raw) : String(call.arguments || '')).replace(/`/g, '\\u0060') + '\n```';
+    const [request] = loopRequests(fenced);
+    if (!request) {
+      this.stats.broken = (this.stats.broken || 0) + 1;
+      const [problem] = brokenRequests(fenced);
+      return JSON.stringify({
+        ok: false,
+        code: 'INVALID_TOOL_REQUEST',
+        text: problem || 'The call could not be read and nothing was run. Send it again with valid JSON arguments.',
+      });
+    }
+    return JSON.stringify(await this.bridge(request, signal));
+  }
   /** One last turn without tools: the AI's progress report. If it still asks for tools, the limit error stands. */
   private async wrapUp(
     next: string,
