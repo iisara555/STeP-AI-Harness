@@ -27,6 +27,19 @@ const MAX_DEFERRED_CHARS = 400_000;
 const MAX_BROKEN_REQUESTS = 16;
 /** Tool calls the governed native bridge may make in one run, across all its provider turns. */
 export const MAX_BRIDGE_CALLS = 160;
+const BRIDGED_RETRY =
+  '\n\nThe connection dropped after the tool calls above. They already ran: do not repeat them, especially anything that creates or changes something. Continue from these results.';
+/**
+ * Bridged calls (native tool loop, Antigravity) have no turns for REREAD_TURNS to count, so repeated reads are steered
+ * inside the result, as Hermes Agent's tool guardrails do. A stall is a repeated static read or a read_remaining of a
+ * page asked for before (the same id and offset). Counted over the last BRIDGE_STALL_WINDOW calls, not
+ * in a row: the live A/B of 2026-12-24 alternated repeat and read_remaining, which reset a count in a row every time.
+ * At STEER stalls the result says to answer from what is already there; from STOP on a stall is refused with
+ * REPEATED_READ (nothing is lost: the earlier results stay in the conversation).
+ */
+export const BRIDGE_STALL_WINDOW = 6;
+export const BRIDGE_REPEATS_STEER = 2;
+export const BRIDGE_REPEATS_STOP = 3;
 const STUCK = `\n\n<tool_limit>\nYour last ${FAILED_TURNS} tool turns all failed, so no more tool turns are available for this message. Do not request tools. Reply to the user now, in their language: what you tried, why it failed (from the error codes and hints in the results; do not guess other causes), what is already done, and the one thing you need from them to continue, such as missing information, a permission or a different approach. They can then reply to carry on.\n</tool_limit>`;
 /**
  * Sent once when the step's time is nearly spent (the last step budget, src: service.ts). A long task then turns its
@@ -322,6 +335,13 @@ export class ToolLoop {
   private cachedChars = 0;
   private running?: AbortSignal;
   private bridged = 0;
+  private bridgeRecent: boolean[] = [];
+  private bridgePages = new Set<string>();
+  /**
+   * Native loop calls answered in the current provider turn. The provider holds them only for that one turn, so `run`
+   * writes them into the history: a later turn (the answer check's rewrite) otherwise starts without anything read.
+   */
+  private bridgedRows: { request: LoopRequest; row: Record<string, unknown> }[] = [];
   constructor(
     private host: LoopHost,
     private maxTurns = MAX_TOOL_TURNS,
@@ -544,6 +564,26 @@ export class ToolLoop {
       return { ok: false, code: 'CANCELLED' };
     }
     this.host.progress?.();
+    let stall = Boolean(row.repeat);
+    if (request.tool === 'read_remaining') {
+      const offset = Number(request.args?.offset ?? 0);
+      const page = `${request.input}:${offset}`;
+      stall = this.bridgePages.has(page);
+      this.bridgePages.add(page);
+    }
+    this.bridgeRecent = [...this.bridgeRecent, stall].slice(-BRIDGE_STALL_WINDOW);
+    const stalls = this.bridgeRecent.filter(Boolean).length;
+    if (stall && stalls >= BRIDGE_REPEATS_STOP)
+      return {
+        ok: false,
+        code: 'REPEATED_READ',
+        hint: 'You keep asking for text you already received. Do not read it again: write the answer for the employee now from the results you already have, and say what you could not check.',
+      };
+    if (stall && stalls >= BRIDGE_REPEATS_STEER)
+      row = {
+        ...row,
+        hint: 'You have asked for text already in this conversation more than once. Use the earlier result and answer now instead of reading again.',
+      };
     const { ok, code, hint, tool: _tool, ...result } = row;
     return { ok, ...(Object.keys(result).length ? { result } : {}), ...(code ? { code } : {}), ...(hint ? { hint } : {}) };
   }
@@ -576,7 +616,31 @@ export class ToolLoop {
         text: problem || 'The call could not be read and nothing was run. Send it again with valid JSON arguments.',
       });
     }
-    return JSON.stringify(await this.bridge(request, signal));
+    const { result, ...outcome } = await this.bridge(request, signal);
+    this.bridgedRows.push({ request, row: { tool: request.tool, ...outcome, ...(result as Record<string, unknown> | undefined) } });
+    return JSON.stringify({ ...outcome, ...(result === undefined ? {} : { result }) });
+  }
+  /** One block per bridged call, in the form of a text request's turn, so fold() can shorten the older ones. */
+  private bridgedBlocks(maxRowChars = Infinity) {
+    return this.bridgedRows.map(({ request, row }) => {
+      const text = JSON.stringify(row);
+      const kept = text.length <= maxRowChars ? [row] : [{ tool: request.tool, ok: row.ok, shortened: text.slice(0, maxRowChars) }];
+      return (
+        '\n\n<tool_history>\n' +
+        fence(JSON.stringify({ requests: [request] })) +
+        '\n</tool_history>\n<tool_results>\n' +
+        fence(JSON.stringify(kept)) +
+        '\n</tool_results>'
+      );
+    });
+  }
+  /**
+   * The calls a provider turn already ran, for the prompt that tries the turn again after the service failed in the
+   * middle of it. Without them the AI starts over: it repeats a change it already made, or gets pointers to text it no
+   * longer has. `short` keeps only the start of each long result, for a prompt with little room.
+   */
+  bridgedText(short = false) {
+    return this.bridgedRows.length ? this.bridgedBlocks(short ? 600 : undefined).join('') + BRIDGED_RETRY : '';
   }
   /** One last turn without tools: the AI's progress report. If it still asks for tools, the limit error stands. */
   private async wrapUp(
@@ -605,6 +669,9 @@ export class ToolLoop {
     let history = '';
     this.running = signal;
     this.bridged = 0;
+    this.bridgeRecent = [];
+    this.bridgePages.clear();
+    this.bridgedRows = [];
     this.stats = { folds: 0, repeats: 0, seeded: 0 };
     const finish = (reason: 'deadline' | 'reread', notice: string) => {
       this.stats.final = reason;
@@ -670,7 +737,7 @@ export class ToolLoop {
           final = true;
           finish('deadline', FINAL_TURN);
         }
-        const next = prompt + history;
+        let next = prompt + history;
         let sent = next;
         const result = await provider(next, actual => {
           sent = actual;
@@ -680,6 +747,11 @@ export class ToolLoop {
           prompt = sent;
           history = '';
           foldedAt = 0;
+        }
+        if (this.bridgedRows.length) {
+          for (const block of this.bridgedBlocks()) if (history.length + block.length <= MAX_HISTORY_CHARS) history += block;
+          this.bridgedRows = [];
+          next = prompt + history;
         }
         // Adapters may stream independently; reject oversized completed replies before parsing or effects.
         if (result.length > MAX_REPLY_CHARS) throw new Error('PROVIDER_OUTPUT_LIMIT');

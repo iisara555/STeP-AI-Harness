@@ -116,11 +116,16 @@ export async function evaluationRuntime(env: NodeJS.ProcessEnv = process.env) {
           if (calls >= maxCalls || total >= maxTokens) throw new Error('EVAL_QUOTA_BOUND');
           calls++;
           const context = args[2];
+          // One call may report usage more than once (a running sum: native tool loop rounds, retried attempts); only
+          // the growth counts, as the service keeps the largest observation of a call.
+          let reported = 0;
           try {
             return await selected.run(args[0], args[1], {
               ...context,
               onUsage: count => {
-                total += count.total || 0;
+                const seen = count.total || 0;
+                if (seen > reported) total += seen - reported;
+                reported = Math.max(reported, seen);
                 context.onUsage?.(count);
               },
             });

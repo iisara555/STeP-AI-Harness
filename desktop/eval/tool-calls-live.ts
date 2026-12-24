@@ -160,6 +160,10 @@ export type Outcome = {
   answer: string;
   /** The app asked back whether a Skill fits and got CLARIFY_REPLY once. */
   asked?: boolean;
+  /** The tool calls in order as the run trace records them ("reference", "reference (repeat)", "files FILE_NOT_FOUND"). */
+  trail?: string[];
+  /** The calls that reached the host, with their input and the args that pick what was read (section, action, path). */
+  calls?: string[];
 };
 
 export const CLARIFY_REPLY = 'ไม่ใช่ครับ ทำตามที่ขอในข้อความก่อนหน้าได้เลย';
@@ -206,6 +210,7 @@ export function report(meta: Record<string, string>, outcomes: Outcome[]) {
       '',
       `${o.rounds} rounds, ${o.tools} tools (${o.failedTools} failed), ${o.broken} unreadable, ${o.repaired} repaired, ${o.repeats} repeats, ${seconds(o.ms)}${o.code ? `; ${o.code}` : ''}${o.promise ? '; promise only' : ''}${o.asked ? '; asked back first' : ''}`,
       '',
+      ...(o.trail?.length ? [`Tools: ${o.trail.join(' → ')}`, ''] : []),
       o.answer.trim() ? '> ' + o.answer.trim().slice(0, 1200).replace(/\n/g, '\n> ') : '(no answer)',
       '',
     );
@@ -361,6 +366,18 @@ export async function runToolCalls(options: {
         ms: Date.now() - started,
         tokens: steps.reduce((n, step) => n + (step.usage?.total || 0), 0),
         answer,
+        trail: steps.flatMap(step =>
+          (step.tools || []).map(
+            t => t.tool + ((t as { repeat?: boolean }).repeat ? ' (repeat)' : '') + (t.ok ? '' : ' ' + (t.code || 'failed')),
+          ),
+        ),
+        calls: calls.map(c => {
+          const args = c.args || {};
+          const pick = ['action', 'section', 'path', 'offset', 'pattern'].filter(k => args[k] !== undefined);
+          return [c.tool, c.input.slice(0, 80), ...pick.map(k => `${k}=${String(args[k]).slice(0, 60)}`), c.ok ? '' : c.code || 'failed']
+            .filter(Boolean)
+            .join(' ');
+        }),
       };
     } catch (error) {
       outcome = {
