@@ -68,6 +68,7 @@ export const LOOP_TOOLS = [
   'ask_user',
   'plan',
   'plan_update',
+  'schedule',
   'snapshot',
   'read_remaining',
 ] as const;

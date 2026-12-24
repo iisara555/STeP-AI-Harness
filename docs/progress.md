@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## In flight
+
+- **Tool name `schedule` for the web (2026-12-24).** Owner asked (2026-12-24) for the web :10000 AI to set up scheduled tasks from chat ("สรุปงานให้ทุกเช้า"). The web's tool parser and native tool list come from this repository, so the name is added here: `LOOP_TOOLS`, a `TOOL_REGISTRY` entry (args `action` list|create|update|delete, `id`, `repeat`, `time`, `days`, `enabled`) and `TOOL_UNAVAILABLE` on Desktop (dispatch and `tool_search`). The work itself (Gateway confirmation card, save through the same schedule store) is a Webapp PR that needs a release with this change and a pin bump. **Waits on the owner:** merge, a Desktop release, then the Webapp pin. Desktop doing the same from its own chat is not built.
 
 - **Desktop 0.6.71 release (2026-12-23).** Owner asked (2026-12-23) to merge #550, release Desktop 0.6.71 and put it on the web. **Left:** publish, Webapp pin, :10000 deploy, then ask the leave question again on the live web. The PR also fixes `splash-smoke.mjs`: it timed the loading window from the page's own start, which lags the app's clock on slow Intel macOS runners; the page now carries the real opening time. `vault-hermes-smoke.mjs` now accepts the previous 30-second code, as real sites do; it failed when a step passed between fill and Verify.
 

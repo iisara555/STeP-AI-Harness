@@ -77,3 +77,24 @@ test('search is concise while describe retains the canonical schema', () => {
   assert.equal(result.tools[0].inputSchema, undefined);
   assert.equal(result.executionGranted, false);
 });
+
+test('schedule is a web Cloud Workspace tool: known to the parser, unavailable in Desktop', () => {
+  assert.ok((LOOP_TOOLS as readonly string[]).includes('schedule'));
+  const request = {
+    tool: 'schedule',
+    input: 'สรุปงาน',
+    content: 'ร่างสรุปงาน',
+    args: { action: 'create', repeat: 'days', days: [1, 5], time: '08:30' },
+  };
+  validateToolRequest(request);
+  assert.equal(loopRequests('```step-tool\n' + JSON.stringify(request) + '\n```').length, 1);
+  for (const args of [
+    { action: 'run' },
+    { action: 'create', days: [7] },
+    { action: 'create', repeat: 'monthly' },
+    { action: 'update', enabled: 'no' },
+  ])
+    assert.throws(() => validateToolRequest({ tool: 'schedule', input: '', args }), /INVALID_INPUT/);
+  const described = discoverTools({ tool: 'tool_describe', input: 'schedule' }, defaultPolicy(), 'ask', true);
+  assert.equal(described.tools[0].availability.reason, 'TOOL_UNAVAILABLE');
+});
