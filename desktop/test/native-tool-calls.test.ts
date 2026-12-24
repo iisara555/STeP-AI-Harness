@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { loopRequests } from '../src/tools';
-import { NATIVE_TOOL, NATIVE_TOOL_RULE, nativeToolModel } from '../electron/tool-loop';
+import { NATIVE_TOOL, NATIVE_TOOL_RULE, TOOL_USE_RULE, nativeToolModel, toolUseModel } from '../electron/tool-loop';
 import { compatibleModels } from '../electron/providers';
 import { LOOP_TOOLS } from '../src/tools';
 import { WorkService, type Harness } from '../electron/service';
@@ -115,12 +115,36 @@ test('only an explicit native_tool_calls field in a model list marks a model; Op
     { id: 'step-long' },
     { id: 'deepseek/deepseek-v4.1-flash-1214', supported_parameters: ['tools', 'tool_choice', 'parallel_tool_calls'] },
     { id: 'no-tools', native_tool_calls: true, supports_tools: false },
+    { id: 'step-loop', native_tool_calls: true, native_tool_loop: true, supports_tools: true },
+    { id: 'loop-only', native_tool_loop: true, supports_tools: true },
   ]);
   assert.deepEqual(
     models.filter(m => m.nativeToolCalls).map(m => m.id),
-    ['step-chat'],
+    ['step-chat', 'step-loop'],
+  );
+  // The native tool loop needs native calls too; the field alone does nothing.
+  assert.deepEqual(
+    models.filter(m => m.nativeToolLoop).map(m => m.id),
+    ['step-loop'],
   );
   assert.equal(nativeToolModel({ model: 'step-chat', models }), true);
   assert.equal(nativeToolModel({ model: 'step-long', models }), false);
   assert.ok(NATIVE_TOOL_RULE.includes('same reply'));
+});
+
+test('models other than Claude are told to act with tools instead of describing the call (Hermes-style discipline)', async () => {
+  for (const model of ['step-chat', 'deepseek/deepseek-v4.1-flash', 'qwen/qwen3.5-27b', 'gemini-3.8-flash-medium', 'gpt-5.2', 'z-ai/glm-5'])
+    assert.equal(toolUseModel({ provider: 'compatible', model }), true, model);
+  for (const connection of [
+    { provider: 'claude', model: '' },
+    { provider: 'compatible', model: 'anthropic/claude-haiku-5-5' },
+    { provider: 'compatible', model: 'step-claude-sonnet' },
+  ])
+    assert.equal(toolUseModel(connection), false, JSON.stringify(connection));
+  const deepseek = await run({ model: 'deepseek/deepseek-v4.1-flash' }, false);
+  assert.ok(deepseek[0].system.includes(TOOL_USE_RULE));
+  // Scoped rules (the web's Workspace tools) get it too: the web runs the same model and the same failure.
+  assert.ok((await run({ model: 'step-chat' }, false, 'Only workspace tools: files, reference.'))[0].system.includes(TOOL_USE_RULE));
+  assert.ok(!(await run({ model: 'anthropic/claude-haiku-5-5' }, false))[0].system.includes(TOOL_USE_RULE));
+  assert.ok(TOOL_USE_RULE.length < 1000, 'the block stays short: it is sent on every turn');
 });

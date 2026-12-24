@@ -78,6 +78,13 @@ export type ProviderContext = {
   session?: ProviderSession;
   /** Native function definitions an OpenAI-compatible transport offers (policy nativeToolCalls); calls come back as step-tool text. */
   nativeTools?: readonly unknown[];
+  /**
+   * Native tool loop (OpenAI-compatible): each function call is answered during the provider turn with this callback's
+   * text and sent back as a role:"tool" message; the reply after the last call is the answer (see native-tools.ts).
+   */
+  nativeToolCall?: (call: { name: string; arguments: string }, signal: AbortSignal) => Promise<string>;
+  /** Model rounds the native tool loop may take before its last reply, which may not call tools. */
+  nativeToolRounds?: number;
   /** Optional governed local MCP bridge executor for native Antigravity tool turns. */
   nativeBridge?: GovernedBridgeExecutor;
   /** Optional incremental delta when continuing a warm multi-message conversation on the same ProviderSession. */
@@ -1209,6 +1216,7 @@ export function normalizeModels(items: unknown[]): ModelOption[] {
     const supportsReasoning = typeof item.supportsReasoning === 'boolean' ? item.supportsReasoning : undefined;
     const supportsTools = typeof item.supportsTools === 'boolean' ? item.supportsTools : undefined;
     const nativeToolCalls = item.nativeToolCalls === true;
+    const nativeToolLoop = nativeToolCalls && item.nativeToolLoop === true;
     models.push({
       id,
       label: text(item.label, 160) || id,
@@ -1222,6 +1230,7 @@ export function normalizeModels(items: unknown[]): ModelOption[] {
       ...(supportsReasoning !== undefined ? { supportsReasoning } : {}),
       ...(supportsTools !== undefined ? { supportsTools } : {}),
       ...(nativeToolCalls ? { nativeToolCalls } : {}),
+      ...(nativeToolLoop ? { nativeToolLoop } : {}),
     });
   }
   return models;
@@ -1512,6 +1521,8 @@ export async function compatibleModels(connection: Connection, key?: string, fet
       const supportsTools = typeof item?.supports_tools === 'boolean' ? item.supports_tools : params ? params.includes('tools') : undefined;
       // Listed by the organization's AI gateway only (its per-model nativeTools setting), never inferred from "tools".
       const nativeToolCalls = item?.native_tool_calls === true && supportsTools !== false;
+      // The gateway's per-model nativeToolLoop setting: functions per tool and role-separated tool messages.
+      const nativeToolLoop = nativeToolCalls && item?.native_tool_loop === true;
       models.push({
         id,
         label,
@@ -1525,6 +1536,7 @@ export async function compatibleModels(connection: Connection, key?: string, fet
         ...(supportsReasoning ? { efforts: [{ id: 'low' }, { id: 'medium' }, { id: 'high' }] } : {}),
         ...(supportsTools !== undefined ? { supportsTools } : {}),
         ...(nativeToolCalls ? { nativeToolCalls } : {}),
+        ...(nativeToolLoop ? { nativeToolLoop } : {}),
       });
       if (models.length >= 500) break;
     }
