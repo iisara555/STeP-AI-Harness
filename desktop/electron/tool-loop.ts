@@ -27,6 +27,14 @@ const MAX_DEFERRED_CHARS = 400_000;
 const MAX_BROKEN_REQUESTS = 16;
 /** Tool calls the governed native bridge may make in one run, across all its provider turns. */
 export const MAX_BRIDGE_CALLS = 160;
+/**
+ * Bridged calls (native tool loop, Antigravity) have no turns for REREAD_TURNS to count, so repeated reads are steered
+ * inside the result, as Hermes Agent's identical-call guard does: the second repeat in a row says to answer from what
+ * is already there, and from the third on a repeat is refused with REPEATED_READ (nothing is lost: read_remaining
+ * still pages any earlier result).
+ */
+export const BRIDGE_REPEATS_STEER = 2;
+export const BRIDGE_REPEATS_STOP = 3;
 const STUCK = `\n\n<tool_limit>\nYour last ${FAILED_TURNS} tool turns all failed, so no more tool turns are available for this message. Do not request tools. Reply to the user now, in their language: what you tried, why it failed (from the error codes and hints in the results; do not guess other causes), what is already done, and the one thing you need from them to continue, such as missing information, a permission or a different approach. They can then reply to carry on.\n</tool_limit>`;
 /**
  * Sent once when the step's time is nearly spent (the last step budget, src: service.ts). A long task then turns its
@@ -322,6 +330,7 @@ export class ToolLoop {
   private cachedChars = 0;
   private running?: AbortSignal;
   private bridged = 0;
+  private bridgeRepeats = 0;
   constructor(
     private host: LoopHost,
     private maxTurns = MAX_TOOL_TURNS,
@@ -544,6 +553,18 @@ export class ToolLoop {
       return { ok: false, code: 'CANCELLED' };
     }
     this.host.progress?.();
+    this.bridgeRepeats = row.repeat ? this.bridgeRepeats + 1 : 0;
+    if (this.bridgeRepeats >= BRIDGE_REPEATS_STOP)
+      return {
+        ok: false,
+        code: 'REPEATED_READ',
+        hint: 'You have asked for text you already received several times in a row. Do not read it again: write the answer for the employee now from the results you already have, and say what you could not check.',
+      };
+    if (this.bridgeRepeats >= BRIDGE_REPEATS_STEER)
+      row = {
+        ...row,
+        hint: 'This is the second repeat in a row: the earlier result is already in this conversation. Use it and answer now instead of reading again.',
+      };
     const { ok, code, hint, tool: _tool, ...result } = row;
     return { ok, ...(Object.keys(result).length ? { result } : {}), ...(code ? { code } : {}), ...(hint ? { hint } : {}) };
   }
@@ -605,6 +626,7 @@ export class ToolLoop {
     let history = '';
     this.running = signal;
     this.bridged = 0;
+    this.bridgeRepeats = 0;
     this.stats = { folds: 0, repeats: 0, seeded: 0 };
     const finish = (reason: 'deadline' | 'reread', notice: string) => {
       this.stats.final = reason;

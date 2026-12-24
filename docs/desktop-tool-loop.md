@@ -271,6 +271,11 @@ well a model gets office tasks done with our tools, so every later change has a 
 - `STEP_EVAL_NATIVE=step` lists the compatible model with native tool calls, as the gateway does for step-chat, so a run
   with and one without compare the two request forms on the same model. `STEP_EVAL_MAX_TOKENS` raises the 200,000-token
   cap of `eval/runtime.ts` for a whole battery (tool rules are resent every turn); `STEP_EVAL_MAX_CALLS` now goes to 200.
+- Each outcome keeps its tool trail (`trail`: tool, repeat, failure code) and the calls that reached the host (`calls`:
+  input and the args that pick what was read), so a run that took many calls shows why.
+- The token cap counts a call's growth only: a call that reports usage more than once (native tool loop rounds, a
+  retried attempt) reports a running sum, which was added in full each time before (the first loop run stopped on
+  `EVAL_QUOTA_BOUND` at about a third of its real use).
 - `STEP_EVAL_CASES=search-read,patch-date` runs some tasks only. `test/tool-calls-eval.test.ts` runs the battery's
   plumbing with a scripted model.
 
@@ -315,6 +320,11 @@ tool as its own typed function and keeps role-separated messages. The native too
   hints); an unreadable call is answered `INVALID_TOOL_REQUEST` and counted in `loop.broken`; the rest go through
   `bridge()` (same gates, consent, privacy masking and read cache as a step-tool request, `MAX_BRIDGE_CALLS` and the
   step deadline).
+- Repeated reads (first live A/B, 2026-12-24: the loop re-read the same document 12 times comparing QP-AF-001 and
+  QP-AF-002, 343k tokens against 63k with `step_tool`): bridged calls have no turns for `REREAD_TURNS`, so `bridge()`
+  steers inside the result, as Hermes's identical-call guard does. The second repeat in a row carries a hint to answer
+  from what is already there; from the third, `REPEATED_READ` (not run, hint: write the answer now). Applies to the
+  Antigravity bridge too.
 - A reply's reasoning goes back in its assistant message, in the field it streamed in (`reasoning_content` or
   `reasoning`): DeepSeek's thinking mode answers 400 to the next request without it.
 - Not done yet: the web passes no tool list, so its

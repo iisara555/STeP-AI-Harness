@@ -89,3 +89,44 @@ test('with the loop on, calls run through the real gates during the provider tur
   assert.equal(outcome.broken, 1);
   assert.equal(outcome.tools, 2);
 });
+
+test('reads repeated in a row inside the native loop are steered, then refused (no turns to count them)', async () => {
+  const connection = {
+    id: 'eval',
+    provider: 'compatible',
+    protocol: 'openai',
+    mode: 'api',
+    model: 'step-chat',
+    models: [{ id: 'step-chat', label: 'step-chat', nativeToolCalls: true, nativeToolLoop: true }],
+    executable: '',
+    ready: true,
+    note: '',
+  } as Connection;
+  const results: any[] = [];
+  const run = async (prompt: string, _c: Connection, context: any) => {
+    if (selection(prompt)) return '{"skillId":null,"reason":"general"}';
+    const list = { name: 'files', arguments: '{"input":"notes","args":{"action":"list"}}' };
+    const read = { name: 'reference', arguments: '{"input":"afp-procurement-procedure","args":{"action":"outline"}}' };
+    for (const call of [read, read, read, read, list, read]) results.push(JSON.parse(await context.nativeToolCall(call, context.signal)));
+    return 'มี meeting-2026-12-01.md และ meeting-2026-11-20.md';
+  };
+  const [outcome] = await runToolCalls({
+    root: resolve('..'),
+    cases: pickCases('list-files'),
+    live: { connection, context: { cwd: resolve('.'), env: {} } as any, run: run as any },
+  });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+  assert.deepEqual(
+    results.map(r => [r.ok, r.code ?? (r.result?.repeat ? 'repeat' : 'read'), Boolean(r.hint)]),
+    [
+      [true, 'read', false],
+      [true, 'repeat', false],
+      [true, 'repeat', true],
+      [false, 'REPEATED_READ', true],
+      [true, 'read', false],
+      [true, 'repeat', false],
+    ],
+  );
+  assert.ok(outcome.trail?.some(t => t.includes('(repeat)')));
+  assert.ok(outcome.calls?.some(c => c.startsWith('files notes action=list')));
+});
