@@ -191,3 +191,8 @@ test('why requests could not be read is kept in the loop stats without the words
   assert.doesNotMatch(notes.join(), /ลาพักผ่อน|ของฉัน/);
   assert.equal(notes[1], 'invalid field: args.action must be catalog|outline');
 });
+
+test('doc_create takes a document written under args.content as its content', () => {
+  const request = one({ tool: 'create_docx', input: 'สรุป.docx', args: { content: '# สรุป' } });
+  assert.deepEqual(request, { tool: 'doc_create', input: 'สรุป.docx', content: '# สรุป' });
+});

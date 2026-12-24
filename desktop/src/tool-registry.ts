@@ -431,6 +431,14 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
       },
     },
   ],
+  doc_create: [
+    'Create a Word (.docx) or PDF file from Markdown in the top-level content, laid out like a STeP document export (args.documentTool picks an official layout such as memo or letter); does not confirm facts. Offered by the web Workspace; Desktop exports drafts from the document panel instead.',
+    ['workspace-stage', 'conditional-write'],
+    {
+      documentTool: { enum: ['tor', 'memo', 'letter', 'project', 'minutes', 'other'] },
+      title: { type: 'string', maxLength: 200 },
+    },
+  ],
   ask_user: [
     'Ask the employee a question with up to six options; cannot grant business authority.',
     ['human-question'],
@@ -654,6 +662,8 @@ export function discoverTools(
     // Web Cloud Workspace only: Desktop keeps its schedules on the งานตั้งเวลา page.
     else if (entry.name === 'schedule') reason = 'TOOL_UNAVAILABLE';
     else if (['browser_control', 'memory'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
+    // The web Workspace runs doc_create; Desktop exports a draft from its document panel.
+    else if (entry.name === 'doc_create') reason = 'TOOL_UNAVAILABLE';
     else if (['browser_vault', 'google_workspace'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (
       mode === 'plan' &&

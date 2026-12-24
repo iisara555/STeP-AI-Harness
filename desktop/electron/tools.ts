@@ -1201,6 +1201,9 @@ export class DesktopTools {
               ...(value.visualReview ? { visualReview: value.visualReview } : {}),
             };
           }
+          case 'doc_create':
+            // Word and PDF from chat run in the web Workspace; Desktop exports a draft from its document panel.
+            throw new Error('TOOL_UNAVAILABLE');
           case 'sheet_read':
           case 'sheet_edit': {
             if (extname(target).toLowerCase() !== '.xlsx') throw new Error('ATTACH_UNSUPPORTED');
