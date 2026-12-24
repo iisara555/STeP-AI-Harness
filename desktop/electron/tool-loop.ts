@@ -27,6 +27,8 @@ const MAX_DEFERRED_CHARS = 400_000;
 const MAX_BROKEN_REQUESTS = 16;
 /** Tool calls the governed native bridge may make in one run, across all its provider turns. */
 export const MAX_BRIDGE_CALLS = 160;
+const BRIDGED_RETRY =
+  '\n\nThe connection dropped after the tool calls above. They already ran: do not repeat them, especially anything that creates or changes something. Continue from these results.';
 /**
  * Bridged calls (native tool loop, Antigravity) have no turns for REREAD_TURNS to count, so repeated reads are steered
  * inside the result, as Hermes Agent's tool guardrails do. A stall is a repeated static read or a read_remaining of a
@@ -618,6 +620,28 @@ export class ToolLoop {
     this.bridgedRows.push({ request, row: { tool: request.tool, ...outcome, ...(result as Record<string, unknown> | undefined) } });
     return JSON.stringify({ ...outcome, ...(result === undefined ? {} : { result }) });
   }
+  /** One block per bridged call, in the form of a text request's turn, so fold() can shorten the older ones. */
+  private bridgedBlocks(maxRowChars = Infinity) {
+    return this.bridgedRows.map(({ request, row }) => {
+      const text = JSON.stringify(row);
+      const kept = text.length <= maxRowChars ? [row] : [{ tool: request.tool, ok: row.ok, shortened: text.slice(0, maxRowChars) }];
+      return (
+        '\n\n<tool_history>\n' +
+        fence(JSON.stringify({ requests: [request] })) +
+        '\n</tool_history>\n<tool_results>\n' +
+        fence(JSON.stringify(kept)) +
+        '\n</tool_results>'
+      );
+    });
+  }
+  /**
+   * The calls a provider turn already ran, for the prompt that tries the turn again after the service failed in the
+   * middle of it. Without them the AI starts over: it repeats a change it already made, or gets pointers to text it no
+   * longer has. `short` keeps only the start of each long result, for a prompt with little room.
+   */
+  bridgedText(short = false) {
+    return this.bridgedRows.length ? this.bridgedBlocks(short ? 600 : undefined).join('') + BRIDGED_RETRY : '';
+  }
   /** One last turn without tools: the AI's progress report. If it still asks for tools, the limit error stands. */
   private async wrapUp(
     next: string,
@@ -725,16 +749,8 @@ export class ToolLoop {
           foldedAt = 0;
         }
         if (this.bridgedRows.length) {
-          // One block per call, in the form of a text request's turn, so fold() can shorten the older ones.
-          for (const { request, row } of this.bridgedRows.splice(0)) {
-            const block =
-              '\n\n<tool_history>\n' +
-              fence(JSON.stringify({ requests: [request] })) +
-              '\n</tool_history>\n<tool_results>\n' +
-              fence(JSON.stringify([row])) +
-              '\n</tool_results>';
-            if (history.length + block.length <= MAX_HISTORY_CHARS) history += block;
-          }
+          for (const block of this.bridgedBlocks()) if (history.length + block.length <= MAX_HISTORY_CHARS) history += block;
+          this.bridgedRows = [];
           next = prompt + history;
         }
         // Adapters may stream independently; reject oversized completed replies before parsing or effects.

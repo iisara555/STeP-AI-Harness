@@ -334,6 +334,8 @@ tool as its own typed function and keeps role-separated messages. The native too
   this, a rewrite asked for by the answer check started without any of them while the read cache answered "already
   returned earlier", so the model read again in circles or said a section it had read was not read. That is the likely
   cause of the two-docs results above; the live re-run decides.
+- When the service fails in the middle of a provider turn (an empty reply, a dropped connection), the retry's prompt carries
+  the calls that already ran and their results (`ToolLoop.bridgedText`), so a file is not made twice.
 - A reply's reasoning goes back in its assistant message, in the field it streamed in (`reasoning_content` or
   `reasoning`): DeepSeek's thinking mode answers 400 to the next request without it.
 - Not done yet: the web passes no tool list, so its
