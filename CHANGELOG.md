@@ -6,6 +6,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- ตัวตรวจคำตอบนับรหัสเอกสารและแบบฟอร์ม (เช่น FM-AF-020) ในเอกสาร STeP ที่ AI เปิดอ่านเองว่ามีที่มาแล้ว เดิมแจ้งว่าไม่พบ ทำให้ AI ตัดเลขที่ถูกต้องออกหรือใส่ [รอยืนยัน]
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้

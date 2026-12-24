@@ -96,12 +96,15 @@ export function checkUnverifiedToolClaims(text: string, executedTools: Iterable<
   return findings;
 }
 
+const DOC_CODE = /\b(?:QM|QP|WI|FM|SD)-[A-Z0-9]{1,6}(?:-[A-Z0-9]{1,8})*\b/g;
+/** The STeP document/form codes named in a text, once each. */
+export const organizationDocCodes = (text: string): string[] => [...new Set(text.match(DOC_CODE) || [])];
+
 /**
  * Gate B: Checks STeP document/form codes (QM-, QP-, WI-, FM-, SD-) against the grounding corpus for this run.
  */
 export function checkOrganizationDocCodes(text: string, groundingCorpus: string): QualityFinding[] {
-  const codePattern = /\b(?:QM|QP|WI|FM|SD)-[A-Z0-9]{1,6}(?:-[A-Z0-9]{1,8})*\b/g;
-  const mentioned = [...new Set(text.match(codePattern) || [])];
+  const mentioned = organizationDocCodes(text);
   if (!mentioned.length || !groundingCorpus.trim()) return [];
   const allowedUpper = groundingCorpus.toUpperCase();
   const ungrounded = mentioned.filter(code => !allowedUpper.includes(code.toUpperCase()));

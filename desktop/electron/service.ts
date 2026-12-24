@@ -61,7 +61,7 @@ import { combineUsage } from './usage';
 import { promptMetrics } from './prompt-metrics';
 import { extractStructuredJson } from './json-schema';
 import { selectSkillBundle } from './skill-resources';
-import { sanitizeModelOutput, evaluateOutputQuality, buildRepairPrompt } from './output-quality';
+import { sanitizeModelOutput, evaluateOutputQuality, buildRepairPrompt, organizationDocCodes } from './output-quality';
 import { fixStrayWords, otherScriptWords, STRAY_SCHEMA, STRAY_SYSTEM, strayPrompt, strayWords, wantsOtherLanguage } from './stray-script';
 import {
   SKILL_REVIEW_SCHEMA,
@@ -1237,6 +1237,9 @@ export class WorkService {
       const searched: string[] = [];
       // Words in other scripts that tools returned: the answer may quote those, any other is a slip (stray-script.ts).
       const quotable = new Set<string>();
+      // Document codes in registered documents the AI opened itself. Without them the answer check called a form number it
+      // had just read "not found", and the rewrite dropped it (live eval, 2026-12-24).
+      const readCodes = new Set<string>();
       // Public pages the AI opened with a web tool in this run; with the links the answer cites, they pick which
       // web_search hits are shown as the answer's sources.
       const browsed = new Set<string>();
@@ -2613,6 +2616,7 @@ export class WorkService {
                     incomingSource || session.sourceText || '',
                     knowledgeText(given),
                     ...catalog.map(c => `${c.id} ${c.title} ${c.summary || ''}`),
+                    ...readCodes,
                   ].join('\n'),
                 }).findings,
               );
@@ -2706,7 +2710,10 @@ export class WorkService {
               if (['web_fetch', 'web_extract', 'browser'].includes(request.tool) && request.input) browsed.add(request.input);
               const done = host.execute(request, signal);
               void done.then(
-                value => otherScriptWords(value).forEach(word => quotable.add(word)),
+                value => {
+                  otherScriptWords(value).forEach(word => quotable.add(word));
+                  if (request.tool === 'reference') organizationDocCodes(JSON.stringify(value ?? '')).forEach(c => readCodes.add(c));
+                },
                 () => {},
               );
               if (
@@ -2795,6 +2802,7 @@ export class WorkService {
         incomingSource || session.sourceText || '',
         knowledgeText(given),
         ...catalog.map(c => `${c.id} ${c.title} ${c.summary || ''}`),
+        ...readCodes,
       ].join('\n');
       let qualityReport = evaluateOutputQuality(handoff, {
         documentTool: target ? undefined : draftingTool?.id,

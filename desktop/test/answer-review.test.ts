@@ -171,6 +171,58 @@ test('in the app, two answer reviews replace the live draft and keep the earlier
   }
 });
 
+test('a form code the AI read in a registered document is not reported as missing; a made-up or workspace one still is', async () => {
+  const ask = async (tool: 'reference' | 'files', answer: string) => {
+    const store = new Store(':memory:');
+    store.put('connection', 'c', { id: 'c', provider: 'openai', model: 'fixture', ready: true } as Connection);
+    store.put('settings', 'main', { workspace: tmpdir(), team: 'afp' });
+    const harness: Harness = {
+      root: resolve('..'),
+      route: (query, opts) => routing.queryStepRouter(query, { autoRoute: true, authorityChecks: true, ...opts }),
+      contextPolicy: boundary.classifyContextPolicy,
+      privacy: privacy.evaluatePrivacyGate,
+      skillMetadata: async () => null,
+      documentPrivacy: async () => null,
+      nextOutput: async () => null,
+      toolLoop: () => true,
+      tools: async () => ({
+        enabled: () => true,
+        check: async () => {},
+        readOnly: () => true,
+        execute: async () => ({ id: 'afp-procurement-procedure', text: 'จัดทำใบคำขอตามแบบ FM-AF-020' }),
+        outgoing: async s => s,
+      }),
+    };
+    const prompts: string[] = [];
+    const service = new WorkService(
+      store,
+      harness,
+      async () => ({
+        context: { cwd: tmpdir(), env: {} },
+        adapter: {
+          run: async prompt => {
+            prompts.push(prompt);
+            return prompts.length === 1 ? fenced({ tool, input: 'afp-procurement-procedure' }) : answer;
+          },
+        },
+      }),
+      () => {},
+    );
+    try {
+      const session = store.create('c', 'afp');
+      await service.run(session.id, 'สรุปแบบฟอร์มที่ใช้จากเอกสารนี้', 'บันทึกย่อของทีมสำหรับทดสอบ', true, undefined, 'chat');
+      return prompts.filter(p => p.includes('<answer_check>')).map(p => p.slice(p.indexOf('<answer_check>')));
+    } finally {
+      store.close();
+    }
+  };
+  assert.deepEqual(await ask('reference', 'ใช้แบบ FM-AF-020'), []);
+  const invented = await ask('reference', 'ใช้แบบ FM-AF-020 และ FM-AF-999');
+  assert.match(invented[0], /source: FM-AF-999/);
+  // A workspace file may be the AI's own earlier draft, so it does not vouch for a code.
+  assert.match((await ask('files', 'ใช้แบบ FM-AF-020'))[0], /source: FM-AF-020/);
+});
+
 test('a rewrite that fails, runs out of turns or loses most of the answer leaves the reviewed answer', async () => {
   const draft = 'ร่างฉบับเต็ม '.repeat(120);
   const once = async () => '- ยังขาดหัวข้องบประมาณ';
