@@ -175,3 +175,37 @@ test('what the native loop read stays in the conversation when the answer check 
   assert.ok(prompts[1].indexOf('<tool_results>') < prompts[1].indexOf('<answer_check>'), 'in the order it happened');
   assert.equal(prompts[1].match(/<tool_results>/g)?.length, 2, 'one block per call, so folding can shorten the older ones');
 });
+
+test('a service failure in the middle of the native loop keeps the calls that already ran', async () => {
+  const connection = {
+    id: 'eval',
+    provider: 'compatible',
+    protocol: 'openai',
+    mode: 'api',
+    model: 'step-chat',
+    models: [{ id: 'step-chat', label: 'step-chat', nativeToolCalls: true, nativeToolLoop: true }],
+    executable: '',
+    ready: true,
+    note: '',
+  } as Connection;
+  const prompts: string[] = [];
+  const run = async (prompt: string, _c: Connection, context: any) => {
+    if (selection(prompt)) return '{"skillId":null,"reason":"general"}';
+    prompts.push(prompt);
+    if (prompts.length === 1) {
+      await context.nativeToolCall({ name: 'files', arguments: '{"input":"notes","args":{"action":"list"}}' }, context.signal);
+      throw new Error('PROVIDER_EMPTY_RESPONSE');
+    }
+    return 'มี meeting-2026-12-01.md และ meeting-2026-11-20.md';
+  };
+  const [outcome] = await runToolCalls({
+    root: resolve('..'),
+    cases: pickCases('list-files'),
+    live: { connection, context: { cwd: resolve('.'), env: {} } as any, run: run as any },
+  });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+  assert.equal(prompts.length, 2);
+  assert.ok(!prompts[0].includes('<tool_results>'));
+  assert.ok(prompts[1].startsWith(prompts[0]) && prompts[1].includes('meeting-2026-12-01.md'), 'the retry has the folder list');
+  assert.match(prompts[1], /already ran: do not repeat them/);
+});
