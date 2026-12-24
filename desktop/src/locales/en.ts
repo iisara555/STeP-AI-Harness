@@ -4278,6 +4278,8 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'เลขเอกสารและแบบฟอร์มที่ AI เปิดอ่านเอง เช่น FM-AF-020 ไม่ถูกตัดออกจากคำตอบหรือเปลี่ยนเป็น "รอยืนยัน" อีก':
+    'Document and form numbers the AI reads itself, such as FM-AF-020, are no longer dropped from the answer or marked for confirmation.',
   'AI เปิดเอกสารหรือไฟล์ที่ต้องใช้ทันที ไม่ตอบแค่ว่า "ขอเปิดดูก่อน" แล้วหยุด':
     'The AI opens the document or file it needs right away instead of only saying it will look first.',
   'คำถามสั้นเรื่อง STeP ที่ต้องดูหลายข้อ เช่น ลาพักผ่อนกับลาป่วย เปิดอ่านระเบียบได้ครบขึ้น':

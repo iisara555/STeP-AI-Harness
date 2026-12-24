@@ -4,7 +4,7 @@
 
 ## Version / inventory
 
-This guide references Harness source **v0.7.7** and STeP Desktop **v0.6.72**.
+This guide references Harness source **v0.7.7** and STeP Desktop **v0.6.73**.
 
 | รายการใน Harness source | จำนวน |
 | --- | --- |
