@@ -274,6 +274,22 @@ well a model gets office tasks done with our tools, so every later change has a 
 - `STEP_EVAL_CASES=search-read,patch-date` runs some tasks only. `test/tool-calls-eval.test.ts` runs the battery's
   plumbing with a scripted model.
 
+### Act, do not describe: `TOOL_USE_RULE` (2026-12-24)
+
+Phase 1. Hermes Agent gives GPT, Gemini, DeepSeek, Qwen, GLM and similar models a tool-use enforcement block and an
+execution-discipline block, because these models often end a turn by describing the call they would make, or answer
+from memory what a tool could check. Our runs show the same: on :10000 short HR questions were answered "ขอเปิดดู…ก่อน"
+with no call made (2026-12-20). `TOOL_USE_RULE` in `tool-loop.ts`, adapted to office work, says: put the request in this
+reply, never end on a promise, never state a result that did not come back, keep going after each result, on a failure
+read the code and hint and try another route before giving up, ask the employee only for what no tool can give, do not
+answer from memory what a tool can check, and send independent requests together.
+
+- Every model except Claude gets it (`toolUseModel`: not the Claude provider and no claude/anthropic/opus/sonnet/haiku in
+  the model id), with full and scoped tool rules alike, so the web's step-chat gets it after the next pin. It sits right
+  after the small-model rule, so the system prompt stays stable within a conversation (prompt cache).
+- About 900 characters per turn. The loop's limits (failed turns, repeats, eight requests per turn) are unchanged.
+- Measure with `eval:tool-calls` on the same model before and after (promise-only answers, successes, rounds).
+
 ## Public retrieval and organization proxy
 
 Address exclusions use a conservative subset of the [IANA IPv4 registry](https://www.iana.org/assignments/iana-ipv4-special-registry) and [IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-registry). Some special-purpose globally reachable ranges are intentionally excluded.

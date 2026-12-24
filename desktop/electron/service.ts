@@ -33,6 +33,8 @@ import {
   BROWSER_RULES,
   BROWSER_RULES_ON_REQUEST,
   SMALL_MODEL_TOOL_RULE,
+  TOOL_USE_RULE,
+  toolUseModel,
   NATIVE_TOOL,
   NATIVE_TOOL_RULE,
   nativeToolModel,
@@ -1884,6 +1886,7 @@ export class WorkService {
           googleWorkspaceStatus,
           browserRules,
           toolsEnabled && !directLookup && smallModel(connection.model) && SMALL_MODEL_TOOL_RULE,
+          toolsEnabled && toolUseModel(connection) && TOOL_USE_RULE,
           nativeTools && NATIVE_TOOL_RULE,
           !toolsEnabled &&
             !textOnly &&
