@@ -30,6 +30,11 @@ export type ModelOption = {
    * file. Only that gateway lists it; Desktop then sends the step_tool function as policy nativeToolCalls would.
    */
   nativeToolCalls?: boolean;
+  /**
+   * With nativeToolCalls: the gateway also turns on the native tool loop for this model (one function per core tool,
+   * results as role:"tool" messages), per model in its settings file (nativeToolLoop).
+   */
+  nativeToolLoop?: boolean;
 };
 export type ProviderRouting = {
   zdrOnly?: boolean;
@@ -205,7 +210,16 @@ export type StepTrace = {
   usage?: { input: number; output: number; total: number };
   contextScope?: 'text' | 'full';
   /** Long-task loop events: earlier results folded, reads answered from the run's cache, reads given back, final turn. */
-  loop?: { folds: number; repeats: number; seeded: number; final?: 'deadline' | 'reread'; reviews?: number };
+  loop?: {
+    folds: number;
+    repeats: number;
+    seeded: number;
+    final?: 'deadline' | 'reread';
+    reviews?: number;
+    unreadable?: string[];
+    broken?: number;
+    repaired?: number;
+  };
   discovery?: { skills: 'top3' | 'full'; documents: 'top3' | 'full'; skillCount: number; documentCount: number };
   toolMs?: number;
   tools?: ToolTrace[];

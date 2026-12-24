@@ -77,3 +77,40 @@ test('search is concise while describe retains the canonical schema', () => {
   assert.equal(result.tools[0].inputSchema, undefined);
   assert.equal(result.executionGranted, false);
 });
+
+test('schedule is a web Cloud Workspace tool: known to the parser, unavailable in Desktop', () => {
+  assert.ok((LOOP_TOOLS as readonly string[]).includes('schedule'));
+  const request = {
+    tool: 'schedule',
+    input: 'สรุปงาน',
+    content: 'ร่างสรุปงาน',
+    args: { action: 'create', repeat: 'days', days: [1, 5], time: '08:30' },
+  };
+  validateToolRequest(request);
+  assert.equal(loopRequests('```step-tool\n' + JSON.stringify(request) + '\n```').length, 1);
+  for (const args of [
+    { action: 'run' },
+    { action: 'create', days: [7] },
+    { action: 'create', repeat: 'monthly' },
+    { action: 'update', enabled: 'no' },
+  ])
+    assert.throws(() => validateToolRequest({ tool: 'schedule', input: '', args }), /INVALID_INPUT/);
+  const described = discoverTools({ tool: 'tool_describe', input: 'schedule' }, defaultPolicy(), 'ask', true);
+  assert.equal(described.tools[0].availability.reason, 'TOOL_UNAVAILABLE');
+});
+
+test('doc_create is a protocol tool the web runs and Desktop lists as unavailable', () => {
+  const markdown = '# บันทึกข้อความ\n\nเรื่อง ทดสอบ';
+  const [request] = loopRequests(
+    '```step-tool\n' +
+      JSON.stringify({ tool: 'doc_create', input: 'บันทึก.docx', content: markdown, args: { documentTool: 'memo' } }) +
+      '\n```',
+  );
+  assert.deepEqual(request, { tool: 'doc_create', input: 'บันทึก.docx', content: markdown, args: { documentTool: 'memo' } });
+  assert.throws(
+    () => validateToolRequest({ tool: 'doc_create', input: 'x.docx', content: markdown, args: { documentTool: 'poster' } }),
+    /INVALID_INPUT/,
+  );
+  const described = discoverTools({ tool: 'tool_describe', input: 'doc_create' }, defaultPolicy(), 'ask', true).tools[0];
+  assert.deepEqual(described.availability, { status: 'unavailable', reason: 'TOOL_UNAVAILABLE' });
+});

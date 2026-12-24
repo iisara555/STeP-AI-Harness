@@ -33,6 +33,11 @@ export async function evaluationRuntime(env: NodeJS.ProcessEnv = process.env) {
   const maxOutputTokens = env.STEP_EVAL_MAX_OUTPUT_TOKENS ? Number(env.STEP_EVAL_MAX_OUTPUT_TOKENS) : undefined;
   if (maxOutputTokens !== undefined && (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 256 || maxOutputTokens > 65_536))
     throw new Error('EVAL_OUTPUT_LIMIT_INVALID');
+  // STEP_EVAL_NATIVE=step lists the model with native tool calls, as the organization AI gateway does for a model whose
+  // settings say nativeTools: true, so a compatible run compares the request forms on the same model; =loop also turns
+  // on the native tool loop (nativeToolLoop: one function per core tool, results as tool messages).
+  const native = env.STEP_EVAL_NATIVE || 'off';
+  if (!['off', 'step', 'loop'].includes(native) || (native !== 'off' && provider !== 'compatible')) throw new Error('EVAL_NATIVE_INVALID');
   const key = subscription ? undefined : env.STEP_EVAL_API_KEY;
   if (!subscription && !key) throw new Error('API_KEY_REQUIRED');
   const profile = env.STEP_EVAL_CLAUDE_PROFILE;
@@ -50,6 +55,19 @@ export async function evaluationRuntime(env: NodeJS.ProcessEnv = process.env) {
     model: env.STEP_EVAL_MODEL || '',
     ...(baseUrl ? { protocol: 'openai' as const, baseUrl } : {}),
     ...(maxOutputTokens ? { maxOutputTokens } : {}),
+    ...(native !== 'off'
+      ? {
+          models: [
+            {
+              id: env.STEP_EVAL_MODEL || '',
+              label: env.STEP_EVAL_MODEL || '',
+              supportsTools: true,
+              nativeToolCalls: true,
+              ...(native === 'loop' ? { nativeToolLoop: true } : {}),
+            },
+          ],
+        }
+      : {}),
     executable:
       provider === 'antigravity'
         ? resolveRuntime(
@@ -85,14 +103,17 @@ export async function evaluationRuntime(env: NodeJS.ProcessEnv = process.env) {
       total = 0,
       stopped = '';
     const maxCalls = Number(env.STEP_EVAL_MAX_CALLS || 20);
-    if (!Number.isSafeInteger(maxCalls) || maxCalls < 1 || maxCalls > 50) throw new Error('EVAL_CALL_LIMIT_INVALID');
+    if (!Number.isSafeInteger(maxCalls) || maxCalls < 1 || maxCalls > 200) throw new Error('EVAL_CALL_LIMIT_INVALID');
+    // Tool-call runs resend the tool rules every turn, so a whole battery passes 200,000 tokens; the cap stays explicit.
+    const maxTokens = Number(env.STEP_EVAL_MAX_TOKENS || 200_000);
+    if (!Number.isSafeInteger(maxTokens) || maxTokens < 1000 || maxTokens > 5_000_000) throw new Error('EVAL_TOKEN_LIMIT_INVALID');
     const selected = adapter(provider);
     const runtime = async () => ({
       context: { cwd, env: isolated, key },
       adapter: {
         run: async (...args: Parameters<typeof selected.run>) => {
           if (stopped) throw new Error(stopped);
-          if (calls >= maxCalls || total >= 200_000) throw new Error('EVAL_QUOTA_BOUND');
+          if (calls >= maxCalls || total >= maxTokens) throw new Error('EVAL_QUOTA_BOUND');
           calls++;
           const context = args[2];
           try {
@@ -120,7 +141,7 @@ export async function evaluationRuntime(env: NodeJS.ProcessEnv = process.env) {
     return {
       connection,
       runtime,
-      stats: () => ({ calls, tokens: total, maxCalls }),
+      stats: () => ({ calls, tokens: total, maxCalls, maxTokens }),
       close: () => rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }),
     };
   } catch (error) {

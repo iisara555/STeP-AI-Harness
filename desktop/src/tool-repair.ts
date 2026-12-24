@@ -65,6 +65,11 @@ const ALIASES: Record<string, Tool> = {
   save_artifact: 'artifact_save',
   create_artifact: 'artifact_save',
   read_artifact: 'artifact_read',
+  create_document: 'doc_create',
+  create_docx: 'doc_create',
+  create_pdf: 'doc_create',
+  docx_create: 'doc_create',
+  pdf_create: 'doc_create',
   get_artifact: 'artifact_read',
   subagent: 'invoke_subagent',
   gworkspace: 'google_workspace',
@@ -85,6 +90,7 @@ const INPUT_NAMES: Partial<Record<Tool, string[]>> = {
   sheet_edit: ['path', 'file_path', 'file'],
   sheet_create: ['path', 'file_path', 'file'],
   slides_create: ['path', 'file_path', 'file'],
+  doc_create: ['path', 'file_path', 'file', 'filename'],
   patch: ['path', 'file_path', 'file'],
   changes: ['path', 'file_path', 'file'],
   skill: ['skill', 'name', 'id', 'skill_id'],
@@ -263,7 +269,7 @@ export function repairToolRequest(parsed: unknown): Repaired {
       );
     }
   }
-  if (tool === 'artifact_save' && request.content === undefined && typeof args.content === 'string') {
+  if ((tool === 'artifact_save' || tool === 'doc_create') && request.content === undefined && typeof args.content === 'string') {
     request.content = args.content;
     delete args.content;
     notes.push('moved args.content to content');

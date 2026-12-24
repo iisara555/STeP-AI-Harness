@@ -843,6 +843,9 @@ export class DesktopTools {
           case 'google_workspace':
             if (!this.external) throw new Error('TOOL_UNAVAILABLE');
             return this.external(r, scope, check);
+          case 'memory':
+            // The employee's own memories are kept by the Cloud Workspace web; Desktop saves them through its review card.
+            throw new Error('TOOL_UNAVAILABLE');
           case 'search_files':
             return this.workbench.searchFiles(
               target || '.',
@@ -1175,6 +1178,9 @@ export class DesktopTools {
             if (!Number.isSafeInteger(index) || !parts[index]) throw new Error('INVALID_INPUT');
             return { path: target, index, ...parts[index] };
           }
+          case 'media_create':
+            // Speech and slideshow video are made by the web's Workspace host (STeP-AI-Webapp); Desktop has none yet.
+            throw new Error('TOOL_UNAVAILABLE');
           case 'sheet_create':
           case 'slides_create': {
             const extension = r.tool === 'sheet_create' ? '.xlsx' : '.pptx';
@@ -1198,6 +1204,9 @@ export class DesktopTools {
               ...(value.visualReview ? { visualReview: value.visualReview } : {}),
             };
           }
+          case 'doc_create':
+            // Word and PDF from chat run in the web Workspace; Desktop exports a draft from its document panel.
+            throw new Error('TOOL_UNAVAILABLE');
           case 'sheet_read':
           case 'sheet_edit': {
             if (extname(target).toLowerCase() !== '.xlsx') throw new Error('ATTACH_UNSUPPORTED');
@@ -1272,6 +1281,9 @@ export class DesktopTools {
             }
             if (a.action && a.action !== 'create') throw new Error('INVALID_INPUT');
             return this.workbench.snapshot(target);
+          case 'schedule':
+            // Web Cloud Workspace only (the Webapp's Gateway keeps those schedules); Desktop sets them on its own page.
+            throw new Error('TOOL_UNAVAILABLE');
           default:
             throw new Error('UNKNOWN_OPERATION');
         }

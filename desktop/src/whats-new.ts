@@ -6,6 +6,10 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.72',
+    items: () => [t('AI เปิดเอกสารหรือไฟล์ที่ต้องใช้ทันที ไม่ตอบแค่ว่า "ขอเปิดดูก่อน" แล้วหยุด')],
+  },
+  {
     version: '0.6.71',
     items: () => [t('คำถามสั้นเรื่อง STeP ที่ต้องดูหลายข้อ เช่น ลาพักผ่อนกับลาป่วย เปิดอ่านระเบียบได้ครบขึ้น')],
   },

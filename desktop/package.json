@@ -1,6 +1,6 @@
 {
   "name": "@step-cmu/desktop",
-  "version": "0.6.71",
+  "version": "0.6.72",
   "license": "MIT",
   "private": true,
   "description": "Local STeP employee workspace",
@@ -29,6 +29,7 @@
     "eval:selection": "tsx eval/skill-selection-live.ts",
     "eval:review": "tsx eval/skill-review-live.ts",
     "eval:knowledge": "tsx eval/knowledge-live.ts",
+    "eval:tool-calls": "tsx eval/tool-calls-live.ts",
     "eval:features": "tsx eval/feature-matrix.ts",
     "eval:coordinator:live": "tsx eval/coordinator-live.ts",
     "eval:context": "tsx eval/context-efficiency.ts",

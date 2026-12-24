@@ -252,6 +252,75 @@ reads that took one model turn each arrive in one turn. Without a native functio
 - An organization connection's model list loaded by an older app version is reloaded after an update, and the renderer
   reloads lists older than a day, so a changed gateway setting reaches Desktop within a day.
 
+### Measuring tool calls: `eval:tool-calls` (2026-12-24)
+
+Phase 0 of the comparison with Hermes Agent (Nous Research), which offers each tool as its own function and keeps the
+conversation as role-separated messages. Before either is tried here, `desktop/eval/tool-calls-live.ts` measures how
+well a model gets office tasks done with our tools, so every later change has a number to beat.
+
+- Seven tasks in a throwaway workspace of synthetic files, each a fresh chat through the real WorkService, ToolLoop and
+  DesktopTools: search then read with a decoy note next to the right one, a slightly wrong file name, one date changed
+  with `patch`, an Excel file from a CSV, two STeP documents opened and compared, a folder listed, two files compared.
+  Each task has its own check (the answer, the file after staged changes, or the documents opened).
+- Only `EVAL_TOOLS` run (workspace reads, `patch`, `changes`, sheets, `reference`, `skill`, tool discovery, plan);
+  anything else answers `EVAL_TOOL_DISABLED`. Approvals are answered "run". When the app first asks back whether a
+  Skill fits, the employee answers once that it does not (`CLARIFY_REPLY`), counted as "asked back first".
+- The report counts tasks succeeded, AI rounds, tools and failed tools, unreadable requests (`loop.broken`), requests
+  run only after repair (`loop.repaired`), repeats, answers that only promise to look with no tool run, errors,
+  p50 time and tokens. `loop.broken` and `loop.repaired` are new run-trace counters.
+- `STEP_EVAL_NATIVE=step` lists the compatible model with native tool calls, as the gateway does for step-chat, so a run
+  with and one without compare the two request forms on the same model. `STEP_EVAL_MAX_TOKENS` raises the 200,000-token
+  cap of `eval/runtime.ts` for a whole battery (tool rules are resent every turn); `STEP_EVAL_MAX_CALLS` now goes to 200.
+- `STEP_EVAL_CASES=search-read,patch-date` runs some tasks only. `test/tool-calls-eval.test.ts` runs the battery's
+  plumbing with a scripted model.
+
+### Act, do not describe: `TOOL_USE_RULE` (2026-12-24)
+
+Phase 1. Hermes Agent gives GPT, Gemini, DeepSeek, Qwen, GLM and similar models a tool-use enforcement block and an
+execution-discipline block, because these models often end a turn by describing the call they would make, or answer
+from memory what a tool could check. Our runs show the same: on :10000 short HR questions were answered "ขอเปิดดู…ก่อน"
+with no call made (2026-12-20). `TOOL_USE_RULE` in `tool-loop.ts`, adapted to office work, says: put the request in this
+reply, never end on a promise, never state a result that did not come back, keep going after each result, on a failure
+read the code and hint and try another route before giving up, ask the employee only for what no tool can give, do not
+answer from memory what a tool can check, and send independent requests together.
+
+- Every model except Claude gets it (`toolUseModel`: not the Claude provider and no claude/anthropic/opus/sonnet/haiku in
+  the model id), with full and scoped tool rules alike, so the web's step-chat gets it after the next pin. It sits right
+  after the small-model rule, so the system prompt stays stable within a conversation (prompt cache).
+- About 900 characters per turn. The loop's limits (failed turns, repeats, eight requests per turn) are unchanged.
+- Measure with `eval:tool-calls` on the same model before and after (promise-only answers, successes, rounds).
+
+### Native tool loop (gateway per-model `nativeToolLoop`, 2026-12-24)
+
+Phase 2. With `step_tool` the model still sees one untyped function and its whole run as one growing user message
+(`<tool_history>` / `<tool_results>`); its own words and reasoning between turns are dropped. Hermes Agent offers each
+tool as its own typed function and keeps role-separated messages. The native tool loop does the same, behind a switch:
+
+- On: the gateway lists the model with `native_tool_calls: true` **and** `native_tool_loop: true`
+  (`ModelOption.nativeToolLoop`; `nativeToolLoopModel`). Nothing else turns it on; the field alone does nothing.
+- Functions (`electron/native-tools.ts`): the core office tools (`CORE_NATIVE_TOOLS`: reference, skill, files,
+  search_files, patch, changes, sheets, docs, read_remaining, session_search, web_search/web_fetch, ask_user, plan,
+  plan_update, artifact_save, tool_search/tool_describe) as their own functions, with `input`, `content` where the tool
+  takes one, and `args` typed from `TOOL_REGISTRY` (the schema the host validates); `step_tool` with an enum of every
+  other loop tool. About 20 functions. Scoped rules (the web's Workspace tools, short STeP questions) keep the single
+  `step_tool`. `NATIVE_LOOP_RULE` replaces `NATIVE_TOOL_RULE`.
+- Transport (`src/modules/providers/compatible.js`, `context.nativeToolCall`): each reply's calls run in order through
+  the host, then the request continues with an assistant message holding the text and `tool_calls` (each with its id,
+  or `call_<round>_<n>`) and one `role: "tool"` message per call. The reply with no calls is the answer. After
+  `nativeToolRounds` rounds (40, or 4 for a short STeP question) the last request sends `tool_choice: "none"`. Older
+  results shrink to a 600-character preview once the messages pass 240,000 characters; past 390,000 the call fails
+  `PROMPT_TOO_LONG`. Usage is reported as the running sum (the service keeps the largest observation). A 400/422 on the
+  first request is retried once without functions and falls back to step-tool fences, as before.
+- Host (`ToolLoop.bridgeCall`): a call is read exactly as the fence conversion reads it (repair, validation, field
+  hints); an unreadable call is answered `INVALID_TOOL_REQUEST` and counted in `loop.broken`; the rest go through
+  `bridge()` (same gates, consent, privacy masking and read cache as a step-tool request, `MAX_BRIDGE_CALLS` and the
+  step deadline).
+- A reply's reasoning goes back in its assistant message, in the field it streamed in (`reasoning_content` or
+  `reasoning`): DeepSeek's thinking mode answers 400 to the next request without it.
+- Not done yet: the web passes no tool list, so its
+  scoped runs keep `step_tool`; the gateway does not emit `native_tool_loop` yet (Webapp change). Measure with
+  `STEP_EVAL_NATIVE=loop npm run eval:tool-calls` against `=step` on the same model before turning it on.
+
 ## Public retrieval and organization proxy
 
 Address exclusions use a conservative subset of the [IANA IPv4 registry](https://www.iana.org/assignments/iana-ipv4-special-registry) and [IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-registry). Some special-purpose globally reachable ranges are intentionally excluded.

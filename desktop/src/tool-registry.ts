@@ -89,6 +89,17 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
       body: { type: 'object' },
     },
   ],
+  memory: [
+    "Keep the employee's own private memories (STeP web app only): input=list|save|update|forget; args.id from list for update/forget, args.title (up to 120 characters), args.text (up to 4,000 characters, one stable fact or preference), args.kind=preference|reference|feedback|project. Only stable working style and facts the employee stated or confirmed; never secrets, personal data of others, or task progress. Each change is shown to the employee, who can undo it.",
+    ['personal-memory-write'],
+    {
+      action: { enum: ['list', 'save', 'update', 'forget'] },
+      id: { type: 'string', maxLength: 64 },
+      title: { type: 'string', maxLength: 120 },
+      text: { type: 'string', maxLength: 4000 },
+      kind: { enum: ['preference', 'reference', 'feedback', 'project'] },
+    },
+  ],
   tool_search: [
     'Search the scope-conscious local tool catalog; empty input lists all core tools.',
     ['catalog-read', 'conditional-external-discovery'],
@@ -148,7 +159,25 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
   image_generate: [
     'Generate one image using the selected OpenAI/Gemini API connection; OAuth alone is insufficient. Saves a local session artifact, no cloud publication.',
     ['generation', 'consent'],
-    { model: { type: 'string', maxLength: 200 } },
+    {
+      model: { type: 'string', maxLength: 200 },
+      /** Pictures to edit or work from (the web's Workspace pictures); Desktop does not take them yet. */
+      images: { type: 'array', maxItems: 3, items: { type: 'string', maxLength: 300 } },
+    },
+  ],
+  media_create: [
+    'Make Thai speech (MP3) or a picture slideshow video (MP4) on the STeP web; unavailable on Desktop.',
+    ['generation', 'workspace-write'],
+    {
+      kind: { enum: ['speech', 'video'] },
+      voice: { type: 'string', maxLength: 64 },
+      model: { type: 'string', maxLength: 64 },
+      images: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 300 } },
+      audio: { type: 'string', maxLength: 300 },
+      captions: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 300 } },
+      seconds: { type: 'integer', minimum: 1, maximum: 30 },
+      aspect_ratio: { enum: ['16:9', '9:16', '1:1'] },
+    },
   ],
   sandbox: [
     'Run in the managed Docker sandbox; approved image and consent required, no network.',
@@ -420,6 +449,14 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
       },
     },
   ],
+  doc_create: [
+    'Create a Word (.docx) or PDF file from Markdown in the top-level content, laid out like a STeP document export (args.documentTool picks an official layout such as memo or letter); does not confirm facts. Offered by the web Workspace; Desktop exports drafts from the document panel instead.',
+    ['workspace-stage', 'conditional-write'],
+    {
+      documentTool: { enum: ['tor', 'memo', 'letter', 'project', 'minutes', 'other'] },
+      title: { type: 'string', maxLength: 200 },
+    },
+  ],
   ask_user: [
     'Ask the employee a question with up to six options; cannot grant business authority.',
     ['human-question'],
@@ -442,6 +479,26 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
       status: {
         enum: ['todo', 'doing', 'done', 'blocked'],
       },
+    },
+  ],
+  schedule: [
+    "List, create, change or delete the employee's own scheduled tasks (recurring drafts in their Workspace) on the web Cloud Workspace; each change is confirmed by the employee. Not available in STeP Desktop (its schedules are set on the งานตั้งเวลา page).",
+    ['schedule-write', 'consent'],
+    {
+      action: {
+        enum: ['list', 'create', 'update', 'delete'],
+      },
+      id: { type: 'string', maxLength: 80 },
+      repeat: {
+        enum: ['daily', 'weekdays', 'days', 'hourly'],
+      },
+      time: { type: 'string', maxLength: 5 },
+      days: {
+        type: 'array',
+        maxItems: 7,
+        items: { type: 'integer', minimum: 0, maximum: 6 },
+      },
+      enabled: { type: 'boolean' },
     },
   ],
   snapshot: [
@@ -538,7 +595,9 @@ function validate(value: unknown, schema: Schema, field = 'request') {
           ? schema.enum.join('|')
           : schema.type === 'integer'
             ? `an integer ${schema.minimum ?? 0}..${schema.maximum ?? Number.MAX_SAFE_INTEGER}`
-            : `${schema.type}${schema.maxLength !== undefined ? ` up to ${schema.maxLength} characters` : ''}`;
+            : schema.type === 'array' && schema.maxItems !== undefined
+              ? `an array of at most ${schema.maxItems} items`
+              : `${schema.type}${schema.maxLength !== undefined ? ` up to ${schema.maxLength} characters` : ''}`;
     throw Object.assign(new Error('INVALID_INPUT'), { field: `${field} must be ${expected}` });
   };
   if (schema.const !== undefined && value !== schema.const) fail();
@@ -618,7 +677,11 @@ export function discoverTools(
         : mode === 'plan'
           ? 'plan-mode-action-restricted'
           : 'selected-openai-or-gemini-api-image-model-required';
-    else if (entry.name === 'browser_control' && !external) reason = 'TOOL_UNAVAILABLE';
+    // Web Cloud Workspace only: Desktop keeps its schedules on the งานตั้งเวลา page.
+    else if (entry.name === 'schedule') reason = 'TOOL_UNAVAILABLE';
+    else if (['browser_control', 'memory'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
+    // The web Workspace runs doc_create and media_create; Desktop exports a draft from its document panel.
+    else if (['doc_create', 'media_create'].includes(entry.name)) reason = 'TOOL_UNAVAILABLE';
     else if (['browser_vault', 'google_workspace'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (
       mode === 'plan' &&
