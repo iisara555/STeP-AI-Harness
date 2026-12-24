@@ -248,6 +248,49 @@ test('a short question about two rules can read a section for each, several at a
   assert.doesNotMatch(many.prompt, /TOOL_DENIED/);
 });
 
+test('a short question finds documents without using its reads, and is warned before the last read', async () => {
+  const fence = (args: Record<string, unknown>, input = 'afp-procurement-procedure') =>
+    '```step-tool\n' + JSON.stringify({ tool: 'reference', input, args }) + '\n```';
+  const captured = { prompt: '', system: '', webSearch: [] as boolean[] };
+  const read: string[] = [];
+  const { store, work, session } = service(
+    captured,
+    false,
+    true,
+    {
+      toolLoop: () => true,
+      tools: async () => ({
+        enabled: () => true,
+        check: async () => {},
+        readOnly: () => true,
+        outgoing: async value => value,
+        execute: async request => {
+          read.push(String(request.args?.action ?? request.args?.section));
+          return { id: request.input, text: 'เนื้อหา ' + (request.args?.section ?? request.args?.action) };
+        },
+      }),
+    },
+    [
+      // As the native loop comparing QP-AF-001 and QP-AF-002 on 2026-12-24: the catalog and two outlines first.
+      [fence({ action: 'catalog' }, ''), fence({ action: 'outline' }), fence({ action: 'outline' }, 'afp-annual-inventory-procedure')].join(
+        '\n',
+      ),
+      ['a', 'b', 'c', 'd', 'e'].map(section => fence({ section })).join('\n'),
+      ['f', 'g', 'h'].map(section => fence({ section })).join('\n'),
+      'QP-AF-001 เริ่มจากทีมผู้ขอ ส่วน QP-AF-002 เริ่มจากพนักงานพัสดุ',
+    ],
+  );
+  try {
+    await work.run(session.id, 'QP-AF-001 กับ QP-AF-002 ของ STeP เริ่มต้นต่างกันอย่างไร', '', true, undefined, 'chat');
+  } finally {
+    store.close();
+  }
+  assert.deepEqual(read, ['catalog', 'outline', 'outline', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+  assert.doesNotMatch(captured.prompt, /REFERENCE_READ_LIMIT/);
+  assert.match(captured.prompt, /2 document read\(s\) left/);
+  assert.match(captured.prompt, /last document read for this question/);
+});
+
 test('personal schedule/mail queries mentioning STeP, live public events, and chats with prior files keep full tools', async () => {
   const { isDirectKnowledgeQuestion } = await import('../electron/knowledge');
   for (const excluded of [

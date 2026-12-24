@@ -325,6 +325,12 @@ tool as its own typed function and keeps role-separated messages. The native too
   steers inside the result, as Hermes's identical-call guard does. The second repeat in a row carries a hint to answer
   from what is already there; from the third, `REPEATED_READ` (not run, hint: write the answer now). Applies to the
   Antigravity bridge too.
+- Short STeP questions (direct lookup, second A/B on 2026-12-24): the loop found the two QPs with the catalog and two
+  outlines, which took 3 to 4 of the 8 reads, then read 4.1 and 4.2 after 4 and ran into `REFERENCE_READ_LIMIT`
+  before the form numbers. Now the catalog and outlines have their own 8, content reads keep 8, and with 2 or fewer
+  left the result carries `readsLeft` and a hint to ask for the remaining sections together (`args.sections`). A
+  `reference` section whose text is already inside an earlier read of the same document gets a pointer to that
+  result (`repeat: true`) instead of the text again.
 - A reply's reasoning goes back in its assistant message, in the field it streamed in (`reasoning_content` or
   `reasoning`): DeepSeek's thinking mode answers 400 to the next request without it.
 - Not done yet: the web passes no tool list, so its

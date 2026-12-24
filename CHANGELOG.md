@@ -7,6 +7,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 ## Unreleased
 
 - native tool loop (ยังไม่เปิดที่ไหน) ไม่อ่านเอกสารเดิมซ้ำวน: อ่านซ้ำครั้งที่สองติดกันจะบอกให้ตอบจากที่มี ครั้งที่สามขึ้นไปไม่อ่านให้ ใช้กับการเรียกเครื่องมือผ่าน Antigravity ด้วย
+- คำถามสั้นเรื่อง STeP: การเปิดรายการเอกสารและสารบัญไม่นับรวมในโควตาอ่าน 8 ครั้ง เมื่อเหลือ 2 ครั้งจะบอกให้ขอส่วนที่ยังขาดพร้อมกัน และหัวข้อย่อยที่อยู่ในส่วนที่อ่านไปแล้วจะไม่ส่งเนื้อหาซ้ำ
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
