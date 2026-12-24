@@ -144,8 +144,8 @@ test('a section inside an earlier read of the same document is pointed to, not s
     enabled: () => true,
     check: async () => {},
     readOnly: () => true,
-    outgoing: async (value: string) => value,
-    execute: async (request: any) => {
+    outgoing: async value => value,
+    execute: async request => {
       executed++;
       return { id: request.input, section: request.args?.section, text: texts[String(request.args?.section)] };
     },
