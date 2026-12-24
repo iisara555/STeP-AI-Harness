@@ -1275,6 +1275,9 @@ export class DesktopTools {
             }
             if (a.action && a.action !== 'create') throw new Error('INVALID_INPUT');
             return this.workbench.snapshot(target);
+          case 'schedule':
+            // Web Cloud Workspace only (the Webapp's Gateway keeps those schedules); Desktop sets them on its own page.
+            throw new Error('TOOL_UNAVAILABLE');
           default:
             throw new Error('UNKNOWN_OPERATION');
         }

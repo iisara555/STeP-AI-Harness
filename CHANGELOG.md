@@ -11,6 +11,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 - AI ที่ไม่ใช่ Claude (เช่น DeepSeek ของ step-chat) ได้คำสั่งเพิ่มให้เรียกเครื่องมือในคำตอบนั้นเลย ไม่จบด้วย "ขอเปิดดูก่อน" โดยไม่ได้เปิดจริง ทำต่อจนงานเสร็จ และเมื่อเครื่องมือผิดพลาดให้ลองทางอื่นก่อนบอกว่าทำไม่ได้
 - Developer tooling: `npm run eval:tool-calls` วัดว่า AI ทำงานสำนักงานที่ต้องเรียกเครื่องมือหลายขั้นได้สำเร็จกี่งาน (ค้นแล้วอ่าน ชื่อไฟล์ผิดเล็กน้อย แก้วันที่ในไฟล์ ทำ Excel จาก CSV เทียบเอกสาร STeP สองฉบับ) พร้อมนับรอบ AI คำขอเครื่องมือที่อ่านไม่ได้ และคำตอบที่บอกว่า "ขอเปิดดูก่อน" แต่ไม่ได้เปิดจริง ใช้เทียบก่อนและหลังเปลี่ยนวิธีส่งเครื่องมือให้โมเดล
 - ชื่อเครื่องมือใหม่ `memory` ให้ AI บนเว็บ (Cloud Workspace) จดและแก้ความจำส่วนตัวของพนักงานระหว่างคุย Desktop ยังไม่เปิดใช้ (ตอบ TOOL_UNAVAILABLE) และยังบันทึกความจำผ่านการ์ดตรวจเหมือนเดิม
+- เครื่องมือ AI ชื่อใหม่ `schedule` (ตั้ง/แก้/ลบงานตั้งเวลาจากแชต) สำหรับเว็บ Cloud Workspace: Harness รับชื่อนี้ใน `LOOP_TOOLS` และ `TOOL_REGISTRY` เท่านั้น Desktop ตอบ `TOOL_UNAVAILABLE` และยังตั้งงานที่หน้า งานตั้งเวลา เหมือนเดิม
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้

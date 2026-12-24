@@ -455,6 +455,26 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
       },
     },
   ],
+  schedule: [
+    "List, create, change or delete the employee's own scheduled tasks (recurring drafts in their Workspace) on the web Cloud Workspace; each change is confirmed by the employee. Not available in STeP Desktop (its schedules are set on the งานตั้งเวลา page).",
+    ['schedule-write', 'consent'],
+    {
+      action: {
+        enum: ['list', 'create', 'update', 'delete'],
+      },
+      id: { type: 'string', maxLength: 80 },
+      repeat: {
+        enum: ['daily', 'weekdays', 'days', 'hourly'],
+      },
+      time: { type: 'string', maxLength: 5 },
+      days: {
+        type: 'array',
+        maxItems: 7,
+        items: { type: 'integer', minimum: 0, maximum: 6 },
+      },
+      enabled: { type: 'boolean' },
+    },
+  ],
   snapshot: [
     'Create/list/restore workspace snapshots; restore is blocked in plan mode.',
     ['workspace-snapshot', 'conditional-write'],
@@ -631,6 +651,8 @@ export function discoverTools(
         : mode === 'plan'
           ? 'plan-mode-action-restricted'
           : 'selected-openai-or-gemini-api-image-model-required';
+    // Web Cloud Workspace only: Desktop keeps its schedules on the งานตั้งเวลา page.
+    else if (entry.name === 'schedule') reason = 'TOOL_UNAVAILABLE';
     else if (['browser_control', 'memory'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (['browser_vault', 'google_workspace'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (
