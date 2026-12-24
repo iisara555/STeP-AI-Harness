@@ -275,6 +275,10 @@ export type LoopStats = {
   reviews?: number;
   /** The rewrite after a review failed, ran out of turns or lost most of the answer, so the reviewed answer was kept. */
   reviewKept?: 'error' | 'limit' | 'shorter';
+  /** Tool requests that could not be read or failed validation, so nothing ran (eval:tool-calls counts them). */
+  broken?: number;
+  /** Requests that ran only after the parser repaired their form (src/tool-repair.ts). */
+  repaired?: number;
 };
 /** Reads given back to a resumed task, at most. */
 export const MAX_SEED_READS = 12;
@@ -387,6 +391,7 @@ export class ToolLoop {
       repeat = false,
       failure: string | undefined;
     this.host.begin?.({ id: traceId, tool: r.tool });
+    if (repairNotes.has(r)) this.stats.repaired = (this.stats.repaired || 0) + 1;
     try {
       if (signal.aborted) throw new Error('CANCELLED');
       await this.host.check();
@@ -627,6 +632,7 @@ export class ToolLoop {
         // Tell the model about every unreadable request, including a broken member of an otherwise valid batch.
         // When none can be run, give the model two chances to correct it instead of ending with an empty reply.
         const broken = brokenRequests(result);
+        if (broken.length) this.stats.broken = (this.stats.broken || 0) + broken.length;
         const deferred = requests.length > 0 ? extraToolRequests(result, requests.length) : { pending: [], overflow: false };
         const proposals = [...requests, ...deferred.pending];
         const overBudget =

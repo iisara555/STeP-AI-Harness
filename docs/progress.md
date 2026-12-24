@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## In flight
+
+- **Tool calls like Hermes Agent, phase 0: measure first (2026-12-24).** Owner asked why Hermes Agent (Nous Research) calls tools so well and chose (2026-12-24) to build phases 0–2 as draft PRs, no deploy until asked. Phase 0 = `npm run eval:tool-calls` (`desktop/eval/tool-calls-live.ts`, 7 synthetic office tasks with traps; see the section in [desktop-tool-loop.md](desktop-tool-loop.md)) and new run-trace counters `loop.broken` / `loop.repaired`. Scripted test only; **no live run yet** (needs a gateway key and the owner's OK for the cost). Next: phase 1 (an "act, don't describe" block for DeepSeek/Qwen models) and phase 2 (one native function per tool, role-separated messages, behind a per-model flag), each its own PR measured with this battery.
 
 - **Desktop 0.6.71 release (2026-12-23).** Owner asked (2026-12-23) to merge #550, release Desktop 0.6.71 and put it on the web. **Left:** publish, Webapp pin, :10000 deploy, then ask the leave question again on the live web. The PR also fixes `splash-smoke.mjs`: it timed the loading window from the page's own start, which lags the app's clock on slow Intel macOS runners; the page now carries the real opening time. `vault-hermes-smoke.mjs` now accepts the previous 30-second code, as real sites do; it failed when a step passed between fill and Verify.
 

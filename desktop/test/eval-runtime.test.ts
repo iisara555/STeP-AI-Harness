@@ -42,3 +42,30 @@ test('eval gateway address must be https, or http to this machine, without crede
     /EVAL_PROVIDER_INVALID/,
   );
 });
+
+test('STEP_EVAL_NATIVE=step lists the compatible model with native tool calls; other values and providers are refused', async () => {
+  const base = {
+    STEP_EVAL_APPROVE_LIVE: '1',
+    STEP_EVAL_PROVIDER: 'compatible',
+    STEP_EVAL_BASE_URL: 'http://127.0.0.1:8788/v1',
+    STEP_EVAL_MODEL: 'step-chat',
+    STEP_EVAL_API_KEY: 'synthetic-token',
+  };
+  const live = await evaluationRuntime({ ...base, STEP_EVAL_NATIVE: 'step', STEP_EVAL_MAX_CALLS: '120', STEP_EVAL_MAX_TOKENS: '1500000' });
+  try {
+    assert.deepEqual(
+      live.connection.models?.map(m => [m.id, m.nativeToolCalls]),
+      [['step-chat', true]],
+    );
+  } finally {
+    await live.close();
+  }
+  const plain = await evaluationRuntime(base);
+  try {
+    assert.equal(plain.connection.models, undefined, 'without the switch the model is offered step-tool text only');
+  } finally {
+    await plain.close();
+  }
+  await assert.rejects(evaluationRuntime({ ...base, STEP_EVAL_NATIVE: 'yes' }), /EVAL_NATIVE_INVALID/);
+  await assert.rejects(evaluationRuntime({ ...base, STEP_EVAL_MAX_TOKENS: '10' }), /EVAL_TOKEN_LIMIT_INVALID/);
+});

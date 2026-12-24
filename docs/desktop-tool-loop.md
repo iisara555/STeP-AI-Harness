@@ -252,6 +252,28 @@ reads that took one model turn each arrive in one turn. Without a native functio
 - An organization connection's model list loaded by an older app version is reloaded after an update, and the renderer
   reloads lists older than a day, so a changed gateway setting reaches Desktop within a day.
 
+### Measuring tool calls: `eval:tool-calls` (2026-12-24)
+
+Phase 0 of the comparison with Hermes Agent (Nous Research), which offers each tool as its own function and keeps the
+conversation as role-separated messages. Before either is tried here, `desktop/eval/tool-calls-live.ts` measures how
+well a model gets office tasks done with our tools, so every later change has a number to beat.
+
+- Seven tasks in a throwaway workspace of synthetic files, each a fresh chat through the real WorkService, ToolLoop and
+  DesktopTools: search then read with a decoy note next to the right one, a slightly wrong file name, one date changed
+  with `patch`, an Excel file from a CSV, two STeP documents opened and compared, a folder listed, two files compared.
+  Each task has its own check (the answer, the file after staged changes, or the documents opened).
+- Only `EVAL_TOOLS` run (workspace reads, `patch`, `changes`, sheets, `reference`, `skill`, tool discovery, plan);
+  anything else answers `EVAL_TOOL_DISABLED`. Approvals are answered "run". When the app first asks back whether a
+  Skill fits, the employee answers once that it does not (`CLARIFY_REPLY`), counted as "asked back first".
+- The report counts tasks succeeded, AI rounds, tools and failed tools, unreadable requests (`loop.broken`), requests
+  run only after repair (`loop.repaired`), repeats, answers that only promise to look with no tool run, errors,
+  p50 time and tokens. `loop.broken` and `loop.repaired` are new run-trace counters.
+- `STEP_EVAL_NATIVE=step` lists the compatible model with native tool calls, as the gateway does for step-chat, so a run
+  with and one without compare the two request forms on the same model. `STEP_EVAL_MAX_TOKENS` raises the 200,000-token
+  cap of `eval/runtime.ts` for a whole battery (tool rules are resent every turn); `STEP_EVAL_MAX_CALLS` now goes to 200.
+- `STEP_EVAL_CASES=search-read,patch-date` runs some tasks only. `test/tool-calls-eval.test.ts` runs the battery's
+  plumbing with a scripted model.
+
 ## Public retrieval and organization proxy
 
 Address exclusions use a conservative subset of the [IANA IPv4 registry](https://www.iana.org/assignments/iana-ipv4-special-registry) and [IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-registry). Some special-purpose globally reachable ranges are intentionally excluded.
