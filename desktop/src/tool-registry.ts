@@ -148,7 +148,25 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
   image_generate: [
     'Generate one image using the selected OpenAI/Gemini API connection; OAuth alone is insufficient. Saves a local session artifact, no cloud publication.',
     ['generation', 'consent'],
-    { model: { type: 'string', maxLength: 200 } },
+    {
+      model: { type: 'string', maxLength: 200 },
+      /** Pictures to edit or work from (the web's Workspace pictures); Desktop does not take them yet. */
+      images: { type: 'array', maxItems: 3, items: { type: 'string', maxLength: 300 } },
+    },
+  ],
+  media_create: [
+    'Make Thai speech (MP3) or a picture slideshow video (MP4) from Workspace files; web Workspace only, unavailable on Desktop.',
+    ['generation', 'workspace-write'],
+    {
+      kind: { enum: ['speech', 'video'] },
+      voice: { type: 'string', maxLength: 64 },
+      model: { type: 'string', maxLength: 64 },
+      images: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 300 } },
+      audio: { type: 'string', maxLength: 300 },
+      captions: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 300 } },
+      seconds: { type: 'integer', minimum: 1, maximum: 30 },
+      aspect_ratio: { enum: ['16:9', '9:16', '1:1'] },
+    },
   ],
   sandbox: [
     'Run in the managed Docker sandbox; approved image and consent required, no network.',
@@ -618,6 +636,7 @@ export function discoverTools(
         : mode === 'plan'
           ? 'plan-mode-action-restricted'
           : 'selected-openai-or-gemini-api-image-model-required';
+    else if (entry.name === 'media_create') reason = 'TOOL_UNAVAILABLE';
     else if (entry.name === 'browser_control' && !external) reason = 'TOOL_UNAVAILABLE';
     else if (['browser_vault', 'google_workspace'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (

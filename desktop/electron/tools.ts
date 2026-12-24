@@ -1175,6 +1175,9 @@ export class DesktopTools {
             if (!Number.isSafeInteger(index) || !parts[index]) throw new Error('INVALID_INPUT');
             return { path: target, index, ...parts[index] };
           }
+          case 'media_create':
+            // Speech and slideshow video are made by the web's Workspace host (STeP-AI-Webapp); Desktop has none yet.
+            throw new Error('TOOL_UNAVAILABLE');
           case 'sheet_create':
           case 'slides_create': {
             const extension = r.tool === 'sheet_create' ? '.xlsx' : '.pptx';

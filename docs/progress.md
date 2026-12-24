@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## In flight
+
+- **Tool name `media_create` for web speech and video (2026-12-24).** Owner asked for picture editing, video and speech on web :10000. The web's Workspace host makes Thai speech (MP3, the organization's speech model with Zero Data Retention) and short slideshow videos (MP4 made with ffmpeg on the server) under one new tool name; the native `step_tool` enum and the parser only take `LOOP_TOOLS`, so the name lives here. Desktop answers `TOOL_UNAVAILABLE` and lists it as unavailable; `image_generate` also lists `args.images` (pictures to edit, web only). **Waits on the owner:** merge, then the Webapp pin bump in the Webapp PR.
 
 - **Desktop 0.6.71 release (2026-12-23).** Owner asked (2026-12-23) to merge #550, release Desktop 0.6.71 and put it on the web. **Left:** publish, Webapp pin, :10000 deploy, then ask the leave question again on the live web. The PR also fixes `splash-smoke.mjs`: it timed the loading window from the page's own start, which lags the app's clock on slow Intel macOS runners; the page now carries the real opening time. `vault-hermes-smoke.mjs` now accepts the previous 30-second code, as real sites do; it failed when a step passed between fill and Verify.
 
