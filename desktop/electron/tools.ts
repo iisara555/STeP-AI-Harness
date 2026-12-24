@@ -843,6 +843,9 @@ export class DesktopTools {
           case 'google_workspace':
             if (!this.external) throw new Error('TOOL_UNAVAILABLE');
             return this.external(r, scope, check);
+          case 'memory':
+            // The employee's own memories are kept by the Cloud Workspace web; Desktop saves them through its review card.
+            throw new Error('TOOL_UNAVAILABLE');
           case 'search_files':
             return this.workbench.searchFiles(
               target || '.',

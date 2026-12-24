@@ -89,6 +89,17 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
       body: { type: 'object' },
     },
   ],
+  memory: [
+    "Keep the employee's own private memories (Cloud Workspace web only): input=list|save|update|forget; args.id from list for update/forget, args.title (up to 120 characters), args.text (up to 4,000 characters, one stable fact or preference), args.kind=preference|reference|feedback|project. Only stable working style and facts the employee stated or confirmed; never secrets, personal data of others, or task progress. Each change is shown to the employee, who can undo it.",
+    ['personal-memory-write'],
+    {
+      action: { enum: ['list', 'save', 'update', 'forget'] },
+      id: { type: 'string', maxLength: 64 },
+      title: { type: 'string', maxLength: 120 },
+      text: { type: 'string', maxLength: 4000 },
+      kind: { enum: ['preference', 'reference', 'feedback', 'project'] },
+    },
+  ],
   tool_search: [
     'Search the scope-conscious local tool catalog; empty input lists all core tools.',
     ['catalog-read', 'conditional-external-discovery'],
@@ -618,7 +629,7 @@ export function discoverTools(
         : mode === 'plan'
           ? 'plan-mode-action-restricted'
           : 'selected-openai-or-gemini-api-image-model-required';
-    else if (entry.name === 'browser_control' && !external) reason = 'TOOL_UNAVAILABLE';
+    else if (['browser_control', 'memory'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (['browser_vault', 'google_workspace'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (
       mode === 'plan' &&
