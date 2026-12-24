@@ -90,7 +90,7 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
     },
   ],
   memory: [
-    "Keep the employee's own private memories (Cloud Workspace web only): input=list|save|update|forget; args.id from list for update/forget, args.title (up to 120 characters), args.text (up to 4,000 characters, one stable fact or preference), args.kind=preference|reference|feedback|project. Only stable working style and facts the employee stated or confirmed; never secrets, personal data of others, or task progress. Each change is shown to the employee, who can undo it.",
+    "Keep the employee's own private memories (STeP web app only): input=list|save|update|forget; args.id from list for update/forget, args.title (up to 120 characters), args.text (up to 4,000 characters, one stable fact or preference), args.kind=preference|reference|feedback|project. Only stable working style and facts the employee stated or confirmed; never secrets, personal data of others, or task progress. Each change is shown to the employee, who can undo it.",
     ['personal-memory-write'],
     {
       action: { enum: ['list', 'save', 'update', 'forget'] },
