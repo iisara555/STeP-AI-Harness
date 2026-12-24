@@ -323,12 +323,17 @@ tool as its own typed function and keeps role-separated messages. The native too
 - Repeated reads (first live A/B, 2026-12-24: the loop re-read the same document 12 times comparing QP-AF-001 and
   QP-AF-002, 343k tokens against 63k with `step_tool`): bridged calls have no turns for `REREAD_TURNS`, so `bridge()`
   steers inside the result, as Hermes's tool guardrails do. A stall is a repeated static read or a `read_remaining` of a
-  page already sent (no offset, or the same id and offset again), counted over the last 6 bridged calls rather than in
+  page asked for before (the same id and offset), counted over the last 6 bridged calls rather than in
   a row: a third A/B alternated repeat and `read_remaining` and reset a count in a row every time. The second stall in
   the window carries a hint to answer from what is already there; from the third, `REPEATED_READ` (not run). Applies
   to the Antigravity bridge too. Tried and reverted: not counting catalog/outline reads against a short question's 8
   reads, and pointing a section inside an earlier read to that result. With the read limit no longer stopping it, the
   loop cycled (two-docs 30–44 calls, 300–460k tokens).
+- **What a native turn read goes into the loop's history** (`bridgedRows`, written after each provider turn, one
+  `<tool_results>` block per call so `fold()` works). The adapter keeps tool messages for one provider turn only. Before
+  this, a rewrite asked for by the answer check started without any of them while the read cache answered "already
+  returned earlier", so the model read again in circles or said a section it had read was not read. That is the likely
+  cause of the two-docs results above; the live re-run decides.
 - A reply's reasoning goes back in its assistant message, in the field it streamed in (`reasoning_content` or
   `reasoning`): DeepSeek's thinking mode answers 400 to the next request without it.
 - Not done yet: the web passes no tool list, so its

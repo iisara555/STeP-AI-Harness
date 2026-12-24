@@ -30,7 +30,7 @@ export const MAX_BRIDGE_CALLS = 160;
 /**
  * Bridged calls (native tool loop, Antigravity) have no turns for REREAD_TURNS to count, so repeated reads are steered
  * inside the result, as Hermes Agent's tool guardrails do. A stall is a repeated static read or a read_remaining of a
- * page already sent (no offset, or an id and offset asked before). Counted over the last BRIDGE_STALL_WINDOW calls, not
+ * page asked for before (the same id and offset). Counted over the last BRIDGE_STALL_WINDOW calls, not
  * in a row: the live A/B of 2026-12-24 alternated repeat and read_remaining, which reset a count in a row every time.
  * At STEER stalls the result says to answer from what is already there; from STOP on a stall is refused with
  * REPEATED_READ (nothing is lost: the earlier results stay in the conversation).
@@ -335,6 +335,11 @@ export class ToolLoop {
   private bridged = 0;
   private bridgeRecent: boolean[] = [];
   private bridgePages = new Set<string>();
+  /**
+   * Native loop calls answered in the current provider turn. The provider holds them only for that one turn, so `run`
+   * writes them into the history: a later turn (the answer check's rewrite) otherwise starts without anything read.
+   */
+  private bridgedRows: { request: LoopRequest; row: Record<string, unknown> }[] = [];
   constructor(
     private host: LoopHost,
     private maxTurns = MAX_TOOL_TURNS,
@@ -561,7 +566,7 @@ export class ToolLoop {
     if (request.tool === 'read_remaining') {
       const offset = Number(request.args?.offset ?? 0);
       const page = `${request.input}:${offset}`;
-      stall = offset === 0 || this.bridgePages.has(page);
+      stall = this.bridgePages.has(page);
       this.bridgePages.add(page);
     }
     this.bridgeRecent = [...this.bridgeRecent, stall].slice(-BRIDGE_STALL_WINDOW);
@@ -609,7 +614,9 @@ export class ToolLoop {
         text: problem || 'The call could not be read and nothing was run. Send it again with valid JSON arguments.',
       });
     }
-    return JSON.stringify(await this.bridge(request, signal));
+    const { result, ...outcome } = await this.bridge(request, signal);
+    this.bridgedRows.push({ request, row: { tool: request.tool, ...outcome, ...(result as Record<string, unknown> | undefined) } });
+    return JSON.stringify({ ...outcome, ...(result === undefined ? {} : { result }) });
   }
   /** One last turn without tools: the AI's progress report. If it still asks for tools, the limit error stands. */
   private async wrapUp(
@@ -640,6 +647,7 @@ export class ToolLoop {
     this.bridged = 0;
     this.bridgeRecent = [];
     this.bridgePages.clear();
+    this.bridgedRows = [];
     this.stats = { folds: 0, repeats: 0, seeded: 0 };
     const finish = (reason: 'deadline' | 'reread', notice: string) => {
       this.stats.final = reason;
@@ -705,7 +713,7 @@ export class ToolLoop {
           final = true;
           finish('deadline', FINAL_TURN);
         }
-        const next = prompt + history;
+        let next = prompt + history;
         let sent = next;
         const result = await provider(next, actual => {
           sent = actual;
@@ -715,6 +723,19 @@ export class ToolLoop {
           prompt = sent;
           history = '';
           foldedAt = 0;
+        }
+        if (this.bridgedRows.length) {
+          // One block per call, in the form of a text request's turn, so fold() can shorten the older ones.
+          for (const { request, row } of this.bridgedRows.splice(0)) {
+            const block =
+              '\n\n<tool_history>\n' +
+              fence(JSON.stringify({ requests: [request] })) +
+              '\n</tool_history>\n<tool_results>\n' +
+              fence(JSON.stringify([row])) +
+              '\n</tool_results>';
+            if (history.length + block.length <= MAX_HISTORY_CHARS) history += block;
+          }
+          next = prompt + history;
         }
         // Adapters may stream independently; reject oversized completed replies before parsing or effects.
         if (result.length > MAX_REPLY_CHARS) throw new Error('PROVIDER_OUTPUT_LIMIT');

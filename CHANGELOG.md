@@ -7,6 +7,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 ## Unreleased
 
 - native tool loop (ยังไม่เปิดที่ไหน) ไม่อ่านเอกสารเดิมวนซ้ำ: ถ้าขอข้อความที่ได้ไปแล้ว (อ่านซ้ำหรือขอหน้าเดิม) ครั้งที่สองใน 6 ครั้งล่าสุดจะบอกให้ตอบจากที่มี ครั้งที่สามขึ้นไปไม่อ่านให้ ใช้กับการเรียกเครื่องมือผ่าน Antigravity ด้วย
+- native tool loop (ยังไม่เปิดที่ไหน): เมื่อระบบตรวจคำตอบแล้วให้ AI แก้ AI ยังเห็นเอกสารที่อ่านไปแล้ว เดิมเนื้อหาหายไประหว่างรอบ ทำให้อ่านซ้ำหรือบอกว่ายังไม่ได้อ่าน
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้
