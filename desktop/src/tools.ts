@@ -59,6 +59,7 @@ export const LOOP_TOOLS = [
   'skill',
   'reference',
   'session_search',
+  'memory',
   'doc_outline',
   'doc_section',
   'sheet_read',
