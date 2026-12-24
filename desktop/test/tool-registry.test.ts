@@ -77,3 +77,19 @@ test('search is concise while describe retains the canonical schema', () => {
   assert.equal(result.tools[0].inputSchema, undefined);
   assert.equal(result.executionGranted, false);
 });
+
+test('doc_create is a protocol tool the web runs and Desktop lists as unavailable', () => {
+  const markdown = '# บันทึกข้อความ\n\nเรื่อง ทดสอบ';
+  const [request] = loopRequests(
+    '```step-tool\n' +
+      JSON.stringify({ tool: 'doc_create', input: 'บันทึก.docx', content: markdown, args: { documentTool: 'memo' } }) +
+      '\n```',
+  );
+  assert.deepEqual(request, { tool: 'doc_create', input: 'บันทึก.docx', content: markdown, args: { documentTool: 'memo' } });
+  assert.throws(
+    () => validateToolRequest({ tool: 'doc_create', input: 'x.docx', content: markdown, args: { documentTool: 'poster' } }),
+    /INVALID_INPUT/,
+  );
+  const described = discoverTools({ tool: 'tool_describe', input: 'doc_create' }, defaultPolicy(), 'ask', true).tools[0];
+  assert.deepEqual(described.availability, { status: 'unavailable', reason: 'TOOL_UNAVAILABLE' });
+});

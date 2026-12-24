@@ -65,6 +65,7 @@ export const LOOP_TOOLS = [
   'sheet_edit',
   'sheet_create',
   'slides_create',
+  'doc_create',
   'ask_user',
   'plan',
   'plan_update',

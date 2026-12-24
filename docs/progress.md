@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## In flight
+
+- **Word and PDF from chat on the web (2026-12-24).** Owner asked for the web :10000 AI to make Word, PowerPoint and PDF files from chat. PowerPoint uses the existing `slides_create`. Word and PDF need a protocol name, so `doc_create` is added to `LOOP_TOOLS` and the registry (`input` = file name `.docx`/`.pdf`, top-level `content` = Markdown, optional `args.documentTool`); the Webapp runs it with this repository's `exportDocument`. Desktop lists it as unavailable and its dispatcher refuses it with `TOOL_UNAVAILABLE`; a Desktop version is a separate decision. **Waits on the owner:** merge, then a Desktop release so the Webapp can pin it.
 
 - **Desktop 0.6.71 release (2026-12-23).** Owner asked (2026-12-23) to merge #550, release Desktop 0.6.71 and put it on the web. **Left:** publish, Webapp pin, :10000 deploy, then ask the leave question again on the live web. The PR also fixes `splash-smoke.mjs`: it timed the loading window from the page's own start, which lags the app's clock on slow Intel macOS runners; the page now carries the real opening time. `vault-hermes-smoke.mjs` now accepts the previous 30-second code, as real sites do; it failed when a step passed between fill and Verify.
 

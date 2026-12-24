@@ -165,3 +165,8 @@ test('large payloads (>30 KB) and dot-style coding aliases parse and hoist clean
   assert.equal(one({ tool: 'file.edit', input: 'a.ts', args: { old_string: 'a', new_string: 'b' } }).tool, 'patch');
   assert.equal(one({ tool: 'shell.run', input: 'npm test' }).tool, 'terminal');
 });
+
+test('doc_create takes a document written under args.content as its content', () => {
+  const request = one({ tool: 'create_docx', input: 'สรุป.docx', args: { content: '# สรุป' } });
+  assert.deepEqual(request, { tool: 'doc_create', input: 'สรุป.docx', content: '# สรุป' });
+});
