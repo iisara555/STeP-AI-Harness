@@ -159,7 +159,25 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
   image_generate: [
     'Generate one image using the selected OpenAI/Gemini API connection; OAuth alone is insufficient. Saves a local session artifact, no cloud publication.',
     ['generation', 'consent'],
-    { model: { type: 'string', maxLength: 200 } },
+    {
+      model: { type: 'string', maxLength: 200 },
+      /** Pictures to edit or work from (the web's Workspace pictures); Desktop does not take them yet. */
+      images: { type: 'array', maxItems: 3, items: { type: 'string', maxLength: 300 } },
+    },
+  ],
+  media_create: [
+    'Make Thai speech (MP3) or a picture slideshow video (MP4) on the STeP web; unavailable on Desktop.',
+    ['generation', 'workspace-write'],
+    {
+      kind: { enum: ['speech', 'video'] },
+      voice: { type: 'string', maxLength: 64 },
+      model: { type: 'string', maxLength: 64 },
+      images: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 300 } },
+      audio: { type: 'string', maxLength: 300 },
+      captions: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 300 } },
+      seconds: { type: 'integer', minimum: 1, maximum: 30 },
+      aspect_ratio: { enum: ['16:9', '9:16', '1:1'] },
+    },
   ],
   sandbox: [
     'Run in the managed Docker sandbox; approved image and consent required, no network.',
@@ -662,8 +680,8 @@ export function discoverTools(
     // Web Cloud Workspace only: Desktop keeps its schedules on the งานตั้งเวลา page.
     else if (entry.name === 'schedule') reason = 'TOOL_UNAVAILABLE';
     else if (['browser_control', 'memory'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
-    // The web Workspace runs doc_create; Desktop exports a draft from its document panel.
-    else if (entry.name === 'doc_create') reason = 'TOOL_UNAVAILABLE';
+    // The web Workspace runs doc_create and media_create; Desktop exports a draft from its document panel.
+    else if (['doc_create', 'media_create'].includes(entry.name)) reason = 'TOOL_UNAVAILABLE';
     else if (['browser_vault', 'google_workspace'].includes(entry.name) && !external) reason = 'TOOL_UNAVAILABLE';
     else if (
       mode === 'plan' &&

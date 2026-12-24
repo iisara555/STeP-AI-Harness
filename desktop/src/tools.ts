@@ -56,6 +56,7 @@ export const LOOP_TOOLS = [
   'vision_analyze',
   'browser_vision',
   'image_generate',
+  'media_create',
   'skill',
   'reference',
   'session_search',
