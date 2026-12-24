@@ -90,7 +90,7 @@ test('with the loop on, calls run through the real gates during the provider tur
   assert.equal(outcome.tools, 2);
 });
 
-test('reads repeated in a row inside the native loop are steered, then refused (no turns to count them)', async () => {
+test('repeated reads inside the native loop are steered, then refused, also when they alternate with read_remaining', async () => {
   const connection = {
     id: 'eval',
     provider: 'compatible',
@@ -103,11 +103,19 @@ test('reads repeated in a row inside the native loop are steered, then refused (
     note: '',
   } as Connection;
   const results: any[] = [];
+  const cycle: any[] = [];
   const run = async (prompt: string, _c: Connection, context: any) => {
     if (selection(prompt)) return '{"skillId":null,"reason":"general"}';
     const list = { name: 'files', arguments: '{"input":"notes","args":{"action":"list"}}' };
     const read = { name: 'reference', arguments: '{"input":"afp-procurement-procedure","args":{"action":"outline"}}' };
-    for (const call of [read, read, read, read, list, read]) results.push(JSON.parse(await context.nativeToolCall(call, context.signal)));
+    const again = { name: 'read_remaining', arguments: '' };
+    for (const call of [read, read, read, read, list, list, list, list, list, list, read]) {
+      const result = JSON.parse(await context.nativeToolCall(call, context.signal));
+      results.push(result);
+      if (call === read && !again.arguments) again.arguments = JSON.stringify({ input: result.result.id });
+    }
+    // The pattern of the third A/B: repeat, read_remaining of the first page, repeat, ...
+    for (const call of [read, again, read, again]) cycle.push(JSON.parse(await context.nativeToolCall(call, context.signal)));
     return 'มี meeting-2026-12-01.md และ meeting-2026-11-20.md';
   };
   const [outcome] = await runToolCalls({
@@ -123,9 +131,14 @@ test('reads repeated in a row inside the native loop are steered, then refused (
       [true, 'repeat', false],
       [true, 'repeat', true],
       [false, 'REPEATED_READ', true],
-      [true, 'read', false],
+      ...Array(6).fill([true, 'read', false]),
       [true, 'repeat', false],
     ],
+  );
+  // Alternating with read_remaining no longer resets the count: the window still holds the stalls.
+  assert.deepEqual(
+    cycle.map(r => r.code ?? (r.result?.repeat ? 'repeat' : 'page')),
+    ['repeat', 'REPEATED_READ', 'REPEATED_READ', 'REPEATED_READ'],
   );
   assert.ok(outcome.trail?.some(t => t.includes('(repeat)')));
   assert.ok(outcome.calls?.some(c => c.startsWith('files notes action=list')));

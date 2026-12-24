@@ -29,10 +29,13 @@ const MAX_BROKEN_REQUESTS = 16;
 export const MAX_BRIDGE_CALLS = 160;
 /**
  * Bridged calls (native tool loop, Antigravity) have no turns for REREAD_TURNS to count, so repeated reads are steered
- * inside the result, as Hermes Agent's identical-call guard does: the second repeat in a row says to answer from what
- * is already there, and from the third on a repeat is refused with REPEATED_READ (nothing is lost: read_remaining
- * still pages any earlier result).
+ * inside the result, as Hermes Agent's tool guardrails do. A stall is a repeated static read or a read_remaining of a
+ * page already sent (no offset, or an id and offset asked before). Counted over the last BRIDGE_STALL_WINDOW calls, not
+ * in a row: the live A/B of 2026-12-24 alternated repeat and read_remaining, which reset a count in a row every time.
+ * At STEER stalls the result says to answer from what is already there; from STOP on a stall is refused with
+ * REPEATED_READ (nothing is lost: the earlier results stay in the conversation).
  */
+export const BRIDGE_STALL_WINDOW = 6;
 export const BRIDGE_REPEATS_STEER = 2;
 export const BRIDGE_REPEATS_STOP = 3;
 const STUCK = `\n\n<tool_limit>\nYour last ${FAILED_TURNS} tool turns all failed, so no more tool turns are available for this message. Do not request tools. Reply to the user now, in their language: what you tried, why it failed (from the error codes and hints in the results; do not guess other causes), what is already done, and the one thing you need from them to continue, such as missing information, a permission or a different approach. They can then reply to carry on.\n</tool_limit>`;
@@ -330,7 +333,8 @@ export class ToolLoop {
   private cachedChars = 0;
   private running?: AbortSignal;
   private bridged = 0;
-  private bridgeRepeats = 0;
+  private bridgeRecent: boolean[] = [];
+  private bridgePages = new Set<string>();
   constructor(
     private host: LoopHost,
     private maxTurns = MAX_TOOL_TURNS,
@@ -553,17 +557,25 @@ export class ToolLoop {
       return { ok: false, code: 'CANCELLED' };
     }
     this.host.progress?.();
-    this.bridgeRepeats = row.repeat ? this.bridgeRepeats + 1 : 0;
-    if (this.bridgeRepeats >= BRIDGE_REPEATS_STOP)
+    let stall = Boolean(row.repeat);
+    if (request.tool === 'read_remaining') {
+      const offset = Number(request.args?.offset ?? 0);
+      const page = `${request.input}:${offset}`;
+      stall = offset === 0 || this.bridgePages.has(page);
+      this.bridgePages.add(page);
+    }
+    this.bridgeRecent = [...this.bridgeRecent, stall].slice(-BRIDGE_STALL_WINDOW);
+    const stalls = this.bridgeRecent.filter(Boolean).length;
+    if (stall && stalls >= BRIDGE_REPEATS_STOP)
       return {
         ok: false,
         code: 'REPEATED_READ',
-        hint: 'You have asked for text you already received several times in a row. Do not read it again: write the answer for the employee now from the results you already have, and say what you could not check.',
+        hint: 'You keep asking for text you already received. Do not read it again: write the answer for the employee now from the results you already have, and say what you could not check.',
       };
-    if (this.bridgeRepeats >= BRIDGE_REPEATS_STEER)
+    if (stall && stalls >= BRIDGE_REPEATS_STEER)
       row = {
         ...row,
-        hint: 'This is the second repeat in a row: the earlier result is already in this conversation. Use it and answer now instead of reading again.',
+        hint: 'You have asked for text already in this conversation more than once. Use the earlier result and answer now instead of reading again.',
       };
     const { ok, code, hint, tool: _tool, ...result } = row;
     return { ok, ...(Object.keys(result).length ? { result } : {}), ...(code ? { code } : {}), ...(hint ? { hint } : {}) };
@@ -626,7 +638,8 @@ export class ToolLoop {
     let history = '';
     this.running = signal;
     this.bridged = 0;
-    this.bridgeRepeats = 0;
+    this.bridgeRecent = [];
+    this.bridgePages.clear();
     this.stats = { folds: 0, repeats: 0, seeded: 0 };
     const finish = (reason: 'deadline' | 'reread', notice: string) => {
       this.stats.final = reason;
