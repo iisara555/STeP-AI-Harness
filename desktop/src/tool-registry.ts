@@ -155,7 +155,7 @@ const definitions: Record<string, [string, string[], Record<string, Schema>]> = 
     },
   ],
   media_create: [
-    'Make Thai speech (MP3) or a picture slideshow video (MP4) from Workspace files; web Workspace only, unavailable on Desktop.',
+    'Make Thai speech (MP3) or a picture slideshow video (MP4) on the STeP web; unavailable on Desktop.',
     ['generation', 'workspace-write'],
     {
       kind: { enum: ['speech', 'video'] },
