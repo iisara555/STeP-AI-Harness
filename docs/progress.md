@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 ## In flight
+
+- **Chat engine hardening from the deep audit (2026-12-25).** Owner asked for an audit of the chat (speed, correctness, limited resources) and then to carry out its plan ("ทำตามแผนเลยครับ"). This PR is the engine half: per-round time limit, silent-stream detection and in-place retry in the native tool loop; "write from what you read" and the token budget inside the loop; up to 3 read-only tools at once; old results shrunk against the token budget; low effort for helper calls and 10 s for the stray-word step; an unanswered Skill question stays in the chat; a search index that is not rebuilt at every start; time, tokens and time to first token per loop round. Details in [desktop-tool-loop.md](desktop-tool-loop.md). Tested with scripted models only, **no live model run yet**. **Next:** owner's OK to merge and release, web pin bump, then measure on :10000 against the audit (Skill selection p50 3.0 s, stray words 2.7 s, answer check 6-21k tokens). The native loop is on for step-chat on :10000 since 2026-12-24 18:51 UTC (Webapp #295); entries below that say it is off are older.
 
 - **Desktop 0.6.73 prepared (2026-12-24).** Combines #561 (native tool loop keeps what it read; still off) and #562 (form codes the AI read count as sources). The web can only pin a published release, so it waits on this one. Owner chose to put both on :10000, try the loop on web tasks, then turn it on; publishing 0.6.73 itself waits for the owner's answer. **Next after release:** Webapp #295 with the new pin, deploy with the loop off, web check, then `STEP_AI_NATIVE_TOOL_LOOP=step-chat`.
 

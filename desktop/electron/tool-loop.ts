@@ -259,6 +259,8 @@ export function toolRemediationHint(_tool: string, failureCode: string, _request
       return 'input must be a registered document ID from the registry, not a result ID, page offset or file name. For one section use reference(input=document ID,args.section=heading from the outline); for the next page of an earlier result use read_remaining(input=result ID,args.offset=nextOffset); reference(input="",args.action=catalog) lists readable documents.';
     case 'REFERENCE_READ_LIMIT':
       return 'This short question has used all its document reads; nobody denied or blocked the document. Do not request more. Answer from the sections already read, and for a part not read name the document and section to open; never tell the employee that access was denied or suspended.';
+    case 'QUESTION_UNANSWERED':
+      return 'Nobody answered the question card in time; this is not a cancellation and nothing was confirmed. Do not ask again now and do not perform an action that needed the answer. Finish what can be done without it, state the assumption you made, and end your reply with the question and its options so the employee can answer in their next message.';
     case 'TOOL_FAILED':
       return 'The tool failed. Check the argument types and the workspace state before trying a different approach.';
     default:
@@ -341,7 +343,7 @@ export class ToolLoop {
    * Native loop calls answered in the current provider turn. The provider holds them only for that one turn, so `run`
    * writes them into the history: a later turn (the answer check's rewrite) otherwise starts without anything read.
    */
-  private bridgedRows: { request: LoopRequest; row: Record<string, unknown> }[] = [];
+  private bridgedRows: { request: LoopRequest; row?: Record<string, unknown> }[] = [];
   constructor(
     private host: LoopHost,
     private maxTurns = MAX_TOOL_TURNS,
@@ -593,6 +595,29 @@ export class ToolLoop {
    * returns the text for its `role: "tool"` message.
    */
   async bridgeCall(call: { name: string; arguments: string }, signal: AbortSignal): Promise<string> {
+    const { request, fenced } = this.readCall(call);
+    if (!request) {
+      this.stats.broken = (this.stats.broken || 0) + 1;
+      const [problem] = brokenRequests(fenced);
+      return JSON.stringify({
+        ok: false,
+        code: 'INVALID_TOOL_REQUEST',
+        text: problem || 'The call could not be read and nothing was run. Send it again with valid JSON arguments.',
+      });
+    }
+    // Its place is taken before it runs, so calls that run together stay in the order the model asked for them.
+    const entry: (typeof this.bridgedRows)[number] = { request };
+    this.bridgedRows.push(entry);
+    const { result, ...outcome } = await this.bridge(request, signal);
+    entry.row = { tool: request.tool, ...outcome, ...(result as Record<string, unknown> | undefined) };
+    return JSON.stringify({ ...outcome, ...(result === undefined ? {} : { result }) });
+  }
+  /** Whether a native call may run beside its neighbours: only reads, as with the requests of a text reply. */
+  bridgeParallel(call: { name: string; arguments: string }) {
+    const { request } = this.readCall(call);
+    return Boolean(request && this.host.readOnly(request));
+  }
+  private readCall(call: { name: string; arguments: string }) {
     let parsed: unknown;
     try {
       parsed = JSON.parse(call.arguments || '{}');
@@ -606,23 +631,12 @@ export class ToolLoop {
           : { tool: call.name, ...(parsed as Record<string, unknown>) }
         : undefined;
     const fenced = '```step-tool\n' + (raw ? JSON.stringify(raw) : String(call.arguments || '')).replace(/`/g, '\\u0060') + '\n```';
-    const [request] = loopRequests(fenced);
-    if (!request) {
-      this.stats.broken = (this.stats.broken || 0) + 1;
-      const [problem] = brokenRequests(fenced);
-      return JSON.stringify({
-        ok: false,
-        code: 'INVALID_TOOL_REQUEST',
-        text: problem || 'The call could not be read and nothing was run. Send it again with valid JSON arguments.',
-      });
-    }
-    const { result, ...outcome } = await this.bridge(request, signal);
-    this.bridgedRows.push({ request, row: { tool: request.tool, ...outcome, ...(result as Record<string, unknown> | undefined) } });
-    return JSON.stringify({ ...outcome, ...(result === undefined ? {} : { result }) });
+    return { request: loopRequests(fenced).at(0), fenced };
   }
   /** One block per bridged call, in the form of a text request's turn, so fold() can shorten the older ones. */
   private bridgedBlocks(maxRowChars = Infinity) {
-    return this.bridgedRows.map(({ request, row }) => {
+    return this.bridgedRows.flatMap(({ request, row }) => {
+      if (!row) return [];
       const text = JSON.stringify(row);
       const kept = text.length <= maxRowChars ? [row] : [{ tool: request.tool, ok: row.ok, shortened: text.slice(0, maxRowChars) }];
       return (

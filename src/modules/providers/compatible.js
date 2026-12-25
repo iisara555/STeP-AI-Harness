@@ -3,6 +3,18 @@ import { parseRateLimitHeaders, providerUsage } from "./usage.js";
 // reasoning included, so an answer of 32,000 tokens can pass 16 MB. This only stops a stream that never ends; the
 // text, one event and the tool calls have limits of their own.
 const STREAM_BYTES = 24_000_000;
+// One request and its reply, as long as one Desktop model step (STEP_TIMEOUT_MS): a long draft streams for many
+// minutes. Each round of the native tool loop gets its own, so a long task is not cut by the rounds before it.
+const ROUND_TIMEOUT_MS = 1_200_000;
+// A stream that goes silent is treated as cut. Before the first event a model may load or think without a sign.
+const FIRST_EVENT_MS = 600_000;
+const STREAM_IDLE_MS = 180_000;
+// Cut streams the native tool loop asks for again in one run, each time with everything it has read so far.
+const ROUND_RETRY_DELAYS_MS = [1000, 4000];
+const TOOLS_AT_ONCE = 3;
+const RESULT_PREVIEW_CHARS = 600;
+const WRITE_NOW =
+  "\n[The time or token budget for this task is nearly used up. No more tools are available: write the complete answer now from the results above, and mark anything unchecked for review.]";
 // Error bodies are untrusted and may contain private text. Inspect only a bounded structured code/type
 // and test message against static limit patterns without returning or logging raw text.
 async function failureCode(response) {
@@ -168,12 +180,8 @@ export async function compatibleRun(
   // APIs and the services that copy them (OpenRouter, Qwen, MiniMax, Ollama, ...) take them. Whether the chosen model
   // reads them is the service's answer: a refusal comes back as VISION_UNAVAILABLE, never as a silent text-only reply.
   const images = imageParts(context.images, protocol);
-  const signal = AbortSignal.any([
-    // As long as one Desktop model step (STEP_TIMEOUT_MS): a long draft streams for many minutes.
-    AbortSignal.timeout(1_200_000),
-    ...(context.signal ? [context.signal] : []),
-  ]);
-  signal.throwIfAborted();
+  const runSignal = context.signal ?? new AbortController().signal;
+  runSignal.throwIfAborted();
   const headers = {
     "content-type": "application/json",
     accept: "text/event-stream",
@@ -338,9 +346,15 @@ export async function compatibleRun(
             },
           ],
         };
-  let spent, roundUsage;
+  let spent, roundUsage, roundText, firstOutputAt;
   const round = async () => {
     roundUsage = undefined;
+    roundText = 0;
+    firstOutputAt = undefined;
+    const signal = AbortSignal.any([
+      runSignal,
+      AbortSignal.timeout(context.roundTimeoutMs ?? ROUND_TIMEOUT_MS),
+    ]);
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -449,7 +463,9 @@ export async function compatibleRun(
         throw new Error("PROVIDER_STREAM_INVALID");
       }
       if (event.error || event.type === "error")
-        throw new Error("PROVIDER_REQUEST_FAILED");
+        throw Object.assign(new Error("PROVIDER_REQUEST_FAILED"), {
+          midStream: true,
+        });
       if (event.type === "message_stop") ended = true;
       if (
         (protocol === "anthropic" &&
@@ -484,6 +500,7 @@ export async function compatibleRun(
               ? event.choices[0].delta.reasoning
               : "";
       if (reasoningDelta) {
+        firstOutputAt ??= Date.now();
         context.onReasoning?.(reasoningDelta);
         // Kept for the native tool loop: DeepSeek's thinking mode refuses the next request (400) unless the reasoning
         // of a reply with tool calls comes back in its assistant message, in the field it arrived in.
@@ -518,6 +535,7 @@ export async function compatibleRun(
               ? calls.length
               : calls.length - 1;
           if (index < 0 || index > 15) throw new Error("PROVIDER_OUTPUT_LIMIT");
+          firstOutputAt ??= Date.now();
           calls[index] ??= { name: "", arguments: "" };
           if (typeof call.id === "string" && call.id && !calls[index].id)
             calls[index].id = call.id;
@@ -540,14 +558,41 @@ export async function compatibleRun(
       if (typeof delta !== "string") throw new Error("PROVIDER_STREAM_INVALID");
       text += delta;
       if (text.length > 200_000) throw new Error("PROVIDER_OUTPUT_LIMIT");
-      if (delta) context.emit?.(delta);
+      if (delta) {
+        firstOutputAt ??= Date.now();
+        roundText += delta.length;
+        context.emit?.(delta);
+      }
+    };
+    let events = 0;
+    // A connection that drops, or stays silent too long, in the middle of a reply is a cut stream.
+    const read = async () => {
+      let timer;
+      const idle = new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("PROVIDER_STREAM_INCOMPLETE")),
+          events
+            ? (context.streamIdleMs ?? STREAM_IDLE_MS)
+            : (context.firstEventMs ?? FIRST_EVENT_MS),
+        );
+      });
+      try {
+        return await Promise.race([
+          reader.read().catch(() => {
+            throw new Error("PROVIDER_STREAM_INCOMPLETE");
+          }),
+          idle,
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
     };
     const cancel = () => void reader.cancel().catch(() => {});
     signal.addEventListener("abort", cancel, { once: true });
     try {
       while (!ended) {
         signal.throwIfAborted();
-        const chunk = await reader.read();
+        const chunk = await read();
         if (chunk.done) break;
         bytes += chunk.value.byteLength;
         if (bytes > STREAM_BYTES) throw new Error("PROVIDER_OUTPUT_LIMIT");
@@ -557,6 +602,7 @@ export async function compatibleRun(
         let boundary;
         while ((boundary = buffer.indexOf("\n\n")) >= 0) {
           consume(buffer.slice(0, boundary));
+          events++;
           buffer = buffer.slice(boundary + 2);
           if (ended) break;
         }
@@ -629,10 +675,55 @@ export async function compatibleRun(
   const maxRounds = Number.isSafeInteger(context.nativeToolRounds)
     ? Math.max(1, Math.min(context.nativeToolRounds, 60))
     : 40;
+  // Older results are shortened by the context budget the host works with, counted its way; without one, by characters.
+  const budget = context.nativeToolBudget;
+  const measure = budget ? budget.count : (text) => text.length;
+  const limit = budget
+    ? Math.max(
+        budget.tokens * 0.9,
+        measure(JSON.stringify(body.messages)) + budget.tokens * 0.25,
+      )
+    : 240_000;
   const sent = [];
+  let retries = 0;
+  const nextRound = async () => {
+    for (;;) {
+      const startedAt = Date.now();
+      let reply, failure;
+      try {
+        reply = await round();
+      } catch (error) {
+        failure = error;
+      }
+      if (roundUsage) spent = spent ? addUsage(spent, roundUsage) : roundUsage;
+      context.onRound?.({
+        ms: Date.now() - startedAt,
+        ...(firstOutputAt ? { ttftMs: firstOutputAt - startedAt } : {}),
+        tools: reply?.calls.length ?? 0,
+        ...(roundUsage ? { usage: roundUsage } : {}),
+        ...(failure ? { code: failure.message } : {}),
+      });
+      if (reply) return reply;
+      const cut =
+        failure.midStream === true ||
+        ["PROVIDER_STREAM_INCOMPLETE", "PROVIDER_STREAM_INVALID"].includes(
+          failure.message,
+        );
+      // Text already shown can only be asked for again when the host can take it back.
+      if (
+        !cut ||
+        runSignal.aborted ||
+        retries >= ROUND_RETRY_DELAYS_MS.length ||
+        (roundText && !context.discard)
+      )
+        throw failure;
+      if (roundText) context.discard(roundText);
+      const delay = ROUND_RETRY_DELAYS_MS[retries++];
+      await pause(context.roundRetryMs ?? delay, runSignal);
+    }
+  };
   for (let turn = 0; ; turn++) {
-    const { text, calls, reasoning, reasoningField } = await round();
-    if (roundUsage) spent = spent ? addUsage(spent, roundUsage) : roundUsage;
+    const { text, calls, reasoning, reasoningField } = await nextRound();
     if (!calls.length || body.tool_choice === "none" || !native) {
       // A service that refused the function offer (400/422) was asked again without it: its fences go to the loop.
       const answer = text + (native ? "" : fences(calls));
@@ -654,34 +745,70 @@ export async function compatibleRun(
         function: { name: call.name, arguments: call.arguments || "{}" },
       })),
     });
-    for (const [index, call] of calls.entries()) {
-      signal.throwIfAborted();
-      const result = await context.nativeToolCall(
-        { name: call.name, arguments: call.arguments || "" },
-        signal,
+    const requests = calls.map((call) => ({
+      name: call.name,
+      arguments: call.arguments || "",
+    }));
+    // Reads the model asked for together run together, a few at a time; anything else runs alone, in order.
+    for (let index = 0; index < requests.length; ) {
+      if (runSignal.aborted) throw new Error("CANCELLED");
+      const group = [requests[index]];
+      if (context.nativeToolParallel?.(requests[index]))
+        while (
+          group.length < TOOLS_AT_ONCE &&
+          index + group.length < requests.length &&
+          context.nativeToolParallel(requests[index + group.length])
+        )
+          group.push(requests[index + group.length]);
+      const results = await Promise.all(
+        group.map((request) => context.nativeToolCall(request, runSignal)),
       );
-      const message = {
-        role: "tool",
-        tool_call_id: ids[index],
-        content: String(result ?? "").slice(0, 240_000),
-      };
-      body.messages.push(message);
-      sent.push(message);
+      for (const [offset, result] of results.entries()) {
+        const message = {
+          role: "tool",
+          tool_call_id: ids[index + offset],
+          content: String(result ?? "").slice(0, 240_000),
+        };
+        body.messages.push(message);
+        sent.push(message);
+      }
+      index += group.length;
     }
-    // Older results shrink to a short preview once the conversation grows large; the newest round stays whole.
-    let size = JSON.stringify(body.messages).length;
-    for (const message of sent.slice(0, -calls.length)) {
-      if (size <= 240_000) break;
-      if (message.content.length <= 700) continue;
-      size -= message.content.length - 640;
-      message.content =
-        message.content.slice(0, 600) +
-        "\n[earlier result shortened; call the tool again if needed]";
-    }
-    if (size > 390_000) throw new Error("PROMPT_TOO_LONG");
+    // Older results shrink to a short preview once the conversation grows large; the newest round stays whole. Going
+    // well below the limit keeps this rare: every change to an earlier message loses the service's prompt cache.
+    let size = measure(JSON.stringify(body.messages));
+    if (size > limit)
+      for (const message of sent.slice(0, -calls.length)) {
+        if (size <= limit * 0.7) break;
+        if (message.content.length <= RESULT_PREVIEW_CHARS + 200) continue;
+        const whole = message.content;
+        message.content =
+          whole.slice(0, RESULT_PREVIEW_CHARS) +
+          "\n[earlier result shortened; the full text is still at hand: call read_remaining with its id]";
+        size -= measure(whole) - measure(message.content);
+      }
+    if (JSON.stringify(body.messages).length > 390_000)
+      throw new Error("PROMPT_TOO_LONG");
     if (text) context.emit?.("\n\n");
-    if (turn + 1 >= maxRounds) body.tool_choice = "none";
+    if (context.nativeToolStop?.()) {
+      body.tool_choice = "none";
+      sent.at(-1).content += WRITE_NOW;
+    } else if (turn + 1 >= maxRounds) body.tool_choice = "none";
   }
+}
+
+function pause(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(new Error("CANCELLED"));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", stop);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", stop, { once: true });
+  });
 }
 
 function addUsage(a, b) {

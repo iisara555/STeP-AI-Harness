@@ -714,3 +714,42 @@ test('a request later in a conversation is never asked about: the selector canno
     f.store.close();
   }
 });
+
+for (const [name, reply, selections, method] of [
+  ['its number', '2', [false], 'asked'],
+  ['the option itself', 'ตรวจ TOR ก่อนประกาศ', [false], 'asked'],
+  ['their own words', 'ดูว่า TOR พร้อมประกาศหรือยัง', [true, false], 'model'],
+] as const)
+  test(`a question nobody answers waits in the chat, and the next message answers it with ${name}`, async () => {
+    let asked = 0;
+    const f = fixture(() => (asked ? '{"skillId":"tor-review","reason":"TOR review"}' : ASKING), {
+      chatClarification: () => true,
+      ask: async () => {
+        asked++;
+        throw new Error('QUESTION_UNANSWERED');
+      },
+    });
+    try {
+      await f.service.run(f.session.id, REVIEW_REQUEST, REVIEW_SOURCE, true, undefined, 'chat', undefined, ['synthetic.txt']);
+      const waiting = f.store.session(f.session.id);
+      assert.deepEqual([waiting.status, waiting.clarification, waiting.runs!.at(-1)!.outcome], ['waiting', true, 'clarify']);
+      assert.equal(waiting.messages.at(-1)!.text, 'ต้องการให้ช่วยแบบไหนครับ\n1. ตรวจความครบถ้วนของเอกสาร\n2. ตรวจ TOR ก่อนประกาศ');
+      const before = f.calls.length;
+
+      await f.service.run(f.session.id, reply, '', true, undefined, 'chat');
+      const done = f.store.session(f.session.id),
+        trace = done.runs!.at(-1)!;
+      assert.equal(done.status, 'review');
+      assert.deepEqual(
+        f.calls.slice(before).map(c => c.selection),
+        selections,
+      );
+      assert.equal(trace.route, 'skill:tor-review');
+      assert.deepEqual([trace.skillSelection?.method, trace.skillSelection?.skill], [method, 'tor-review']);
+      const sent = f.calls.at(-1)!;
+      assert.ok((sent.prompt + sent.system).includes(REVIEW_REQUEST), 'the first request is still in front of the AI');
+      assert.deepEqual([asked, done.clarification, done.skillQuestion], [1, false, undefined], 'asked once, then settled');
+    } finally {
+      f.store.close();
+    }
+  });

@@ -12,7 +12,7 @@ export class Store {
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec(
-      'PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE VIRTUAL TABLE IF NOT EXISTS session_search USING fts5(id UNINDEXED, content, tokenize="trigram"); PRAGMA user_version=2;',
+      'PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE VIRTUAL TABLE IF NOT EXISTS session_search USING fts5(id UNINDEXED, content, tokenize="trigram"); CREATE TABLE IF NOT EXISTS session_index_digest (id TEXT PRIMARY KEY, digest TEXT NOT NULL); PRAGMA user_version=2;',
     );
     // Interrupted jobs are never replayed automatically.
     for (const session of this.list<Session>('session')) {
@@ -29,10 +29,17 @@ export class Store {
         this.put('session', session.id, session);
       } else if (sideInterrupted || longInterrupted) this.put('session', session.id, session);
     }
-    // Rebuild at startup to backfill older databases and recover an interrupted index update.
-    this.db.exec('DELETE FROM session_search');
-    this.ftsHash.clear();
-    for (const session of this.list<Session>('session')) this.index(session);
+    // Bring the search index up to date: only chats whose text it does not hold yet are indexed again. A digest is
+    // written after its text, so an older database and an interrupted update both have none and are indexed here.
+    for (const row of this.db.prepare('SELECT id,digest FROM session_index_digest').all())
+      this.ftsHash.set(String(row.id), String(row.digest));
+    if (!this.ftsHash.size) this.db.exec('DELETE FROM session_search');
+    const sessions = this.list<Session>('session');
+    const known = new Set(sessions.map(session => session.id));
+    this.transaction(() => {
+      for (const id of [...this.ftsHash.keys()]) if (!known.has(id)) this.unindex(id);
+      for (const session of sessions) this.index(session);
+    });
   }
   get<T>(kind: string, id: string): T | undefined {
     const row = this.db.prepare('SELECT value FROM records WHERE kind=? AND id=?').get(kind, id);
@@ -65,9 +72,15 @@ export class Store {
     ].join('\n');
     const digest = createHash('sha256').update(content).digest('hex');
     if (this.ftsHash.get(s.id) === digest) return;
-    this.db.prepare('DELETE FROM session_search WHERE id=?').run(s.id);
+    this.unindex(s.id);
     this.db.prepare('INSERT INTO session_search(id,content) VALUES (?,?)').run(s.id, content);
+    this.db.prepare('INSERT INTO session_index_digest(id,digest) VALUES (?,?)').run(s.id, digest);
     this.ftsHash.set(s.id, digest);
+  }
+  private unindex(id: string) {
+    this.db.prepare('DELETE FROM session_index_digest WHERE id=?').run(id);
+    this.db.prepare('DELETE FROM session_search WHERE id=?').run(id);
+    this.ftsHash.delete(id);
   }
   search(query: string) {
     const text = query.trim().slice(0, 200);
@@ -442,8 +455,7 @@ export class Store {
   remove(kind: string, id: string) {
     this.db.prepare('DELETE FROM records WHERE kind=? AND id=?').run(kind, id);
     if (kind === 'session') {
-      this.db.prepare('DELETE FROM session_search WHERE id=?').run(id);
-      this.ftsHash.delete(id);
+      this.unindex(id);
     }
   }
   connections() {

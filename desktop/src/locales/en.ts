@@ -343,6 +343,7 @@ export const en: Record<string, string> = {
   ถามแทรก: 'Ask aside',
   'ถามแทรกใช้ภาพสถานะงานเดิม กรุณานำไฟล์หรือข้อมูลแนบออกก่อน':
     'Side questions use the task snapshot. Remove attached files or source text first.',
+  'ยังไม่มีคำตอบสำหรับคำถามนี้ ตอบในข้อความถัดไปเพื่อทำงานต่อ': 'This question has no answer yet. Answer in your next message to continue.',
   'คำถามแทรกใช้สำหรับอ่านภาพสถานะและตอบเท่านั้น งานหลักยังอยู่เหมือนเดิม':
     'Side questions can only read a snapshot and answer. The main task is unchanged.',
   เลือกแผนที่ยืนยันแล้วก่อนเริ่มทำงานต่อเนื่อง: 'Select an approved plan before continuing automatically',

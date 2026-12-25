@@ -338,6 +338,24 @@ tool as its own typed function and keeps role-separated messages. The native too
   the calls that already ran and their results (`ToolLoop.bridgedText`), so a file is not made twice.
 - A reply's reasoning goes back in its assistant message, in the field it streamed in (`reasoning_content` or
   `reasoning`): DeepSeek's thinking mode answers 400 to the next request without it.
+- **Long work (2026-12-25).** The 20-minute limit (`ROUND_TIMEOUT_MS`) covers one round, not the whole loop. A round also
+  ends when the service sends nothing for 10 minutes before its first event or 3 minutes after it
+  (`FIRST_EVENT_MS`, `STREAM_IDLE_MS`). A round cut that way, or by a dropped stream, is asked again in place, at most
+  twice per run: the messages already hold every tool result, and text the employee saw from the cut round is taken
+  back with `context.discard`. Only then does the error leave the adapter.
+- **Stopping in time.** Before each round the service answers `nativeToolStop`: past the loop deadline or the long-task
+  token budget, the request goes out with `tool_choice: "none"` and an instruction to write from what was read.
+- **Old results shrink by tokens.** With `nativeToolBudget` the limit is 90% of the token budget (and at least a quarter
+  of the budget above what the turn started with); older results shrink down to 70% of it, each with a pointer to
+  `read_remaining`. Without a budget the 240,000-character rule above applies. The 390,000-character stop is unchanged.
+- **Tools at once.** Neighbouring calls that only read (`bridgeParallel`) run up to 3 at a time. Results and history
+  rows keep the order of the calls, and a write or a question waits for the reads before it.
+- **Trace.** Each round's time, time to first token, tokens and number of calls are kept in `ProviderCallTrace.rounds`;
+  no text.
+- **Helper calls** (Skill selection, its review, stray words, answer check) ask for `low` effort (`helperEffort`) unless
+  the connection lists levels, then its lightest. Whether that saves time depends on the model: measure before saying so.
+- **Skill question without an answer.** After 5 minutes the question (`QUESTION_UNANSWERED`) becomes an assistant message
+  with numbered options and the run ends as `waiting`. The next message answers it by number, label or free text.
 - Not done yet: the web passes no tool list, so its
   scoped runs keep `step_tool`; the gateway does not emit `native_tool_loop` yet (Webapp change). Measure with
   `STEP_EVAL_NATIVE=loop npm run eval:tool-calls` against `=step` on the same model before turning it on.
