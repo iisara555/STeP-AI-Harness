@@ -413,6 +413,51 @@ export function knowledgeText(sections: KnowledgeSection[]) {
   return sections.map(s => `[${s.id}] ${s.title}\n§ ${s.heading}\n${s.text}`).join('\n\n---\n\n');
 }
 
+/** What the answer check may read. Beyond this the longest documents are cut, never dropped. */
+export const ANSWER_EVIDENCE_CHARS = 40_000;
+/** Marks an excerpt the host shortened, so the checker does not call its missing part unsupported. */
+export const EVIDENCE_CUT = '[ตัดส่วนที่เหลือ]';
+/**
+ * Everything the answer could have drawn on, for the answer check: the excerpts given with the question and what the AI
+ * opened itself with `reference`. `reads` are the results as they went to the AI, after the privacy scan.
+ */
+export function answerEvidence(given: KnowledgeSection[], reads: string[], limit = ANSWER_EVIDENCE_CHARS) {
+  const parts = given.map(s => ({ head: `[${s.id}] ${s.title}\n§ ${s.heading}`, text: s.text.trim() }));
+  for (const read of reads) {
+    let value: any;
+    try {
+      value = JSON.parse(read);
+    } catch {
+      // Masking can leave text that is no longer JSON: it is still what the AI read.
+      value = { text: read };
+    }
+    // An outline or the catalog names headings and documents only; it supports no statement.
+    if (typeof value?.text !== 'string' || !value.text.trim()) continue;
+    const heading = [value.section, ...(Array.isArray(value.sections) ? value.sections : [])].filter(h => typeof h === 'string').join(', ');
+    parts.push({ head: `[${value.id || ''}] ${value.title || ''}${heading ? `\n§ ${heading}` : ''}`, text: value.text.trim() });
+  }
+  // The same section can be given, read, and read again inside the whole document: the longest copy is enough.
+  const kept = parts.filter(
+    (part, i) => !parts.some((other, j) => j !== i && other.text.includes(part.text) && (other.text !== part.text || j < i)),
+  );
+  // Short parts stay whole; what they leave over is shared by the long ones.
+  let left = limit;
+  const share = new Map<(typeof kept)[number], number>();
+  [...kept]
+    .sort((x, y) => x.text.length - y.text.length)
+    .forEach((part, i, all) => {
+      const size = Math.min(part.text.length, Math.floor(left / (all.length - i)));
+      share.set(part, size);
+      left -= size;
+    });
+  return kept
+    .map(part => {
+      const size = share.get(part)!;
+      return `${part.head}\n${size < part.text.length ? `${part.text.slice(0, size).trimEnd()}\n${EVIDENCE_CUT}` : part.text}`;
+    })
+    .join('\n\n---\n\n');
+}
+
 const REGISTRY_SECTIONS = 16;
 const clip = (text: string, max: number) => (text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text);
 /** MIS rows are snapshots; preserve their capture date even when only a matching team section is sent. */
