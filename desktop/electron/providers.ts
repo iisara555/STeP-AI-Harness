@@ -85,6 +85,14 @@ export type ProviderContext = {
   nativeToolCall?: (call: { name: string; arguments: string }, signal: AbortSignal) => Promise<string>;
   /** Model rounds the native tool loop may take before its last reply, which may not call tools. */
   nativeToolRounds?: number;
+  /** Whether this call may run beside the calls next to it (reads only); absent = one at a time. */
+  nativeToolParallel?: (call: { name: string; arguments: string }) => boolean;
+  /** Asked after each round's tools: true = no more tools, the next reply is the answer. */
+  nativeToolStop?: () => boolean;
+  /** The host's context budget and how it counts text, for shortening older tool results. */
+  nativeToolBudget?: { tokens: number; count: (text: string) => number };
+  /** One reply of the native tool loop, for the run trace: sizes and times only. */
+  onRound?: (round: { ms: number; ttftMs?: number; tools: number; usage?: TokenCount; code?: string }) => void;
   /** Optional governed local MCP bridge executor for native Antigravity tool turns. */
   nativeBridge?: GovernedBridgeExecutor;
   /** Optional incremental delta when continuing a warm multi-message conversation on the same ProviderSession. */

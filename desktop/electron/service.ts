@@ -73,7 +73,7 @@ import {
   skillReviewPrompt,
   skillReviewSupported,
 } from './answer-review';
-import { autoEffort, auxiliaryConnection, modelOption, summaryEffort, taskSize } from './effort';
+import { autoEffort, auxiliaryConnection, helperEffort, modelOption, summaryEffort, taskSize } from './effort';
 import { selfContainedText } from './text-intent';
 import { selectDiscovery } from './discovery';
 import { highConfidenceSkill, prepareSkillSelection, shouldRunModelSkillSelection } from './skill-selection';
@@ -105,7 +105,7 @@ export const STEP_PROGRESS_BUDGETS = 3;
 /** An answer turn longer than this share of the step timeout is not reviewed: its rewrite could time out. */
 export const REVIEW_TURN_SHARE = 0.5;
 /** How long the finished answer may wait for its stray words to be put into Thai. */
-const STRAY_TIMEOUT_MS = 30_000;
+const STRAY_TIMEOUT_MS = 10_000;
 export const MAX_PARALLEL_RUNS = 3;
 // Failures that usually pass on their own: a dropped connection, a busy service, a runtime that exited.
 const TRACE_LIMIT = 20;
@@ -881,6 +881,8 @@ export class WorkService {
     let policy = this.harness.contextPolicy(text);
     const hadTask = Boolean(session.originalQuery);
     const clarification = session.clarification;
+    const skillQuestion = clarification ? session.skillQuestion : undefined;
+    delete session.skillQuestion;
     const stopped = ['error', 'interrupted', 'cancelled'].includes(session.status);
     // Replay only static reads when the employee retries or explicitly continues the stopped task.
     const resume = stopped && (options.retry || (policy.resume && !policy.inferred)) ? session.resumeReads : undefined;
@@ -1321,7 +1323,7 @@ export class WorkService {
         !session.skill &&
         !session.documentTool &&
         (!options.workflow || options.workflow === 'assistant') &&
-        !clarification &&
+        (!clarification || skillQuestion) &&
         !session.approvedPlan &&
         !activeWorkPlan &&
         this.harness.permissionMode?.() !== 'plan' &&
@@ -1332,8 +1334,16 @@ export class WorkService {
           previous && skillRegistry.some((entry: any) => entry.name === previous)
             ? previous
             : highConfidenceSkill(routed, skillRegistry, session.originalQuery);
-        if (chosen) trace.skillSelection = { method: chosen === previous ? 'previous' : 'router', skill: chosen };
+        const lateOption = skillQuestion?.options.find((option, i) =>
+          [option.label, `${i + 1}`, `${i + 1}.`, `${i + 1}. ${option.label}`].includes(text.trim()),
+        );
+        if (lateOption && (lateOption.skillId === null || skillRegistry.some((entry: any) => entry.name === lateOption.skillId))) {
+          chosen = lateOption.skillId ?? undefined;
+          trace.skillSelection = { method: 'asked', ...(chosen ? { skill: chosen } : {}), asked: true };
+          if (!chosen) skillRegistry = [];
+        } else if (chosen) trace.skillSelection = { method: chosen === previous ? 'previous' : 'router', skill: chosen };
         else if (
+          skillQuestion ||
           shouldRunModelSkillSelection(
             routed,
             session.originalQuery,
@@ -1381,7 +1391,7 @@ export class WorkService {
                   signal: controller.signal,
                   system: selection.system,
                   jsonSchema: selection.schema,
-                  effort: autoEffort(modelOption(attemptConnection)?.efforts, 'small'),
+                  effort: helperEffort(attemptConnection),
                   emit: () => {},
                   onUsage: count => {
                     counted = combineUsage(counted, count, 'max');
@@ -1411,17 +1421,39 @@ export class WorkService {
             }
             return { picked: undefined, ask: undefined };
           };
-          let { picked, ask } = await select(session.originalQuery, mayAsk);
+          let { picked, ask } = await select(skillQuestion ? `${session.originalQuery}\n${latest}` : session.originalQuery, mayAsk);
           let method: NonNullable<RunTrace['skillSelection']>['method'] = picked === undefined ? 'fallback' : 'model';
           if (ask && mayAsk) {
-            const answer = await this.harness.ask!(
-              id,
-              ask.question,
-              ask.options.map(o => o.label),
-              controller.signal,
-            );
+            let answer: string | null;
+            try {
+              answer = await this.harness.ask!(
+                id,
+                ask.question,
+                ask.options.map(o => o.label),
+                controller.signal,
+              );
+            } catch (error) {
+              checkAbort();
+              if (codeOf(error) !== 'QUESTION_UNANSWERED') throw error;
+              // The employee stepped away: the question stays in the chat and their next message answers it.
+              session = this.store.session(id);
+              session.clarification = true;
+              session.skillQuestion = ask;
+              session.status = 'waiting';
+              session.messages.push({
+                role: 'assistant',
+                text: [ask.question, ...ask.options.map((o, i) => `${i + 1}. ${o.label}`)].join('\n'),
+                at: new Date().toISOString(),
+                ms: Date.now() - started,
+                clarification: true,
+              });
+              delete session.lastRun;
+              finish(session, 'clarify');
+              this.store.save(session);
+              return;
+            }
             checkAbort();
-            // "ยกเลิกงานนี้" on the card (or no answer for 5 minutes) stops the request as the stop button does.
+            // "ยกเลิกงานนี้" on the card stops the request as the stop button does.
             if (answer === null) {
               controller.abort();
               throw new Error('CANCELLED');
@@ -2350,6 +2382,27 @@ export class WorkService {
                   thinking.reason(text);
                   this.emit({ sessionId: id, type: 'reasoning', text });
                 },
+                nativeToolParallel: nativeLoop && bridgeLoop ? toolCall => bridgeLoop!.bridgeParallel(toolCall) : undefined,
+                // Past the time or token budget the loop stops offering tools, so what was read becomes an answer.
+                nativeToolStop: nativeLoop
+                  ? () =>
+                      writeNow() || Boolean(options.longBudget && options.longBudget.tokens + counted.total >= options.longBudget.maxTokens)
+                  : undefined,
+                nativeToolBudget: nativeLoop ? { tokens: budget, count: tokens } : undefined,
+                onRound: round => {
+                  const { usage: roundUsage, ...rest } = round;
+                  call.rounds = [
+                    ...(call.rounds || []),
+                    {
+                      ...rest,
+                      ...(roundUsage
+                        ? { input: roundUsage.input, output: roundUsage.output, cachedInput: (roundUsage as TokenCount).cachedInput || 0 }
+                        : {}),
+                    },
+                  ].slice(-60);
+                  // A reply that only calls tools shows no text: its first sign of life is still the wait staff saw.
+                  if (call.ttftMs === undefined && round.ttftMs !== undefined && call.rounds.length === 1) call.ttftMs = round.ttftMs;
+                },
                 onUsage: count => {
                   const next = combineUsage(counted, count, 'max');
                   const delta = combineUsage(next, counted, 'delta');
@@ -2498,6 +2551,7 @@ export class WorkService {
             }
           }
         };
+        const writeNow = () => this.writeNowRequests.has(id) || Date.now() >= stepLimit - this.stepTimeoutMs;
         if (toolsEnabled) {
           const host = await this.harness.tools!({
             cancel: () => controller.abort(),
@@ -2599,7 +2653,7 @@ export class WorkService {
             ...host,
             ...(directLookup ? { wrapUpNotice: DIRECT_LOOKUP_WRAP_UP } : {}),
             // The last step budget is for writing: past it, tools stop and the model answers from what it has read.
-            deadline: () => this.writeNowRequests.has(id) || Date.now() >= stepLimit - this.stepTimeoutMs,
+            deadline: writeNow,
             finalTurn: reason =>
               activity(reason === 'deadline' ? tm('ใกล้หมดเวลา กำลังเขียนคำตอบจากที่อ่านมา') : tm('อ่านครบแล้ว กำลังเขียนคำตอบ')),
             checkpointReads: requests => this.store.saveResumeReads(id, { step: index, requests, at: new Date().toISOString() }),
@@ -2657,7 +2711,7 @@ export class WorkService {
                   signal,
                   system: SKILL_REVIEW_SYSTEM,
                   jsonSchema: SKILL_REVIEW_SCHEMA,
-                  effort: autoEffort(modelOption(selectedConnection)?.efforts, 'small'),
+                  effort: helperEffort(connection),
                   emit: () => {},
                   onUsage: count => {
                     counted = combineUsage(counted, count, 'max');
@@ -2895,7 +2949,7 @@ export class WorkService {
             signal: AbortSignal.any([controller.signal, AbortSignal.timeout(STRAY_TIMEOUT_MS)]),
             system: STRAY_SYSTEM,
             jsonSchema: STRAY_SCHEMA,
-            effort: autoEffort(modelOption(selectedConnection)?.efforts, 'small'),
+            effort: helperEffort(connection),
             emit: () => {},
             onUsage: count => {
               counted = combineUsage(counted, count, 'max');
@@ -2984,7 +3038,7 @@ export class WorkService {
             signal,
             system: ANSWER_CHECK_SYSTEM,
             jsonSchema: ANSWER_CHECK_SCHEMA,
-            effort: autoEffort(modelOption(selectedConnection)?.efforts, 'small'),
+            effort: helperEffort(connection),
             emit: () => {},
             onUsage: count => {
               counted = combineUsage(counted, count, 'max');

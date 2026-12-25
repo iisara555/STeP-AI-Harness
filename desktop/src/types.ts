@@ -245,6 +245,8 @@ export type ProviderCallTrace = {
     cacheStatus?: 'created' | 'reused' | 'bypassed';
   };
   usage?: { input: number; output: number; total: number; cachedInput?: number; cacheWriteInput?: number };
+  /** Each reply of the native tool loop, whose `ms` and `usage` above cover all of them. */
+  rounds?: { ms: number; ttftMs?: number; tools: number; input?: number; output?: number; cachedInput?: number; code?: string }[];
 };
 /** Estimated text input for a single request and the Desktop budget it is measured against. */
 export type ContextWindowReading = {
@@ -273,6 +275,8 @@ export type RunTrace = {
   /** Provider research before the first model step, when host-side search is enabled. */
   providerCalls?: ProviderCallTrace[];
 };
+/** Which work the employee meant, asked on a card nobody answered; their next message is the answer (skill-selection.ts). */
+export type SkillQuestion = { question: string; options: { skillId: string | null; label: string }[] };
 /** Finished Playbook steps of a run that stopped, so the same task can continue after them. */
 export type Checkpoint = { key: string; done: number; total: number; handoff: string; sources: string[]; skillTitle: string; at: string };
 export type Message = {
@@ -413,6 +417,8 @@ export type Session = {
   originalQuery: string;
   answers: string[];
   clarification: boolean;
+  /** With `clarification`: the Skill question the next message answers. */
+  skillQuestion?: SkillQuestion;
   status: string;
   updatedAt: string;
   sources: string[];

@@ -82,6 +82,20 @@ export function summaryEffort(
   return undefined;
 }
 
+/**
+ * The level for the host's own small calls: choosing a Skill, checking an answer, replacing a stray word. Light wherever
+ * the model lists it, and on an OpenAI-compatible service that lists no levels at all (the organization's AI on the web),
+ * where nothing was sent before and the model thought at its default for a one-line reply. A service that refuses the
+ * field is asked again without it (compatible.js).
+ */
+export function helperEffort(
+  connection: Pick<Connection, 'provider' | 'model' | 'models' | 'protocol'> & { mode?: Connection['mode'] },
+): string | undefined {
+  const efforts = modelOption(connection)?.efforts;
+  if (efforts?.length || connection.provider !== 'compatible') return autoEffort(efforts, 'small');
+  return summaryEffort(connection);
+}
+
 const ANTIGRAVITY_DEFAULT_EFFORTS: EffortOption[] = [{ id: 'low' }, { id: 'medium' }, { id: 'high' }];
 
 /** The catalog entry of the model this connection will run, if the provider listed one. */
