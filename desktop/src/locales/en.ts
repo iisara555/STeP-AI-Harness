@@ -4281,6 +4281,8 @@ export const en: Record<string, string> = {
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
   'คำถามเรื่อง STeP ที่ต้องเปิดหลายเอกสารได้คำตอบเร็วขึ้น ไม่ต้องเริ่มตอบใหม่กลางทาง':
     'STeP questions that need several documents are answered sooner, without starting over midway.',
+  ผลตรวจใต้คำตอบไม่เตือนผิดกับคำตอบที่อ้างเลขข้อหรือชื่อหัวข้อถูก:
+    'The check under an answer no longer warns when the answer names a section number or heading correctly.',
   'ผลตรวจใต้คำตอบดูเอกสาร STeP ที่ AI เปิดอ่านเองด้วย ไม่เตือนว่า "ไม่พบในเอกสาร" กับคำตอบที่ถูกอีก':
     'The check under an answer also reads the STeP documents the AI opened itself, so it no longer warns about correct answers.',
   'คำถามเลือก Skill ที่ยังไม่ได้ตอบไม่ยกเลิกงานแล้ว กลับมาตอบในแชตเมื่อไรก็ได้':

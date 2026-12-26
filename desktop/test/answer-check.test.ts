@@ -244,7 +244,8 @@ test('the check also reads the documents the AI opened itself, as they left the 
     const evidence = check.prompt.slice(0, check.prompt.indexOf('<answer>'));
     assert.match(evidence, /ยื่นคำขอที่เคาน์เตอร์ 7/);
     assert.doesNotMatch(check.prompt, /081-000-0000/, 'only the approved text goes to the checker');
-    assert.doesNotMatch(evidence, /หัวข้อที่ยังไม่ได้อ่าน/, 'an outline is not evidence');
+    assert.match(evidence, /§ \[เฉพาะชื่อหัวข้อ\]\nหัวข้อที่ยังไม่ได้อ่าน/, 'an outline counts for its headings, marked as such');
+    assert.match(check.system, /\[เฉพาะชื่อหัวข้อ\] is a document's list of headings/);
   } finally {
     f.store.close();
   }
@@ -256,6 +257,7 @@ test('the evidence keeps one copy of a repeated section and cuts only the long d
   const once = answerEvidence([excerpt], [read('a', 'ข้อหนึ่ง\nข้อสอง'), read('a', 'ข้อหนึ่ง\nข้อสอง'), 'ข้อความที่ปิดบังแล้ว']);
   assert.equal(once.split('ข้อหนึ่ง').length - 1, 1);
   assert.match(once, /ข้อความที่ปิดบังแล้ว/);
+  assert.equal(answerEvidence([], [JSON.stringify({ documents: [{ id: 'a', title: 'เอกสาร ก' }] })]), '', 'the catalog is not evidence');
   assert.ok(!once.includes(EVIDENCE_CUT));
   const long = answerEvidence([excerpt], [read('b', 'ข'.repeat(900)), read('c', 'ค'.repeat(900))], 1000);
   assert.match(long, /ข้อหนึ่ง/);

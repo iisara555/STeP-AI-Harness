@@ -417,6 +417,8 @@ export function knowledgeText(sections: KnowledgeSection[]) {
 export const ANSWER_EVIDENCE_CHARS = 40_000;
 /** Marks an excerpt the host shortened, so the checker does not call its missing part unsupported. */
 export const EVIDENCE_CUT = '[ตัดส่วนที่เหลือ]';
+/** Labels an outline: what the headings themselves say counts, what stands under them was not read. */
+export const EVIDENCE_HEADINGS = '[เฉพาะชื่อหัวข้อ]';
 /**
  * Everything the answer could have drawn on, for the answer check: the excerpts given with the question and what the AI
  * opened itself with `reference`. `reads` are the results as they went to the AI, after the privacy scan.
@@ -431,7 +433,10 @@ export function answerEvidence(given: KnowledgeSection[], reads: string[], limit
       // Masking can leave text that is no longer JSON: it is still what the AI read.
       value = { text: read };
     }
-    // An outline or the catalog names headings and documents only; it supports no statement.
+    // An outline is evidence of its headings: without it a correct "ข้อ 3.4 การตรวจรับพัสดุ" was called not found (nearly all of
+    // the 14 false warnings in the live check of 2026-12-26). The catalog names documents only and supports no statement.
+    const headings = value?.id && typeof value.text !== 'string' && Array.isArray(value.sections);
+    if (headings) value = { id: value.id, title: value.title, section: EVIDENCE_HEADINGS, text: value.sections.join('\n') };
     if (typeof value?.text !== 'string' || !value.text.trim()) continue;
     const heading = [value.section, ...(Array.isArray(value.sections) ? value.sections : [])].filter(h => typeof h === 'string').join(', ');
     parts.push({ head: `[${value.id || ''}] ${value.title || ''}${heading ? `\n§ ${heading}` : ''}`, text: value.text.trim() });
