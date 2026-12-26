@@ -137,6 +137,18 @@ test('native loop: past the budget no more tools are offered and the model is to
   assert.match(bodies[1].messages.at(-1).content, /write the complete answer now/);
 });
 
+test('native loop: the round after the last tool round is told to write, not only refused tools', async () => {
+  const read: Step[] = [calls(['files', '{}']), DONE];
+  const { bodies, fetcher } = service(read, read, [text('คำตอบจากที่อ่านมา'), DONE]);
+  assert.equal(await compatibleRun('q', profile, context({ nativeToolRounds: 2 }), fetcher), 'คำตอบจากที่อ่านมา');
+  assert.deepEqual(
+    bodies.map(b => b.tool_choice),
+    [undefined, undefined, 'none'],
+  );
+  assert.doesNotMatch(JSON.stringify(bodies[1].messages), /write the answer now/);
+  assert.match(bodies[2].messages.at(-1).content, /Do not request tools: write the answer now/);
+});
+
 test('native loop: older results shrink by the host budget, rarely, and the newest stays whole', async () => {
   const count = (value: string) => value.length;
   const replies = Array.from({ length: 6 }, (): Step[] => [calls(['files', '{}']), DONE]);

@@ -15,6 +15,10 @@ const TOOLS_AT_ONCE = 3;
 const RESULT_PREVIEW_CHARS = 600;
 const WRITE_NOW =
   "\n[The time or token budget for this task is nearly used up. No more tools are available: write the complete answer now from the results above, and mark anything unchecked for review.]";
+// Ends the last round's results. tool_choice "none" alone is not enough: DeepSeek still wants to read on, its call is
+// dropped by the service and the reply arrives empty (12 of 12 on 2026-12-26; 0 of 12 with these words).
+const LAST_ROUND =
+  "\n[No more tools are available for this question. Do not request tools: write the answer now from the results above, and say what remains unconfirmed.]";
 // Error bodies are untrusted and may contain private text. Inspect only a bounded structured code/type
 // and test message against static limit patterns without returning or logging raw text.
 async function failureCode(response) {
@@ -793,7 +797,10 @@ export async function compatibleRun(
     if (context.nativeToolStop?.()) {
       body.tool_choice = "none";
       sent.at(-1).content += WRITE_NOW;
-    } else if (turn + 1 >= maxRounds) body.tool_choice = "none";
+    } else if (turn + 1 >= maxRounds) {
+      body.tool_choice = "none";
+      sent.at(-1).content += LAST_ROUND;
+    }
   }
 }
 
