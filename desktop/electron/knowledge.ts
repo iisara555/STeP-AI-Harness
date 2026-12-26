@@ -419,12 +419,39 @@ export const ANSWER_EVIDENCE_CHARS = 40_000;
 export const EVIDENCE_CUT = '[ตัดส่วนที่เหลือ]';
 /** Labels an outline: what the headings themselves say counts, what stands under them was not read. */
 export const EVIDENCE_HEADINGS = '[เฉพาะชื่อหัวข้อ]';
+/** Labels a search hit: only the matching lines were seen, not the section around them. */
+export const EVIDENCE_SNIPPET = '[เฉพาะข้อความที่ค้นพบ]';
+type EvidencePart = { id: string; heads: string[]; text: string };
+/** Splits the budget: short parts stay whole, what they leave over is shared by the long ones. */
+function evidenceShares(parts: EvidencePart[], limit: number) {
+  let left = limit;
+  const share = new Map<EvidencePart, number>();
+  [...parts]
+    .sort((x, y) => x.text.length - y.text.length)
+    .forEach((part, i, all) => {
+      const size = Math.min(part.text.length, Math.floor(left / (all.length - i)));
+      share.set(part, size);
+      left -= size;
+    });
+  return share;
+}
 /**
  * Everything the answer could have drawn on, for the answer check: the excerpts given with the question and what the AI
- * opened itself with `reference`. `reads` are the results as they went to the AI, after the privacy scan.
+ * opened itself with `reference`. `reads` are the results as they went to the AI, after the privacy scan. A search result
+ * (`matches`, as the web's reference search returns) counts for its snippets, labelled as such; `registered`, when
+ * given, keeps only hits on registered documents.
  */
-export function answerEvidence(given: KnowledgeSection[], reads: string[], limit = ANSWER_EVIDENCE_CHARS) {
-  const parts = given.map(s => ({ head: `[${s.id}] ${s.title}\n§ ${s.heading}`, text: s.text.trim() }));
+export function answerEvidence(
+  given: KnowledgeSection[],
+  reads: string[],
+  limit = ANSWER_EVIDENCE_CHARS,
+  registered?: (id: string) => boolean,
+) {
+  const raw: { id: string; head: string; text: string }[] = given.map(s => ({
+    id: s.id,
+    head: `[${s.id}] ${s.title}\n§ ${s.heading}`,
+    text: s.text.trim(),
+  }));
   for (const read of reads) {
     let value: any;
     try {
@@ -433,32 +460,56 @@ export function answerEvidence(given: KnowledgeSection[], reads: string[], limit
       // Masking can leave text that is no longer JSON: it is still what the AI read.
       value = { text: read };
     }
+    // Search hits: each snippet is evidence of what it says, with its document and heading (review 2026-12-26 B6).
+    if (value && typeof value.text !== 'string' && Array.isArray(value.matches)) {
+      for (const match of value.matches) {
+        if (!match || typeof match.id !== 'string' || !match.id || typeof match.snippet !== 'string' || !match.snippet.trim()) continue;
+        if (registered && !registered(match.id)) continue;
+        const heading = [typeof match.heading === 'string' ? match.heading : '', EVIDENCE_SNIPPET].filter(Boolean).join(', ');
+        raw.push({
+          id: match.id,
+          head: `[${match.id}] ${typeof match.title === 'string' ? match.title : ''}\n§ ${heading}`,
+          text: match.snippet.trim(),
+        });
+      }
+      continue;
+    }
     // An outline is evidence of its headings: without it a correct "ข้อ 3.4 การตรวจรับพัสดุ" was called not found (nearly all of
     // the 14 false warnings in the live check of 2026-12-26). The catalog names documents only and supports no statement.
     const headings = value?.id && typeof value.text !== 'string' && Array.isArray(value.sections);
     if (headings) value = { id: value.id, title: value.title, section: EVIDENCE_HEADINGS, text: value.sections.join('\n') };
     if (typeof value?.text !== 'string' || !value.text.trim()) continue;
     const heading = [value.section, ...(Array.isArray(value.sections) ? value.sections : [])].filter(h => typeof h === 'string').join(', ');
-    parts.push({ head: `[${value.id || ''}] ${value.title || ''}${heading ? `\n§ ${heading}` : ''}`, text: value.text.trim() });
+    const id = typeof value.id === 'string' ? value.id : '';
+    raw.push({ id, head: `[${id}] ${value.title || ''}${heading ? `\n§ ${heading}` : ''}`, text: value.text.trim() });
   }
-  // The same section can be given, read, and read again inside the whole document: the longest copy is enough.
-  const kept = parts.filter(
-    (part, i) => !parts.some((other, j) => j !== i && other.text.includes(part.text) && (other.text !== part.text || j < i)),
-  );
-  // Short parts stay whole; what they leave over is shared by the long ones.
-  let left = limit;
-  const share = new Map<(typeof kept)[number], number>();
-  [...kept]
-    .sort((x, y) => x.text.length - y.text.length)
-    .forEach((part, i, all) => {
-      const size = Math.min(part.text.length, Math.floor(left / (all.length - i)));
-      share.set(part, size);
-      left -= size;
-    });
+  // The same text from two documents is kept once with both sources named, never under the first one only.
+  const parts: EvidencePart[] = [];
+  for (const part of raw) {
+    if (!part.text) continue;
+    const same = parts.find(p => p.text === part.text);
+    if (same) {
+      if (!same.heads.includes(part.head)) same.heads.push(part.head);
+    } else parts.push({ id: part.id, heads: [part.head], text: part.text });
+  }
+  // A passage inside a longer copy from the same document is dropped only while the copy still holds it after the cut:
+  // a short section at the end of a long document survives when the long copy is cut before it.
+  const covers = (outer: EvidencePart, inner: EvidencePart) =>
+    outer !== inner && outer.id === inner.id && outer.text.length > inner.text.length && outer.text.includes(inner.text);
+  let kept = parts.filter(part => !parts.some(other => covers(other, part)));
+  let share = evidenceShares(kept, limit);
+  for (let round = 0; round < parts.length; round++) {
+    const back = parts.filter(
+      part => !kept.includes(part) && !kept.some(other => covers(other, part) && other.text.slice(0, share.get(other)).includes(part.text)),
+    );
+    if (!back.length) break;
+    kept = parts.filter(part => kept.includes(part) || back.includes(part));
+    share = evidenceShares(kept, limit);
+  }
   return kept
     .map(part => {
       const size = share.get(part)!;
-      return `${part.head}\n${size < part.text.length ? `${part.text.slice(0, size).trimEnd()}\n${EVIDENCE_CUT}` : part.text}`;
+      return `${part.heads.join('\n')}\n${size < part.text.length ? `${part.text.slice(0, size).trimEnd()}\n${EVIDENCE_CUT}` : part.text}`;
     })
     .join('\n\n---\n\n');
 }

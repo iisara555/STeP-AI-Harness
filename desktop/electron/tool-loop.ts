@@ -307,7 +307,7 @@ export type LoopStats = {
   reviews?: number;
   /** The rewrite after a review failed, ran out of turns or lost most of the answer, so the reviewed answer was kept. */
   reviewKept?: 'error' | 'limit' | 'shorter';
-  /** Why tool requests could not be read, newest last (see unreadableNote): kept so a failed run can be explained later. */
+  /** Safe reasons from brokenRequests, newest last. The more detailed model hints are transient. */
   unreadable?: string[];
   /** Tool requests that could not be read or failed validation, so nothing ran (eval:tool-calls counts them). */
   broken?: number;
@@ -315,16 +315,6 @@ export type LoopStats = {
   repaired?: number;
 };
 const MAX_UNREADABLE_NOTES = 6;
-/**
- * A brokenRequests() problem fit for the run trace, which holds no task text: quoted text, which in a JSON error can be
- * a piece of the request and so of the employee's words, becomes "…"; the kind of problem, a field name, a one- or
- * two-character token and the position stay.
- */
-export const unreadableNote = (problem: string) =>
-  problem
-    .replace(/"(?:[^"\\]|\\.)*"?/g, '"…"')
-    .replace(/'[^']{3,}'/g, "'…'")
-    .slice(0, 160);
 /** Reads given back to a resumed task, at most. */
 export const MAX_SEED_READS = 12;
 const SEEDED =
@@ -778,9 +768,9 @@ export class ToolLoop {
         if (!this.host.enabled()) return result;
         // Tell the model about every unreadable request, including a broken member of an otherwise valid batch.
         // When none can be run, give the model two chances to correct it instead of ending with an empty reply.
-        const broken = brokenRequests(result);
-        if (broken.length)
-          this.stats.unreadable = [...(this.stats.unreadable || []), ...broken.map(unreadableNote)].slice(-MAX_UNREADABLE_NOTES);
+        const reasons: string[] = [];
+        const broken = brokenRequests(result, reasons);
+        if (broken.length) this.stats.unreadable = [...(this.stats.unreadable || []), ...reasons].slice(-MAX_UNREADABLE_NOTES);
         if (broken.length) this.stats.broken = (this.stats.broken || 0) + broken.length;
         const deferred = requests.length > 0 ? extraToolRequests(result, requests.length) : { pending: [], overflow: false };
         const proposals = [...requests, ...deferred.pending];
