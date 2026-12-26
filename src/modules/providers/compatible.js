@@ -15,6 +15,10 @@ const TOOLS_AT_ONCE = 3;
 const RESULT_PREVIEW_CHARS = 600;
 const WRITE_NOW =
   "\n[The time or token budget for this task is nearly used up. No more tools are available: write the complete answer now from the results above, and mark anything unchecked for review.]";
+// The round cap: tools are switched off for the last reply. Said in words too, because a model that still wants to read
+// otherwise answers a "none" with an empty reply (6 of 6 in the 2026-12-26 probe; 0 of 6 with this note).
+const LAST_ROUND =
+  "\n[No more tools are available for this question. Do not request tools: write the complete answer now from the results above, and say what remains unconfirmed.]";
 // Error bodies are untrusted and may contain private text. Inspect only a bounded structured code/type
 // and test message against static limit patterns without returning or logging raw text.
 async function failureCode(response) {
@@ -793,7 +797,10 @@ export async function compatibleRun(
     if (context.nativeToolStop?.()) {
       body.tool_choice = "none";
       sent.at(-1).content += WRITE_NOW;
-    } else if (turn + 1 >= maxRounds) body.tool_choice = "none";
+    } else if (turn + 1 >= maxRounds) {
+      body.tool_choice = "none";
+      sent.at(-1).content += LAST_ROUND;
+    }
   }
 }
 

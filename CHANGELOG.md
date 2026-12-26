@@ -6,6 +6,8 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- แชต: รอบสุดท้ายที่ปิดเครื่องมือเพราะครบจำนวนรอบ (เช่นคำถามค้นเอกสารตรงที่อ่านได้ 4 รอบ) บอก AI ด้วยว่าให้เขียนคำตอบเลย ไม่ใช่แค่ส่ง `tool_choice: "none"` เดิม AI ที่ยังอยากอ่านต่อตอบกลับมาว่าง (probe 2026-12-26: 6 ใน 6 ครั้ง มีข้อความนี้แล้ว 0 ใน 6)
+- แชต: `artifact_save` ที่ถูกขอด้วยชนิดไฟล์ที่เก็บไม่ได้ (`ATTACH_UNSUPPORTED`) บอก AI ว่าเก็บได้เฉพาะไฟล์ข้อความชนิดใด และให้ใช้ `doc_create`, `sheet_create` หรือ `slides_create` สำหรับ Word, Excel หรือ PowerPoint แทนการขอซ้ำ
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้

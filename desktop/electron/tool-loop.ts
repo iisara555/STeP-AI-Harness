@@ -226,7 +226,7 @@ const code = (e: unknown) => (e instanceof Error && /^[A-Z_]+$/.test(e.message) 
  * (patch, search_files, workspace paths, the consent gate and the tool loop), so a hint never names a code that cannot
  * occur, and the advice only suggests arguments the tool accepts.
  */
-export function toolRemediationHint(_tool: string, failureCode: string, _request?: LoopRequest): string | undefined {
+export function toolRemediationHint(tool: string, failureCode: string, _request?: LoopRequest): string | undefined {
   switch (failureCode) {
     case 'PATCH_NO_MATCH':
       return 'old_string was not found exactly in the file. Read the current file with files (args.action=read) and copy the exact lines, whitespace and indentation before patching again.';
@@ -261,6 +261,11 @@ export function toolRemediationHint(_tool: string, failureCode: string, _request
       return 'This short question has used all its document reads; nobody denied or blocked the document. Do not request more. Answer from the sections already read, and for a part not read name the document and section to open; never tell the employee that access was denied or suspended.';
     case 'QUESTION_UNANSWERED':
       return 'Nobody answered the question card in time; this is not a cancellation and nothing was confirmed. Do not ask again now and do not perform an action that needed the answer. Finish what can be done without it, state the assumption you made, and end your reply with the question and its options so the employee can answer in their next message.';
+    case 'ATTACH_UNSUPPORTED':
+      // 2026-12-22: artifact_save was asked four times in one run for a file type it does not keep.
+      return tool === 'artifact_save'
+        ? 'artifact_save keeps text files only (.md, .txt, .csv, .tsv, .json, .html, .svg, .mmd, .xml, .yaml). Do not ask again with the same file type. For a Word, Excel or PowerPoint file use doc_create, sheet_create or slides_create if they are in your tool list; otherwise save the content as .md and tell the employee.'
+        : 'This file type is not supported by this tool. Do not ask again with the same file; tell the employee in plain Thai which file types work, or use another listed tool that takes this type.';
     case 'TOOL_FAILED':
       return 'The tool failed. Check the argument types and the workspace state before trying a different approach.';
     default:
