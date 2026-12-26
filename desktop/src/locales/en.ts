@@ -4279,6 +4279,10 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'ผลตรวจใต้คำตอบอ่านผลค้นเอกสารและเอกสารที่ AI เปิดเองครบขึ้น ไม่เตือนผิดเพราะส่วนท้ายเอกสารหาย':
+    'The check under an answer now reads search results and the documents the AI opened more completely, so it no longer warns because the end of a document was lost.',
+  บันทึกการทำงานไม่เก็บชื่อช่องหรือข้อความจากคำขอเครื่องมือที่อ่านไม่ได้:
+    'The work log no longer keeps field names or text from tool requests that could not be read.',
   'คำถามเรื่อง STeP ที่ต้องเปิดหลายเอกสารได้คำตอบเร็วขึ้น ไม่ต้องเริ่มตอบใหม่กลางทาง':
     'STeP questions that need several documents are answered sooner, without starting over midway.',
   ผลตรวจใต้คำตอบไม่เตือนผิดกับคำตอบที่อ้างเลขข้อหรือชื่อหัวข้อถูก:
