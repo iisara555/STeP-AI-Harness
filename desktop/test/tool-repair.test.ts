@@ -192,6 +192,27 @@ test('why requests could not be read is kept in the loop stats without the words
   assert.equal(notes[1], 'invalid field: args.action must be catalog|outline');
 });
 
+test('untrusted field names, tool names and JSON fragments never enter persisted diagnostics', async () => {
+  const loop = new ToolLoop({
+    enabled: () => true,
+    check: async () => {},
+    readOnly: () => true,
+    execute: async () => 'contents',
+    outgoing: async text => text,
+  });
+  const malformed = [
+    fenced({ tool: 'tool_search', input: 'lookup', args: { 'draft/example.txt': 'synthetic' } }),
+    fenced({ tool: 'tool_search', input: 'lookup', args: { ['private-key-' + 'x'.repeat(200)]: true } }),
+    fenced({ tool: 'private-name', input: 'x' }),
+    '```step-tool\n{"tool":private-text}\n```',
+  ].join('\n');
+  const replies = [malformed, 'คำตอบ'];
+  await loop.run('task', async () => replies.shift()!, new AbortController().signal);
+  assert.equal(loop.stats.unreadable?.length, 4);
+  assert.doesNotMatch(JSON.stringify(loop.stats), /draft|example\.txt|private|synthetic/);
+  assert.match(brokenRequests(malformed)[0], /draft\/example\.txt/, 'the transient hint still identifies the field to repair');
+});
+
 test('doc_create takes a document written under args.content as its content', () => {
   const request = one({ tool: 'create_docx', input: 'สรุป.docx', args: { content: '# สรุป' } });
   assert.deepEqual(request, { tool: 'doc_create', input: 'สรุป.docx', content: '# สรุป' });

@@ -598,7 +598,7 @@ function validate(value: unknown, schema: Schema, field = 'request') {
             : schema.type === 'array' && schema.maxItems !== undefined
               ? `an array of at most ${schema.maxItems} items`
               : `${schema.type}${schema.maxLength !== undefined ? ` up to ${schema.maxLength} characters` : ''}`;
-    throw Object.assign(new Error('INVALID_INPUT'), { field: `${field} must be ${expected}` });
+    throw Object.assign(new Error('INVALID_INPUT'), { field: `${field} must be ${expected}`, schemaField: true });
   };
   if (schema.const !== undefined && value !== schema.const) fail();
   if (schema.enum && !schema.enum.includes(value as string)) fail();
@@ -618,7 +618,10 @@ function validate(value: unknown, schema: Schema, field = 'request') {
     const record = value as Record<string, unknown>;
     for (const key of schema.required ?? [])
       if (!Object.hasOwn(record, key))
-        throw Object.assign(new Error('INVALID_INPUT'), { field: `${field === 'request' ? key : `${field}.${key}`} is required` });
+        throw Object.assign(new Error('INVALID_INPUT'), {
+          field: `${field === 'request' ? key : `${field}.${key}`} is required`,
+          schemaField: true,
+        });
     for (const [key, item] of Object.entries(record)) {
       if (schema.properties && Object.hasOwn(schema.properties, key))
         validate(item, schema.properties[key], field === 'request' ? key : `${field}.${key}`);

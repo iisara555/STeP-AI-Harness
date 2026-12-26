@@ -279,7 +279,7 @@ export function loopRequests(text: string): LoopRequest[] {
  * request is broken (often a long file whose quotes or line breaks were not escaped in JSON) must not end the task as
  * an answer: the person would see an empty reply, since tool blocks are hidden.
  */
-export function brokenRequests(text: string): string[] {
+export function brokenRequests(text: string, trace?: string[]): string[] {
   const problems: string[] = [];
   for (const match of text.matchAll(/```step-tool[ \t]*\n([\s\S]*?)(?:```|$)/g)) {
     const body = match[1].trim();
@@ -287,11 +287,23 @@ export function brokenRequests(text: string): string[] {
     try {
       const r = repairToolRequest(JSON.parse(body)).value as any;
       let field = '';
+      let schemaField = false;
       try {
         if (r && LOOP_TOOLS.includes(r.tool)) validateToolRequest(r);
       } catch (error) {
         field = String((error as { field?: unknown }).field || '').slice(0, 120);
+        schemaField = (error as { schemaField?: boolean }).schemaField === true;
       }
+      // Only schema-defined fields can reach a stored trace. Unknown keys may contain a path or task text.
+      trace?.push(
+        !r || !LOOP_TOOLS.includes(r.tool)
+          ? 'unknown tool'
+          : schemaField
+            ? 'invalid field: ' + field
+            : field
+              ? 'unknown field'
+              : 'invalid fields or size limit',
+      );
       problems.push(
         !r || !LOOP_TOOLS.includes(r.tool)
           ? `unknown tool ${JSON.stringify(String(r?.tool ?? '')).slice(0, 60)}`
@@ -300,6 +312,7 @@ export function brokenRequests(text: string): string[] {
             : 'invalid fields or a value over its size limit (input 2000, content 200000 characters, args 30000 or 220000 for large document edits and Sheets value writes)',
       );
     } catch (error) {
+      trace?.push('invalid JSON: syntax error');
       problems.push('invalid JSON: ' + String((error as Error).message).slice(0, 200));
     }
   }
@@ -308,10 +321,12 @@ export function brokenRequests(text: string): string[] {
   const fencedOrTagged = /```step-tool[ \t]*\n/.test(text) || xmlToolRequests(text).length > 0;
   const taken = new Set(fencedOrTagged ? [] : looseRequest(text));
   for (const block of looseBlocks(text))
-    if (!taken.has(block.body))
+    if (!taken.has(block.body)) {
+      trace?.push('request outside a step-tool fence');
       problems.push(
         `request for tool ${JSON.stringify(toolName(block.body))} written outside a step-tool fence was not run: if it is still needed, send it again inside a \`\`\`step-tool fence; never show it in the answer`,
       );
+    }
   return problems;
 }
 export function toolRequests(text: string): ToolRequest[] {
