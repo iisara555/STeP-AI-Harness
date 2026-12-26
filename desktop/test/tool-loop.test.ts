@@ -920,6 +920,11 @@ test('Hermes-style toolRemediationHint covers the codes the host tools throw', (
   assert.match(toolRemediationHint('terminal', 'TOOL_DENIED') || '', /denied by policy.*continue within current permissions/i);
   assert.match(toolRemediationHint('search_files', 'SEARCH_CHANGED') || '', /same arguments and no args\.cursor/i);
   assert.doesNotMatch(toolRemediationHint('search_files', 'SEARCH_CHANGED') || '', /cursor=0/);
+  assert.match(
+    toolRemediationHint('artifact_save', 'ATTACH_UNSUPPORTED') || '',
+    /text files only.*Do not ask again.*doc_create, sheet_create or slides_create/,
+  );
+  assert.match(toolRemediationHint('files', 'ATTACH_UNSUPPORTED') || '', /not supported by this tool\. Do not ask again/);
   // Codes no host tool throws get no hint, rather than advice for a failure that cannot happen.
   for (const unused of ['OLD_STRING_NOT_FOUND', 'PATCH_MISMATCH', 'AMBIGUOUS_MATCH', 'TOOL_TIMEOUT', 'UNKNOWN_CUSTOM_CODE'])
     assert.equal(toolRemediationHint('custom', unused), undefined);
