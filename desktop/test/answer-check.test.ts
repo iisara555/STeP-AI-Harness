@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { WorkService, parseAnswerCheck, type Harness } from '../electron/service';
+import { answerEvidence, EVIDENCE_CUT, type KnowledgeSection } from '../electron/knowledge';
 import { Store } from '../electron/store';
 import type { Connection } from '../src/types';
 const routing: any = await import('../../src/modules/router/service.js');
@@ -20,6 +21,7 @@ function fixture(
   store.put('connection', 'c', { id: 'c', provider: 'openai', model: 'fixture', ready: true, ...connection } as Connection);
   store.put('settings', 'main', { workspace: tmpdir(), team: 'cc' });
   const calls: { prompt: string; system: string; schema: boolean; model: string }[] = [];
+  const script: { answer?: () => string } = {};
   const harness: Harness = {
     root,
     route: (query, opts) => routing.queryStepRouter(query, { autoRoute: true, authorityChecks: true, ...opts }),
@@ -45,6 +47,7 @@ function fixture(
           const checking = /You check an AI answer/.test(context.system || '');
           calls.push({ prompt, system: context.system || '', schema: Boolean(context.jsonSchema), model: c.model });
           if (checking) return typeof checkReply === 'string' ? checkReply : checkReply();
+          if (script.answer) return script.answer();
           context.emit('ติดต่อฝ่ายบุคคลทางอีเมลและโทรศัพท์ภายใน');
           return 'ติดต่อฝ่ายบุคคลทางอีเมลและโทรศัพท์ภายใน';
         },
@@ -52,7 +55,7 @@ function fixture(
     }),
     () => {},
   );
-  return { store, service, calls, session: store.create('c', 'cc') };
+  return Object.assign(script, { store, service, calls, session: store.create('c', 'cc') });
 }
 
 const QUERY = 'ติดต่อฝ่ายบุคคลช่องทางไหน';
@@ -214,4 +217,48 @@ test('on Antigravity, the answer check and the answer stay on the chosen model e
   } finally {
     f.store.close();
   }
+});
+
+test('the check also reads the documents the AI opened itself, as they left the privacy scan', async () => {
+  const f = fixture({
+    answerCheck: () => true,
+    toolLoop: () => true,
+    tools: async () => ({
+      enabled: () => true,
+      check: async () => {},
+      readOnly: () => true,
+      execute: async (request: { args?: { action?: string } }) =>
+        request.args?.action === 'outline'
+          ? { id: 'hr-service-channels', title: 'ช่องทางฝ่ายบุคคล', sections: ['หัวข้อที่ยังไม่ได้อ่าน'] }
+          : { id: 'hr-service-channels', title: 'ช่องทางฝ่ายบุคคล', section: '4.2', text: 'ยื่นคำขอที่เคาน์เตอร์ 7 โทร 081-000-0000' },
+      outgoing: async text => text.replace('081-000-0000', '[ปิดบัง]'),
+    }),
+  });
+  try {
+    const ask = (args: object) => '```step-tool\n' + JSON.stringify({ tool: 'reference', input: 'hr-service-channels', args }) + '\n```';
+    const replies = [ask({ action: 'outline' }), ask({ section: '4.2' }), 'ยื่นคำขอที่เคาน์เตอร์ 7'];
+    f.answer = () => replies.shift() ?? 'ยื่นคำขอที่เคาน์เตอร์ 7';
+    await f.service.run(f.session.id, QUERY, '', true, undefined, 'chat');
+    await f.service.settledChecks();
+    const check = f.calls.find(c => /You check an AI answer/.test(c.system))!;
+    const evidence = check.prompt.slice(0, check.prompt.indexOf('<answer>'));
+    assert.match(evidence, /ยื่นคำขอที่เคาน์เตอร์ 7/);
+    assert.doesNotMatch(check.prompt, /081-000-0000/, 'only the approved text goes to the checker');
+    assert.doesNotMatch(evidence, /หัวข้อที่ยังไม่ได้อ่าน/, 'an outline is not evidence');
+  } finally {
+    f.store.close();
+  }
+});
+
+test('the evidence keeps one copy of a repeated section and cuts only the long documents, saying so', () => {
+  const excerpt = { id: 'a', title: 'เอกสาร ก', heading: '1', text: 'ข้อหนึ่ง', path: 'a.md', score: 0.9 } as KnowledgeSection;
+  const read = (id: string, text: string) => JSON.stringify({ id, title: id, text });
+  const once = answerEvidence([excerpt], [read('a', 'ข้อหนึ่ง\nข้อสอง'), read('a', 'ข้อหนึ่ง\nข้อสอง'), 'ข้อความที่ปิดบังแล้ว']);
+  assert.equal(once.split('ข้อหนึ่ง').length - 1, 1);
+  assert.match(once, /ข้อความที่ปิดบังแล้ว/);
+  assert.ok(!once.includes(EVIDENCE_CUT));
+  const long = answerEvidence([excerpt], [read('b', 'ข'.repeat(900)), read('c', 'ค'.repeat(900))], 1000);
+  assert.match(long, /ข้อหนึ่ง/);
+  assert.equal(long.split(EVIDENCE_CUT).length - 1, 2);
+  assert.ok(long.length < 1200);
 });

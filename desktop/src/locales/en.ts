@@ -4279,6 +4279,8 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'ผลตรวจใต้คำตอบดูเอกสาร STeP ที่ AI เปิดอ่านเองด้วย ไม่เตือนว่า "ไม่พบในเอกสาร" กับคำตอบที่ถูกอีก':
+    'The check under an answer also reads the STeP documents the AI opened itself, so it no longer warns about correct answers.',
   'คำถามเลือก Skill ที่ยังไม่ได้ตอบไม่ยกเลิกงานแล้ว กลับมาตอบในแชตเมื่อไรก็ได้':
     'A Skill question you have not answered no longer cancels the task. Answer it in the chat whenever you are ready.',
   เปิดแอปเร็วขึ้นเมื่อมีแชตจำนวนมาก: 'The app opens faster when you have many chats.',

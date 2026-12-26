@@ -231,19 +231,23 @@ try {
   await expect(scribble).toHaveAttribute('data-kind', 'search');
   await expect(scribble.locator('path.scribble-ink')).toHaveCount(1);
   assert.equal(await scribble.locator('svg').getAttribute('width'), '18');
-  const normalMotion = await scribble
-    .locator('path.scribble-ink')
-    .first()
-    .evaluate(el => {
-      const motion = el.getAnimations()[0];
-      motion.pause();
-      motion.currentTime = 0;
-      const start = getComputedStyle(el).strokeDashoffset;
-      motion.currentTime = 600;
-      const end = getComputedStyle(el).strokeDashoffset;
-      motion.play();
-      return { start, end, duration: parseFloat(getComputedStyle(el).animationDuration), fill: getComputedStyle(el).fill };
-    });
+  // The mark is mounted again when the status line moves on; a mark read in that moment has no animation yet.
+  let normalMotion;
+  await expect(async () => {
+    normalMotion = await scribble
+      .locator('path.scribble-ink')
+      .first()
+      .evaluate(el => {
+        const motion = el.getAnimations()[0];
+        motion.pause();
+        motion.currentTime = 0;
+        const start = getComputedStyle(el).strokeDashoffset;
+        motion.currentTime = 600;
+        const end = getComputedStyle(el).strokeDashoffset;
+        motion.play();
+        return { start, end, duration: parseFloat(getComputedStyle(el).animationDuration), fill: getComputedStyle(el).fill };
+      });
+  }).toPass({ timeout: 5000 });
   assert.notEqual(normalMotion.start, normalMotion.end, 'ink must actually move, not only declare an animation');
   assert.equal(normalMotion.fill, 'none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
