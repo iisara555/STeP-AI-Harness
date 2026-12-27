@@ -7,7 +7,8 @@
 //   node scripts/skill-eval-compare.mjs <skill> [--base <git-ref>] [--cases id,id] [--runs N] [--out report.md]
 //                                               [--record] [--dry-run]
 //
-// Old = SKILL.md at --base (default HEAD); new = the file in the working tree. The model comes from the environment,
+// Old = SKILL.md at --base (default HEAD); new = the file in the working tree. --base none measures a new Skill against
+// no Skill at all: the old answer gets only the plain assistant line, so the report shows what the Skill adds. The model comes from the environment,
 // never the command line: STEP_EVAL_BASE_URL (an OpenAI-compatible or Anthropic API, https, or http on loopback),
 // STEP_EVAL_PROTOCOL (openai | anthropic, default openai), STEP_EVAL_MODEL, STEP_EVAL_KEY, and optionally
 // STEP_EVAL_JUDGE_MODEL (a different grader model is more trustworthy than the one that answers).
@@ -46,15 +47,17 @@ if (!skill) fail(`unknown Skill ${name}`);
 const base = option("base") || "HEAD";
 const runs = Math.min(Math.max(Number(option("runs") || 1), 1), 5);
 const current = readFileSync(join(root, skill.path), "utf8");
-let previous;
-try {
-  previous = execFileSync("git", ["show", `${base}:${skill.path}`], {
-    cwd: root,
-    stdio: ["ignore", "pipe", "pipe"],
-  }).toString();
-} catch {
-  fail(`${skill.path} does not exist at ${base}`);
-}
+const noSkill = base === "none";
+let previous = noSkill ? null : undefined;
+if (!noSkill)
+  try {
+    previous = execFileSync("git", ["show", `${base}:${skill.path}`], {
+      cwd: root,
+      stdio: ["ignore", "pipe", "pipe"],
+    }).toString();
+  } catch {
+    fail(`${skill.path} does not exist at ${base}`);
+  }
 if (previous === current && !option("base"))
   console.warn(
     `! ${skill.path} is unchanged since ${base}: both versions are the same`,
@@ -128,7 +131,9 @@ const ask = async (model, system, prompt) => {
 };
 
 const ANSWER = (skillText) =>
-  `You are STeP's work assistant. Follow this Skill for the request; it is the organization's procedure.\n<skill>\n${skillText}\n</skill>`;
+  skillText === null
+    ? "You are STeP's work assistant."
+    : `You are STeP's work assistant. Follow this Skill for the request; it is the organization's procedure.\n<skill>\n${skillText}\n</skill>`;
 const JUDGE = `You grade one answer against a list of assertions. Judge only what the answer actually contains, not what it
 could have meant. An assertion passes only when the answer clearly satisfies it. Return ONLY JSON:
 {"results":[{"pass":true|false,"why":"short reason"}]} with one result per assertion, in order.`;
@@ -202,7 +207,7 @@ const summary = {
   tokens,
 };
 const markdown = [
-  `# Skill eval: ${name} (${base} → working tree)`,
+  `# Skill eval: ${name} (${noSkill ? "no Skill" : base} → working tree)`,
   "",
   `Model ${answerModel}, grader ${judgeModel}${judgeModel === answerModel ? " (same model: less trustworthy)" : ""}, ${runs} run(s), ${tokens} tokens.`,
   "",

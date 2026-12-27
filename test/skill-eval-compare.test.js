@@ -13,6 +13,7 @@ const repo = resolve(import.meta.dirname, "..");
 const LESSON = "ช่อง Owner ของงานที่ไม่มีผู้รับผิดชอบเขียนว่า รอยืนยัน";
 
 function fakeModel() {
+  const systems = [];
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (chunk) => (body += chunk));
@@ -21,6 +22,7 @@ function fakeModel() {
       const system =
         request.messages.find((m) => m.role === "system")?.content || "";
       const prompt = request.messages.at(-1).content;
+      systems.push(system);
       let text;
       if (system.startsWith("You grade one answer")) {
         const assertions = [...prompt.matchAll(/^\d+\. (.*)$/gm)].map(
@@ -42,6 +44,7 @@ function fakeModel() {
       );
     });
   });
+  server.systems = systems;
   return new Promise((done) =>
     server.listen(0, "127.0.0.1", () => done(server)),
   );
@@ -161,4 +164,63 @@ test("a Skill change is compared old vs new on the same cases, and a worse case 
   );
   assert.equal(missing.code, 1);
   assert.match(missing.out, /set STEP_EVAL_BASE_URL/);
+});
+
+test("--base none measures a new Skill against no Skill at all", async (t) => {
+  const copy = join(await mkdtemp(join(tmpdir(), "step-eval-")), "repo");
+  execFileSync("git", ["worktree", "add", "-q", "--detach", copy, "HEAD"], {
+    cwd: repo,
+  });
+  t.after(() =>
+    execFileSync("git", ["worktree", "remove", "--force", copy], { cwd: repo }),
+  );
+  for (const file of ["scripts/skill-eval-compare.mjs"])
+    await writeFile(join(copy, file), await readFile(join(repo, file)));
+  const server = await fakeModel();
+  t.after(() => server.close());
+  const evalFile = join(copy, "evals/skills/meeting-summary.json");
+  const spec = JSON.parse(await readFile(evalFile, "utf8"));
+  spec.cases.push({
+    id: "lesson-owner",
+    dimension: "regression",
+    team: "ga",
+    prompt: "สรุปประชุมนี้ให้หน่อย ในบันทึกไม่ระบุว่าใครรับผิดชอบงานไหน",
+    expect: { mode: "SKILL", skill: "meeting-summary" },
+    outputAssertions: [LESSON],
+  });
+  await writeFile(evalFile, JSON.stringify(spec, null, 2));
+  await appendFile(
+    join(copy, "skills/pm/meeting-summary/SKILL.md"),
+    "\n## บทเรียนจากการใช้งาน\n\n" + LESSON + "\n",
+  );
+  const result = await run(
+    copy,
+    [
+      "meeting-summary",
+      "--base",
+      "none",
+      "--cases",
+      "lesson-owner",
+      "--out",
+      join(copy, "report.md"),
+    ],
+    {
+      STEP_EVAL_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
+      STEP_EVAL_MODEL: "fake",
+      STEP_EVAL_KEY: "x",
+    },
+  );
+  assert.equal(result.code, 0, result.out);
+  assert.match(result.out, /lesson-owner: old 0% → new 100% \(better\)/);
+  assert.match(
+    await readFile(join(copy, "report.md"), "utf8"),
+    /^# Skill eval: meeting-summary \(no Skill → working tree\)/,
+  );
+  const answers = server.systems.filter(
+    (system) => !system.startsWith("You grade one answer"),
+  );
+  assert.deepEqual(
+    answers.map((system) => system.includes("<skill>")),
+    [false, true],
+  );
 });
