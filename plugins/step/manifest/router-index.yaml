@@ -1328,7 +1328,7 @@ skills:
     processId: market.insight-research
     teams:
       primary: [mi]
-      consumers: [isi, eic, piti, tech-spin, linc]
+      consumers: [isi, eic, piti, tech-spin, linc, cc]
     description: วางหรือทบทวนจุดยืนทางการตลาด (Positioning Brief) ของสินค้าหรือบริการนวัตกรรมของผู้ประกอบการ ลูกค้าเป้าหมายกลุ่มแรก ทางเลือกที่ลูกค้าใช้อยู่ จุดต่างที่พิสูจน์ได้ หลักฐาน และข้อโต้แย้ง
     intent: [create, plan, review, evaluate]
     triggers: [positioning, positioning brief, product positioning, จุดยืนทางการตลาด, จุดยืนสินค้า, วางจุดยืน, วาง positioning, ทำ positioning, icp, ideal customer, ลูกค้าเป้าหมายหลัก, ลูกค้าเป้าหมายควรเป็นใคร, ลูกค้าหลักควรเป็นใคร, ลูกค้าหลักของสินค้า, กลุ่มลูกค้าหลัก, หากลุ่มลูกค้าหลัก, ขายได้ทุกคน, beachhead, จุดต่างจากคู่แข่ง, จุดขายที่ต่าง, differentiation, anti-persona, jobs to be done, four forces, proof points, messaging brief, product marketing]
