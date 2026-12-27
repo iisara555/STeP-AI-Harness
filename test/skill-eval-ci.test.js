@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { changedSkills, runnableCases } from "../scripts/skill-eval-ci.mjs";
@@ -36,4 +36,33 @@ test("without the model secrets the job passes and says why", async () => {
   const r = spawnSync(process.execPath, [join(repo, "scripts/skill-eval-ci.mjs")], { env, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.match(await readFile(summary, "utf8"), /ยังไม่ได้ตั้ง secret/);
+});
+
+test("a Skill the pull request adds is skipped, not failed: there is no old version to compare", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "skill-eval-ci-new-"));
+  const git = (...args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+  git("init", "-q", "-b", "main");
+  git("config", "user.email", "t@example.invalid");
+  git("config", "user.name", "t");
+  await mkdir(join(dir, "scripts"), { recursive: true });
+  await copyFile(join(repo, "scripts/skill-eval-ci.mjs"), join(dir, "scripts/skill-eval-ci.mjs"));
+  git("add", "-A");
+  git("commit", "-qm", "base");
+  await mkdir(join(dir, "skills/cc/brand-new"), { recursive: true });
+  await writeFile(join(dir, "skills/cc/brand-new/SKILL.md"), "# new\n");
+  git("add", "-A");
+  git("commit", "-qm", "add");
+  const summary = join(dir, "summary.md");
+  const env = {
+    PATH: process.env.PATH,
+    GITHUB_STEP_SUMMARY: summary,
+    EVENT: "pull_request",
+    BASE: "main~1",
+    STEP_EVAL_BASE_URL: "http://127.0.0.1:9",
+    STEP_EVAL_MODEL: "fixture",
+    STEP_EVAL_KEY: "fixture",
+  };
+  const r = spawnSync(process.execPath, [join(dir, "scripts/skill-eval-ci.mjs")], { cwd: dir, env, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(await readFile(summary, "utf8"), /brand-new \| ข้าม \(Skill ใหม่/);
 });
