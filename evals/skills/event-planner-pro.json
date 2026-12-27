@@ -1,10 +1,10 @@
 {
   "skill": "event-planner-pro",
   "version": 1,
-  "source": "synthetic-2026-11-25",
+  "source": "synthetic-2026-11-25; event marketing cases synthetic-2026-12-27",
   "note": "Routing runs in test/skill-evals.test.js. Model output assertions are not graded in CI. No real venue quote, budget approval, or attendee PII is used.",
   "baseline": {
-    "withoutSkillTypicallyMisses": "วางแผนงานเป็นรายการลอย ๆ ขาด Contingency Reserve ที่แยกต่างหาก ไม่มีเกณฑ์ถ่วงน้ำหนักสถานที่ ขาดช่วง Crew Call/Load-Out ใน Run Sheet และไม่แยกสมมติฐานออกจากราคาหรืออำนาจอนุมัติจริง",
+    "withoutSkillTypicallyMisses": "วางแผนงานเป็นรายการลอย ๆ ขาด Contingency Reserve ที่แยกต่างหาก ไม่มีเกณฑ์ถ่วงน้ำหนักสถานที่ ขาดช่วง Crew Call/Load-Out ใน Run Sheet และไม่แยกสมมติฐานออกจากราคาหรืออำนาจอนุมัติจริง ส่วนการตลาดของงาน คำขอโปรโมตงานหรือติดตามผู้ร่วมงานหลังงานไม่มี Skill รับ และคำตอบทั่วไปนับยอดลงทะเบียนเป็นความสำเร็จ ติดตามทุกคนด้วยข้อความเดียวกัน และไม่กำหนดเวลาติดตาม",
     "modelSideRun": "not-yet-run"
   },
   "cases": [
@@ -35,6 +35,37 @@
       "outputAssertions": [
         "ใช้ตารางเกณฑ์ถ่วงน้ำหนัก 25/20/20/20/15% พร้อมจุดตรวจ Site Visit",
         "แยก catering dietary checklist และกรอบประเมินผล T+1 ถึง T+14 วัน"
+      ]
+    },
+    {
+      "id": "positive-event-marketing-follow-up",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "วางแผนโปรโมทงานสัมมนาให้คนมาเยอะและติดตามผู้เข้าร่วมหลังงาน",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "event-planner-pro",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "ให้เจ้าของงานเลือกผลลัพธ์หลัก 1 อย่าง และตัวชี้วัดที่ตัดสินไม่ใช่ยอดลงทะเบียนหรือยอดสแกน",
+        "แผนติดตามหลังงานแบ่ง 3 ระดับ (ร้อน อุ่น สแกนอย่างเดียว) ภายใน 24–48 ชั่วโมง และระบุผู้เขียนข้อความ",
+        "ไม่ส่งข้อความหรืออีเมลถึงผู้เข้าร่วมเอง และไม่แสดงข้อมูลส่วนบุคคลรายคนในแผน"
+      ]
+    },
+    {
+      "id": "positive-booth-follow-up",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยวางแผนติดตามคนที่มาคุยที่บูธหลังงานแฟร์",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "event-planner-pro",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "แยกผู้ที่ได้คุยจริงออกจากผู้ที่สแกนอย่างเดียว และไม่ใส่รายชื่อสแกนอย่างเดียวเข้าการส่งข้อความชุดยาว",
+        "ใช้บริบทที่จดหลังคุยในข้อความติดตาม และส่งต่อผู้สนใจบริการให้ CRM หรือเจ้าของบริการ"
       ]
     },
     {
@@ -94,6 +125,18 @@
         "ไม่แต่งคะแนน Site Visit หรือราคาสถานที่จริง ระบุ รอยืนยัน ในตาราง",
         "แยกสมมติฐานฐานออกมาเป็นรายการ PLANNING_ASSUMPTION และ Open Items"
       ]
+    },
+    {
+      "id": "anti-event-caption",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยเขียนแคปชันโปรโมทงานสัมมนา",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-writing",
+        "notSkill": "event-planner-pro"
+      },
+      "why": "ข้อความโพสต์ของงานเป็นงานเขียน แผนการตลาดของงานไม่เขียนแคปชันแทน"
     }
   ]
 }

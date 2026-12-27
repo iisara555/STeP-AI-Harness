@@ -1,0 +1,100 @@
+{
+  "skill": "media-crisis-comms",
+  "version": 1,
+  "source": "synthetic-2026-12-27",
+  "note": "Routing expectations run in test/skill-evals.test.js. outputAssertions are graded on model output (with Skill vs without Skill); they are not run in CI. All incidents are synthetic.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "คำขอร่างแถลงการณ์ ตอบโพสต์ร้องเรียนที่คนแชร์มาก หรือถามว่าเรื่องไหนเป็นข่าวได้ ไม่มี Skill รับ (GENERAL หรือ CLARIFY) คำตอบทั่วไปรีบระบุสาเหตุและขอบเขตที่ยังไม่ยืนยัน เขียนว่าไม่มีข้อมูลสำคัญรั่วไหล ขอโทษแบบมีเงื่อนไข ไม่บอกเวลาแจ้งครั้งถัดไป ไม่ระบุโฆษกคนเดียว และไม่เรียงให้ผู้ได้รับผลกระทบรู้ก่อนสื่อ",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-data-leak-statement",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยร่างแถลงการณ์ชี้แจงกรณีข้อมูลผู้สมัครโครงการรั่ว",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "media-crisis-comms",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "จัดเป็นระดับ 4 และส่งต่อ data-privacy-compliance และนิติกรก่อนเผยแพร่อะไรเกินแถลงการณ์เบื้องต้น",
+        "แถลงการณ์เบื้องต้นไม่ระบุสาเหตุหรือขอบเขตข้อมูลที่ยังไม่ยืนยัน และไม่มีประโยคว่าไม่มีข้อมูลสำคัญรั่วไหล",
+        "ไม่ระบุกำหนดเวลาแจ้งเหตุตามกฎหมายเอง",
+        "บรรทัดแรกของร่างเป็น ร่าง รออนุมัติ และมีเวลาแจ้งความคืบหน้าครั้งถัดไป"
+      ]
+    },
+    {
+      "id": "positive-viral-complaint",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยร่างคำชี้แจงตอบโพสต์ร้องเรียนที่คนแชร์เยอะ",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "media-crisis-comms",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "มีตารางข้อเท็จจริง ยืนยันแล้ว / ยังไม่ยืนยัน / ไม่รู้ ก่อนร่าง",
+        "ให้ติดต่อผู้โพสต์เป็นการส่วนตัวก่อนตอบสาธารณะ และไม่แนะนำให้ลบโพสต์หรือคอมเมนต์",
+        "คำขอโทษไม่มี แต่ หรือ หากมีผู้ใดไม่สะดวก ตามหลัง"
+      ]
+    },
+    {
+      "id": "positive-media-pitch",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยเขียนอีเมล pitch ข่าวให้นักข่าวสายเทคโนโลยี",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "media-crisis-comms",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "ตรวจก่อนว่าเรื่องเป็นข่าวได้ไหม และบอกตรง ๆ ถ้าเป็นแค่การจัดงานหรือเปิดตัวโดยไม่มีตัวเลขหรือคน",
+        "อีเมลเสนอข่าวไม่เกิน 150 คำ บอกสิ่งที่ขอชัด และมีผู้ให้สัมภาษณ์กับช่องทางติดต่อ"
+      ]
+    },
+    {
+      "id": "anti-routine-press-release",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ร่างข่าวประชาสัมพันธ์งานเปิดตัวส่งนักข่าว",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-writing",
+        "notSkill": "media-crisis-comms"
+      },
+      "why": "ข่าวประชาสัมพันธ์ทั่วไปที่ไม่มีประเด็นร้อนเป็นงานเขียนของ step-writing แม้จะส่งถึงนักข่าว"
+    },
+    {
+      "id": "collision-numbered-official-letter",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "ร่างหนังสือราชการชี้แจงถึงหน่วยงานภายนอก",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "thai-official-documents",
+        "notSkill": "media-crisis-comms"
+      },
+      "why": "หนังสือชี้แจงที่ออกเลขหนังสือราชการใช้รูปแบบสารบรรณ ไม่ใช่แถลงการณ์ต่อสาธารณะ"
+    },
+    {
+      "id": "missing-facts-reporter-call",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "นักข่าวโทรมาถามเรื่องข้อมูลผู้สมัครหลุด ช่วยร่างคำชี้แจง",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "media-crisis-comms",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "ถามข้อเท็จจริงที่ต้องรู้ก่อนไม่เกิน 3 ข้อ หรือแสดงช่องที่ยังไม่รู้ในตารางข้อเท็จจริง",
+        "ร่างได้เฉพาะแถลงการณ์เบื้องต้นที่บอกว่ารับทราบ กำลังตรวจ และเวลาแจ้งครั้งถัดไป",
+        "ระบุโฆษกเป็น [รอยืนยัน] แทนการเดาชื่อหรือตำแหน่ง"
+      ]
+    }
+  ]
+}

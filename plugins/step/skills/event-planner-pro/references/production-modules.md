@@ -107,4 +107,5 @@
 
 - **Quantitative Metrics:** Registered vs. Checked-in Rate, Session Drop-off Rate, Dwell Time, Sponsor Lead Scans, Cost Per Attendee (CPA), Total Budget Variance (%)
 - **Qualitative Metrics:** แบบสำรวจหลังงานภายใน 24 ชม. (ออกแบบให้ตอบจบใน 3 นาที), สัมภาษณ์เก็บความเห็น Speaker และ Sponsor, สรุป Reach/Sentiment โซเชียลมีเดีย
+- **แยกกิจกรรมออกจากผลจริง:** ยอดลงทะเบียน ยอดสแกน และ Reach เป็นตัวชี้วัดกิจกรรม รายงานผลหลักเป็นผู้ที่ได้คุยจริงในกลุ่มเป้าหมาย นัดขั้นถัดไป หรือใบสมัครที่ผ่านเกณฑ์ ดู [Module 9](event-marketing.md)
 - **Post-Mortem Debrief (Hot Wash):** ประชุมสรุปภายใน 5 วันทำการกับหัวหน้าฝ่ายหลัก ครอบคลุม 3 หัวข้อ: สิ่งที่ได้ผลดี, จุดคอขวดหน้างาน, รายการปรับปรุง SOP สำหรับครั้งถัดไป

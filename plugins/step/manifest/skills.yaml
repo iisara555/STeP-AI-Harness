@@ -347,18 +347,38 @@ skills:
     process: [creative.event]
     service: [creative-marketing]
     path: skills/creative/event-planner-pro/SKILL.md
-    description: วางแผนจัดงาน Event แบบครบวงจร ตั้งแต่ Event Charter คัดเลือกสถานที่แบบถ่วงน้ำหนัก งบประมาณพร้อม Contingency Reserve ไทม์ไลน์ถอยหลัง Checklists ตาราง Master Run Sheet แผนสำรอง และประเมินผล ROI หลังจบงาน
+    description: วางแผนจัดงาน Event แบบครบวงจร ตั้งแต่ Event Charter คัดเลือกสถานที่แบบถ่วงน้ำหนัก งบประมาณพร้อม Contingency Reserve ไทม์ไลน์ถอยหลัง Checklists ตาราง Master Run Sheet แผนสำรอง การตลาดของงานก่อนและหลังงาน และประเมินผล ROI หลังจบงาน
     governance:
       owner: cc
       reviewer: [qs]
       approvedBy: []
-      reviewedAt: "2026-11-25"
+      reviewedAt: "2026-12-27"
       reviewCycle: { months: 12 }
       lifecycle:
         stage: draft
     references:
       mandatory: [step-writing-rule, human-approval-rule, data-classification-rule]
       optional: [step-brand-ci-guideline]
+
+  media-crisis-comms:
+    owner: cc
+    version: 0.1.0
+    domain: [creative]
+    process: [creative.branding]
+    service: [creative-marketing]
+    path: skills/creative/media-crisis-comms/SKILL.md
+    description: รับมือเรื่องที่กระทบภาพลักษณ์ STeP (โพสต์ร้องเรียนที่คนแชร์มาก ข่าวเชิงลบ ข้อมูลรั่ว อุบัติเหตุ ข้อมูลผิดในสื่อ) ด้วยระดับความรุนแรง แผน 60 นาทีแรก ลำดับช่องทาง และร่างแถลงการณ์รออนุมัติ รวมถึงตรวจว่าเรื่องไหนเป็นข่าวได้และร่างอีเมลเสนอข่าวถึงนักข่าว
+    governance:
+      owner: cc
+      reviewer: [qs]
+      approvedBy: []
+      reviewedAt: "2026-12-27"
+      reviewCycle: { months: 12 }
+      lifecycle:
+        stage: draft
+    references:
+      mandatory: [step-writing-rule, human-approval-rule, data-classification-rule]
+      optional: []
 
   sustainable-event:
     owner: cc
@@ -927,6 +947,26 @@ skills:
         stage: pilot
     references:
       mandatory: [data-classification-rule]
+      optional: []
+
+  innovation-positioning:
+    owner: mi
+    version: 0.1.0
+    domain: [market-intelligence]
+    process: [market.insight-research]
+    service: [creative-marketing, incubation-startup, tech-commercialization]
+    path: skills/pm/innovation-positioning/SKILL.md
+    description: วางหรือทบทวนจุดยืนทางการตลาด (Positioning Brief) ของสินค้าหรือบริการนวัตกรรมของผู้ประกอบการ ลูกค้าเป้าหมายกลุ่มแรก ทางเลือกที่ลูกค้าใช้อยู่ จุดต่างที่ผ่าน Swap Test หลักฐาน ข้อโต้แย้ง และสมมติฐานเสี่ยง โดยติดป้ายระดับหลักฐานทุกบรรทัด
+    governance:
+      owner: mi
+      reviewer: [piti, isi]
+      approvedBy: []
+      reviewedAt: "2026-12-27"
+      reviewCycle: { months: 12 }
+      lifecycle:
+        stage: draft
+    references:
+      mandatory: [data-classification-rule, human-approval-rule]
       optional: []
 
   voice-of-customer:

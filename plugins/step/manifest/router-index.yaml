@@ -457,15 +457,16 @@ skills:
     teams:
       primary: [cc]
       consumers: [crm, eic, imo, nmco, ga]
-    description: วางแผนจัดงาน Event แบบครบวงจร ตั้งแต่ Event Charter คัดเลือกสถานที่แบบถ่วงน้ำหนัก งบประมาณพร้อม Contingency Reserve ไทม์ไลน์ถอยหลัง Checklists ตาราง Master Run Sheet แผนสำรอง และประเมินผล ROI หลังจบงาน
+    description: วางแผนจัดงาน Event แบบครบวงจร ตั้งแต่ Event Charter คัดเลือกสถานที่แบบถ่วงน้ำหนัก งบประมาณพร้อม Contingency Reserve ไทม์ไลน์ถอยหลัง Checklists ตาราง Master Run Sheet แผนสำรอง การตลาดของงานก่อนและหลังงาน และประเมินผล ROI หลังจบงาน
     intent: [create, plan, draft, evaluate]
-    triggers: [event-planner-pro, event planner, event planning, event producer, master run sheet, run sheet, venue selection matrix, weighted venue, contingency reserve, contingency matrix, catering checklist, dietary accommodation, post-event roi, vip green room, crew call, load-in, load-out, วางแผนจัดงาน, แผนจัดงาน, แผนงานอีเวนต์, แผนจัดงานครบวงจร, คัดเลือกสถานที่จัดงาน, เทียบสถานที่จัดงาน, งบประมาณจัดงาน, ไทม์ไลน์ถอยหลังจัดงาน, แผนสำรองหน้างาน, ลิสต์อุปกรณ์หน้างาน]
+    triggers: [event-planner-pro, event planner, event planning, event producer, master run sheet, run sheet, venue selection matrix, weighted venue, contingency reserve, contingency matrix, catering checklist, dietary accommodation, post-event roi, vip green room, crew call, load-in, load-out, วางแผนจัดงาน, แผนจัดงาน, แผนงานอีเวนต์, แผนจัดงานครบวงจร, คัดเลือกสถานที่จัดงาน, เทียบสถานที่จัดงาน, งบประมาณจัดงาน, ไทม์ไลน์ถอยหลังจัดงาน, แผนสำรองหน้างาน, ลิสต์อุปกรณ์หน้างาน, วางแผนโปรโมท, วางแผนโปรโมต, แผนโปรโมทงาน, แผนโปรโมตงาน, ให้คนมางาน, คนลงทะเบียนแล้วไม่มา, ลงทะเบียนแต่ไม่มา, no-show, show-up rate, ติดตามผู้เข้าร่วมหลังงาน, ติดตามผู้ร่วมงาน, ติดตามคนที่มาคุย, ออกบูธ, ออกบูธงานแฟร์, คุ้มไหมที่จะออกบูธ, event marketing, การตลาดของงาน]
     paths: ["**/event-plan*/**", "**/venue-matrix/**", "**/production-plan/**"]
     fileTypes: [pdf, xlsx, csv, docx, md]
     requires: [event_goal, audience_profile, budget_or_pax]
     scope:
       allow:
         - สร้าง Event Charter, Weighted Venue Selection Matrix, กรอบงบประมาณแบบ PLANNING_ASSUMPTION, Backward Timeline, Master Run Sheet, AV/Catering/VIP Checklists, แผนสำรอง และกรอบ ROI
+        - วางแผนการตลาดของงาน ก่อนงาน ระหว่างงาน และติดตามผู้ร่วมงานหลังงาน 3 ระดับ แยกตัวชี้วัดกิจกรรมออกจากผลจริง
       escalate:
         event_concept_and_zoning:
           skill: event-concept
@@ -482,6 +483,9 @@ skills:
         pii_attendee_list:
           skill: data-privacy-compliance
           description: เอกสารมีรายชื่อ เบอร์โทร เลขบัตร หรือข้อมูลแพ้อาหารส่วนบุคคล
+        event_promo_copy:
+          skill: step-writing
+          description: ต้องการเขียนโพสต์ แคปชัน หรือข่าวประชาสัมพันธ์ของงาน
       human_only:
         budget_and_contract_approval:
           role: authorized-signatory
@@ -491,6 +495,54 @@ skills:
           role: authorized-signatory
           authority: official-signing
           description: ลำดับเกียรติ การเชิญ VIP การส่งข้อความจริงถึงผู้เข้าร่วม และคำสั่งด้านความปลอดภัยหน้างาน
+
+  - name: media-crisis-comms
+    cluster: market-creative
+    domain: creative
+    processId: creative.branding
+    teams:
+      primary: [cc]
+      consumers: [crm, ga, ifu, sit]
+    description: รับมือเรื่องที่กระทบภาพลักษณ์ STeP และติดต่อสื่อ ระดับความรุนแรง แผน 60 นาทีแรก ลำดับช่องทาง ร่างแถลงการณ์รออนุมัติ ตรวจว่าเรื่องไหนเป็นข่าวได้ และร่างอีเมลเสนอข่าวถึงนักข่าว
+    intent: [create, draft, plan, review, triage]
+    triggers: [ภาวะวิกฤต, วิกฤตภาพลักษณ์, crisis communication, crisis comms, จัดการวิกฤต, สื่อสารภาวะวิกฤต, ดราม่า, โดนดราม่า, โพสต์ด่า, โพสต์ร้องเรียน, ร้องเรียนในเฟซบุ๊ก, คนแชร์เยอะ, ยอดแชร์เยอะ, ไวรัล, กระแสลบ, ข่าวเชิงลบ, ข่าวลบ, แถลงการณ์, แถลงการณ์ชี้แจง, ร่างแถลงการณ์, ชี้แจงต่อสาธารณะ, holding statement, คำชี้แจง, ข้อมูลรั่ว, ข้อมูลหลุด, แก้ข่าว, ข่าวผิด, นักข่าวโทรมา, นักข่าวถาม, สื่อถาม, เป็นข่าวได้ไหม, ส่งให้นักข่าว, เสนอข่าว, pitch ข่าว, pitch นักข่าว, media pitch, press pitch, เสนอข่าวต่อสื่อ, ติดต่อสื่อมวลชน, media kit, press kit, ชุดข้อมูลสำหรับสื่อ]
+    paths: ["**/crisis/**", "**/press/**", "**/media-relations/**"]
+    fileTypes: [md, docx, txt, png]
+    requires: [incident_facts_or_story]
+    scope:
+      allow:
+        - จัดตารางข้อเท็จจริง ยืนยันแล้ว / ยังไม่ยืนยัน / ไม่รู้ และเสนอระดับความรุนแรง 1–4
+        - วางแผน 60 นาทีแรก ลำดับช่องทาง และร่างแถลงการณ์เบื้องต้น ฉบับเต็ม และแนวทางตอบภายใน ติดป้ายร่าง รออนุมัติ
+        - ตรวจว่าเรื่องเป็นข่าวได้ไหม เลือกมุมข่าว และร่างอีเมลเสนอข่าวไม่เกิน 150 คำ
+      escalate:
+        personal_data_incident:
+          skill: data-privacy-compliance
+          description: ข้อมูลส่วนบุคคลรั่วหรือสงสัยว่ารั่ว และหน้าที่แจ้งเหตุตามกฎหมาย
+        individual_customer_reply:
+          skill: customer-support-faq-triage
+          description: ตอบคำถามหรือข้อร้องเรียนของลูกค้ารายคนผ่านช่องทางบริการ
+        routine_press_release:
+          skill: step-writing
+          description: เขียนข่าวประชาสัมพันธ์ฉบับเต็มหรือแคปชันทั่วไปที่ไม่มีประเด็นร้อน
+        numbered_official_letter:
+          skill: thai-official-documents
+          description: แถลงการณ์หรือหนังสือที่ต้องออกเลขหนังสือราชการ
+        process_failure:
+          skill: ncr-capa
+          description: ปัญหาที่เป็นข้อบกพร่องของระบบงานและต้องแก้ไขป้องกัน
+      human_only:
+        official_public_statement:
+          role: authorized-signatory
+          authority: official-signing
+          description: การเผยแพร่แถลงการณ์หรือคำชี้แจงในนามองค์กร และการกำหนดโฆษก
+        admission_and_legal_duty:
+          role: human-legal-officer
+          authority: legal-advice
+          description: การยอมรับความผิด การระบุสาเหตุในเรื่องที่อาจมีคดีความ และหน้าที่แจ้งเหตุตามกฎหมาย
+        send_or_post:
+          role: requesting-employee
+          authority: external-submission
+          description: การส่งอีเมลถึงนักข่าว โพสต์ หรือลบโพสต์และคอมเมนต์จริง
 
   - name: sustainable-event
     cluster: market-creative
@@ -1272,6 +1324,40 @@ skills:
         - ใช้ NSP/NSTIS เป็น discovery source เมื่อ registry ภายในไม่พอ
       escalate: {}
       human_only: {}
+
+  - name: innovation-positioning
+    cluster: market-creative
+    domain: market-intelligence
+    processId: market.insight-research
+    teams:
+      primary: [mi]
+      consumers: [isi, eic, piti, tech-spin, linc, cc]
+    description: วางหรือทบทวนจุดยืนทางการตลาด (Positioning Brief) ของสินค้าหรือบริการนวัตกรรมของผู้ประกอบการ ลูกค้าเป้าหมายกลุ่มแรก ทางเลือกที่ลูกค้าใช้อยู่ จุดต่างที่พิสูจน์ได้ หลักฐาน และข้อโต้แย้ง
+    intent: [create, plan, review, evaluate]
+    triggers: [positioning, positioning brief, product positioning, จุดยืนทางการตลาด, จุดยืนสินค้า, วางจุดยืน, วาง positioning, ทำ positioning, icp, ideal customer, ลูกค้าเป้าหมายหลัก, ลูกค้าเป้าหมายควรเป็นใคร, ลูกค้าหลักควรเป็นใคร, ลูกค้าหลักของสินค้า, กลุ่มลูกค้าหลัก, หากลุ่มลูกค้าหลัก, ขายได้ทุกคน, beachhead, จุดต่างจากคู่แข่ง, จุดขายที่ต่าง, differentiation, anti-persona, jobs to be done, four forces, proof points, messaging brief, product marketing]
+    paths: ["**/positioning/**", "**/product-marketing/**", "**/gtm/**"]
+    fileTypes: [md, docx, pdf, xlsx]
+    requires: [product_description, target_customer_guess]
+    scope:
+      allow:
+        - ถามข้อมูลทีละหัวข้อและร่าง Positioning Brief 12 หัวข้อ พร้อมป้ายระดับหลักฐานทุกบรรทัด
+        - เสนอกลุ่มเป้าหมายกลุ่มแรก 2–3 ทางพร้อมเกณฑ์เทียบ และ Anti-persona
+        - ทำ Swap Test กับจุดต่างและสรุปสมมติฐานเสี่ยงพร้อมวิธีพิสูจน์
+      escalate:
+        problem_not_validated:
+          skill: startup-discovery
+          description: ยังไม่มีหลักฐานว่าลูกค้ามีปัญหานี้จริง ต้องทำ VPC หรือสัมภาษณ์ลูกค้า
+        fresh_competitor_signal:
+          skill: market-signal-radar
+          description: ต้องการข้อมูลคู่แข่งหรือเทรนด์ล่าสุดที่มีวันที่
+        feedback_synthesis:
+          skill: voice-of-customer
+          description: มี feedback หรือ survey จำนวนมากที่ต้องสังเคราะห์ก่อน
+      human_only:
+        positioning_choice:
+          role: business-owner
+          authority: entrepreneur-commitment
+          description: การเลือกกลุ่มเป้าหมาย ราคา และจุดยืนที่จะใช้จริงของกิจการ
 
   - name: market-signal-radar
     cluster: market-creative
