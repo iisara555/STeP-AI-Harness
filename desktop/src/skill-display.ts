@@ -52,7 +52,7 @@ const THAI_NAMES: Record<string, string> = {
   'media-crisis-comms': 'สื่อสารภาวะวิกฤตและติดต่อสื่อ',
   'presentation-design': 'ออกแบบงานนำเสนอ',
   'step-image-prompt': 'เขียน Prompt สร้างภาพ',
-  'underdog-creative-ops': 'ปฏิบัติการครีเอทีฟและบรีฟกราฟิก (Underdog Ops)',
+  'step-copywriting': 'เขียนคำโฆษณาและคิดแคมเปญ',
   'assumption-challenger': 'ทดสอบสมมติฐาน',
   'decision-memo': 'บันทึกประกอบการตัดสินใจ',
   'entrepreneur-annual-goal': 'ตั้งเป้ารายได้ผู้ประกอบการรายปี',

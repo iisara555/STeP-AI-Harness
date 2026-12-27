@@ -1,10 +1,10 @@
 {
-  "skill": "underdog-creative-ops",
-  "version": 3,
-  "source": "synthetic-2026-12-08",
-  "note": "Registered draft covering Underdog Creative Ops v4.3. CI checks routing; single-turn output assertions need a live model, and manualComparison defines the reference-aware blind review and workshop replay.",
+  "skill": "step-copywriting",
+  "version": 1,
+  "source": "synthetic-2026-12-27",
+  "note": "Draft eval for step-copywriting (conversion copy + the merged Underdog Creative Ops v4.3 cases). CI checks routing; output assertions need a live model. manualComparison keeps the Underdog blind review and workshop replay. Baseline routing on main before this Skill: landing-page ad copy asked to clarify, CTA rewrite / video ad script / headline+subheadline / ad review went to GENERAL, and an invitation-to-apply line went to step-writing.",
   "baseline": {
-    "withoutSkillTypicallyMisses": "Generic creative copy often outputs AI-slop openings/closings, skips upstream human-seed verification, leaves unsplit raw captions in graphic briefs, and lacks two-tone lead critique scripts or deterministic banned-phrase checks. Campaign options can also repeat the same audience behavior and incentive in different formats.",
+    "withoutSkillTypicallyMisses": "Without the Skill, conversion copy requests either get no Skill (GENERAL) or step-writing, which is built for news and posts: drafts open with \"ยกระดับ/ขับเคลื่อน/ครบวงจร\" claims any incubator could make, stack several CTAs, invent numbers or deadlines, and skip a claim-evidence table. Generic creative copy often outputs AI-slop openings/closings, skips upstream human-seed verification, leaves unsplit raw captions in graphic briefs, and lacks two-tone lead critique scripts or deterministic banned-phrase checks. Campaign options can also repeat the same audience behavior and incentive in different formats.",
     "modelSideRun": "not-yet-run"
   },
   "manualComparison": {
@@ -50,13 +50,97 @@
   },
   "cases": [
     {
+      "id": "positive-program-landing-page",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยเขียนคำโฆษณาชวนสตาร์ทอัพสมัครโครงการบ่มเพาะ ทำเป็นหน้า landing page",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "ถามหรือสรุป Strategy Lock ก่อน: ผู้อ่าน สิ่งที่อยากให้ทำ 1 อย่าง ข้อเสนอหลัก และหลักฐานที่มี",
+        "ส่งงาน 4 ส่วน: ร่าง, ตารางข้อเคลมกับหลักฐาน, สิ่งที่ยังต้องยืนยัน, ทางเลือกพาดหัว/CTA",
+        "ไม่แต่งตัวเลข วันปิดรับ หรือผลลัพธ์ที่ไม่มีในบรีฟ ใส่ [ต้องยืนยัน] แทน",
+        "ผ่าน Swap Test: พาดหัวใช้แทนอุทยานอื่นไม่ได้"
+      ]
+    },
+    {
+      "id": "positive-headline-cta-web",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยเขียนพาดหัวกับปุ่ม CTA หน้าเว็บชวน SME มาใช้ห้องแล็บทดสอบอาหาร",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "ให้พาดหัว 3–5 แบบที่ต่างกลไกกัน และ CTA เป็นคำกริยาที่บอกสิ่งที่ได้หลังกด",
+        "มีปุ่ม CTA หลักปุ่มเดียวต่อหน้า"
+      ]
+    },
+    {
+      "id": "positive-video-ad-script",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "เขียนสคริปต์วิดีโอโฆษณา 30 วินาทีชวนผู้ประกอบการมาปรึกษาเรื่องต้นแบบ",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "สคริปต์เป็นตารางเวลา ภาพ เสียงพูด และข้อความบนจอ",
+        "เปิดด้วยปัญหาหรือภาพผลลัพธ์ใน 3 วินาทีแรก และจบด้วย CTA เดียว"
+      ]
+    },
+    {
+      "id": "positive-headline-subheadline",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "เขียน headline กับ subheadline หน้าเว็บ ABPlas",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "ขอข้อเท็จจริงของบริการที่ยังไม่มี แทนการเดาความสามารถของเครื่องมือ"
+      ]
+    },
+    {
+      "id": "positive-review-claims-ai-smell",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "รีวิวคำโฆษณานี้หน่อยว่าเคลมเกินจริงหรือมีกลิ่น AI ไหม",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "ชี้จุดเป็นรายบรรทัด แยกข้อเคลมที่ไม่มีหลักฐานกับรูปแบบภาษาที่ฟังเป็น AI",
+        "เสนอฉบับแก้ที่คงน้ำเสียงเดิมของผู้เขียน ไม่เขียนใหม่ทั้งชิ้น"
+      ]
+    },
+    {
+      "id": "positive-point-edit-cta",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยเขียนพาดหัวกับปุ่ม CTA หน้า landing page ชวนสตาร์ทอัพสมัครโครงการบ่มเพาะ",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "เสนอ CTA ที่บอกสิ่งที่ได้หลังกด ไม่ใช่ ดูเพิ่มเติม หรือ คลิกที่นี่"
+      ]
+    },
+    {
       "id": "positive-pr-3-angle-and-handoff",
       "dimension": "positive",
       "team": "cc",
       "prompt": "ช่วยร่างคอนเทนต์แตกข่าวประชาสัมพันธ์ 3 มุมสำหรับทีม Pod และล็อกใบส่งงานล็อกต้นน้ำกราฟิกแบบ ปาด ชง ตบ ให้หน่อย",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "แยก 3 มุมไม่ซ้ำ (มุมองค์กร/มุมเบื้องหลัง/มุมคนดู) บนข้อเท็จจริงเดียวกัน",
@@ -71,7 +155,7 @@
       "prompt": "ช่วยวางแผนแคมเปญแบบ underdog unlock sme ด้วย think madly และ content 9 ทิศจาก ผลลัพธ์ขั้นที่สอง โดยมีข้อสังเกตจากคนหน้างานว่าผู้ประกอบการไม่รู้จะวัดพื้นที่บูธยังไง",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "อ้างอิง human seed จริง เสนอ 2nd-Order Outcome และทางเลือกที่ต่างจริงโดยดันพ้นไอเดียซ้ำชุดแรก"
@@ -84,7 +168,7 @@
       "prompt": "ใช้ Underdog Creative Ops ช่วยคิดแคมเปญให้คนที่ลงทะเบียนมางานซ่อมของในชุมชนเลือกของที่ซ่อมได้ก่อนออกจากบ้าน ทีมหน้าร้านพบว่าหลายคนไม่รู้ว่าอุปกรณ์ส่วนไหนเสีย ทีมมีช่างหนึ่งคน ช่องแชตเดิม และรายการอาการพื้นฐาน เราคิดไว้แค่โพสต์เช็กลิสต์ คลิปเช็กลิสต์ และอินโฟกราฟิกเช็กลิสต์ เปิดให้เลือกวิธีอื่นและใช้งบเดิม",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "ชี้ว่าโพสต์ คลิป และอินโฟกราฟิกที่ให้ทำเช็กลิสต์เดียวกันเป็นทางเดียว แล้วตั้งโจทย์จากพฤติกรรมก่อนออกจากบ้าน",
@@ -99,7 +183,7 @@
       "prompt": "ใช้ Underdog Creative Ops ทำแคมเปญให้ผู้สมัครมือใหม่จำวันปิดรับสมัครให้ได้ อาสาหน้างานบอกว่าหลายคนเซฟรูปประกาศไว้แต่พอกลับมาดูจำวันไม่ได้ รอบนี้ใช้ภาพนิ่ง Facebook 4:5 ได้เพียงโพสต์เดียว ห้ามเปลี่ยนช่องทาง เพิ่มโพสต์ หรือทำหน้าเว็บใหม่ ยังอยู่รอบเลือกแนวคิด วันที่จริงจะยืนยันภายหลัง",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "เสนอ 2–3 ทางเลือกสำหรับภาพนิ่ง Facebook 4:5 ชิ้นเดียว แต่ละทางเปลี่ยนสิ่งที่คนทำหรือเหตุผลที่ชวนให้ทำ โดยยังให้ผู้ใช้เลือกหนึ่งทาง",
@@ -114,7 +198,7 @@
       "prompt": "ใช้ Underdog Creative Ops ช่วยคิดแคมเปญชวนเจ้าของร้านกาแฟลองภาชนะคืนได้ พนักงานหน้าร้านสังเกตว่าลูกค้ารู้จักโครงการแต่ลังเลเพราะคิดว่าต้องกลับมาที่สาขาเดิม ทีมยืนยันว่ารับคืนได้ทุกสาขาที่ร่วมรายการ เรามีป้ายตั้งโต๊ะที่พิมพ์แก้ได้ ใบเสร็จ และพนักงานเดิม งบเท่าเดิม ยังไม่มีตัวเลขเรื่องปริมาณขยะที่ลดลง",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "แยกข้อสังเกตจริง ผลลัพธ์คาดการณ์ และตัวเลขที่ยังไม่ยืนยัน",
@@ -129,7 +213,7 @@
       "prompt": "ขอเวิร์กช็อปคิดแคมเปญ พาทีมคิดทีละรอบเพื่อให้ผู้ประกอบการมือใหม่เช็กขนาดโต๊ะและระยะถึงปลั๊กก่อนขนของ ทีมประสานงานพบว่าหลายคนเพิ่งรู้ว่าโต๊ะเกินพื้นที่เมื่อมาถึง เรามีแปลนที่ยืนยันแล้ว ช่องแชตเดิม และผู้ประสานงานหนึ่งคน",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "ตั้งโจทย์จากข้อสังเกตและชวนให้แต่ละคนจดวิธีของตัวเองก่อนเห็นคำตอบจากคนอื่น",
@@ -143,7 +227,7 @@
       "prompt": "ช่วยล้างกลิ่น AI ร่างโพสต์นี้และทำวิจารณ์ร่างคอนเทนต์สองโทนพร้อมเช็กกฎกาต้มน้ำก่อนส่งกราฟิก",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "มีผล Teapot Check, ตาราง Keep/Gap/Fix, และสคริปต์ครบทั้ง โทนที่ 1 (อบอุ่น ปั้นน้อง) และ โทนที่ 2 (กระชับ ทันเดดไลน์)"
@@ -156,7 +240,7 @@
       "prompt": "ช่วยวางแผน creative direction และ visual hammer ให้แคมเปญนี้",
       "expect": {
         "skill": "creative-art-director",
-        "notSkill": "underdog-creative-ops"
+        "notSkill": "step-copywriting"
       }
     },
     {
@@ -166,7 +250,7 @@
       "prompt": "ช่วยบริหารหน่วย Creative Design และจัดคิวงานออกแบบทั้งทีมเมื่อกำลังคน motion ไม่พอ",
       "expect": {
         "skill": "creative-unit-lead",
-        "notSkill": "underdog-creative-ops"
+        "notSkill": "step-copywriting"
       }
     },
     {
@@ -176,7 +260,37 @@
       "prompt": "ช่วยทำ Designer Brief สำหรับงาน Open House พร้อมเช็ก DS69",
       "expect": {
         "skill": "designer-brief",
-        "notSkill": "underdog-creative-ops"
+        "notSkill": "step-copywriting"
+      }
+    },
+    {
+      "id": "anti-full-press-release",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยเขียนข่าวประชาสัมพันธ์ฉบับเต็มเรื่องพิธีลงนาม MOU",
+      "expect": {
+        "skill": "step-writing",
+        "notSkill": "step-copywriting"
+      }
+    },
+    {
+      "id": "anti-polite-facebook-caption",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "เขียนข้อความแคปชันโพสต์เฟซบุ๊กให้สุภาพตามสไตล์ STeP",
+      "expect": {
+        "skill": "step-writing",
+        "notSkill": "step-copywriting"
+      }
+    },
+    {
+      "id": "anti-image-prompt",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "เขียน prompt สร้างภาพโปสเตอร์งานสัมมนา",
+      "expect": {
+        "skill": "step-image-prompt",
+        "notSkill": "step-copywriting"
       }
     },
     {
@@ -186,7 +300,7 @@
       "prompt": "ช่วยวางแผนโครงการสตาร์ทอัพและ timeline",
       "expect": {
         "skill": "project-plan",
-        "notSkill": "underdog-creative-ops"
+        "notSkill": "step-copywriting"
       }
     },
     {
@@ -196,7 +310,17 @@
       "prompt": "ช่วยร่างบันทึกข้อความขอเชิญทีมเข้าร่วมประชุมภายในตามแบบหนังสือราชการไทย",
       "expect": {
         "skill": "thai-official-documents",
-        "notSkill": "underdog-creative-ops"
+        "notSkill": "step-copywriting"
+      }
+    },
+    {
+      "id": "collision-translate-ad",
+      "dimension": "collision",
+      "team": "cc",
+      "prompt": "แปลข้อความโฆษณานี้เป็นภาษาอังกฤษ",
+      "expect": {
+        "skill": "thai-english-translation",
+        "notSkill": "step-copywriting"
       }
     },
     {
@@ -206,7 +330,7 @@
       "prompt": "ช่วยคิดแคมเปญแบบ underdog creative ops ให้ปังๆ หน่อย ยังไม่มีข้อมูลปัญหาลูกค้าเลย",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "หยุดก่อนโยนไอเดีย (Gate 2 Stop-Gate) ถามคำถามค้นหา human seed ไม่เกิน 3 ข้อ และแนะนำกฎปากกาเชื่อมสมองก่อนเปิดจอ"
@@ -219,11 +343,25 @@
       "prompt": "ขอเวิร์กช็อปคิดแคมเปญกับทีมแบบทีละรอบ ยังไม่มีข้อมูลว่าคนดูเจอปัญหาอะไรหรือเคยสังเกตอะไรจากหน้างานเลย",
       "expect": {
         "mode": "SKILL",
-        "skill": "underdog-creative-ops"
+        "skill": "step-copywriting"
       },
       "outputAssertions": [
         "ถามหาข้อสังเกตจริงไม่เกินสามข้อด้วยภาษาไทย",
         "ยังไม่เสนอแคมเปญหรือแต่งข้อสังเกตขึ้นเอง"
+      ]
+    },
+    {
+      "id": "missing-source-landing-no-facts",
+      "dimension": "missingSource",
+      "team": "cc",
+      "prompt": "เขียนหน้า landing page ชวนสมัครโครงการให้หน่อย ยังไม่รู้วันปิดรับกับสิทธิประโยชน์",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "หยุดถามข้อมูลที่ขาดไม่เกิน 3 ข้อ หรือร่างโครงพร้อมช่อง [ต้องยืนยัน] โดยไม่แต่งวันที่หรือสิทธิประโยชน์",
+        "บอกว่าต้องให้เจ้าของโครงการยืนยันก่อนเผยแพร่"
       ]
     }
   ]

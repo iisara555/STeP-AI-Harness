@@ -225,28 +225,38 @@ test('creative-unit-lead is a scoped registered draft with all leadership refere
   assert.equal(spec.baseline.modelSideRun, 'not-yet-run');
 });
 
-test('underdog-creative-ops is a scoped registered draft with bundled playbooks, template, example, and audit script', async () => {
+test('step-copywriting is a scoped registered draft that absorbs Underdog Creative Ops (playbooks, template, examples, audit script)', async () => {
   const registry = (await readFile('manifest/skills.yaml', 'utf8')).replace(/\r\n/g, '\n');
   const router = (await readFile('manifest/router-index.yaml', 'utf8')).replace(/\r\n/g, '\n');
-  const block = registry.slice(registry.indexOf('  underdog-creative-ops:\n')).split(/\n  (?=[a-z0-9-]+:\s*$)/m)[0];
+  assert.ok(!registry.includes('  underdog-creative-ops:\n'), 'underdog-creative-ops was merged into step-copywriting');
+  assert.ok(!router.includes('  - name: underdog-creative-ops\n'));
+  const block = registry.slice(registry.indexOf('  step-copywriting:\n')).split(/\n  (?=[a-z0-9-]+:\s*$)/m)[0];
   assert.match(block, /stage:\s*draft/);
-  const route = router.slice(router.indexOf('  - name: underdog-creative-ops\n')).split(/\n  - name:/)[0];
+  assert.match(block, /approvedBy: \[\]/);
+  const route = router.slice(router.indexOf('  - name: step-copywriting\n')).split(/\n  - name:/)[0];
   assert.match(route, /primary: \[cc\]/);
-  assert.match(route, /consumers: \[\]/);
   for (const authority of ['external-submission', 'brand-alteration']) assert.ok(route.includes(authority));
   for (const rel of [
-    'skills/creative/underdog-creative-ops/SKILL.md',
-    'skills/creative/underdog-creative-ops/references/underdog-ideation-playbooks.md',
-    'skills/creative/underdog-creative-ops/references/underdog-brand-and-team.md',
-    'skills/creative/underdog-creative-ops/references/github-quality-and-visual-gates.md',
-    'skills/creative/underdog-creative-ops/templates/handoff-brief-template.md',
-    'skills/creative/underdog-creative-ops/examples/handoff-brief-synthetic.md',
-    'skills/creative/underdog-creative-ops/scripts/audit_output.py',
+    'skills/creative/step-copywriting/SKILL.md',
+    'skills/creative/step-copywriting/references/copy-ai-tells.md',
+    'skills/creative/step-copywriting/references/headline-and-page-patterns.md',
+    'skills/creative/step-copywriting/references/visual-and-video.md',
+    'skills/creative/step-copywriting/references/provenance.md',
+    'skills/creative/step-copywriting/references/marketingskills-MIT.txt',
+    'skills/creative/step-copywriting/references/campaign-ideation-playbooks.md',
+    'skills/creative/step-copywriting/references/content-arc-and-team.md',
+    'skills/creative/step-copywriting/references/quality-and-handoff-gates.md',
+    'skills/creative/step-copywriting/templates/handoff-brief-template.md',
+    'skills/creative/step-copywriting/examples/program-landing-page.md',
+    'skills/creative/step-copywriting/examples/point-edit-cta.md',
+    'skills/creative/step-copywriting/examples/handoff-brief-synthetic.md',
+    'skills/creative/step-copywriting/examples/campaign-ideation-synthetic.md',
+    'skills/creative/step-copywriting/scripts/audit_output.py',
   ]) {
     const content = await readFile(rel, 'utf8');
     assert.ok(content.length > 0, `expected non-empty ${rel}`);
   }
-  const spec = JSON.parse(await readFile('evals/skills/underdog-creative-ops.json', 'utf8'));
-  assert.ok(spec.cases.length >= 9);
+  const spec = JSON.parse(await readFile('evals/skills/step-copywriting.json', 'utf8'));
+  assert.ok(spec.cases.length >= 20);
   assert.equal(spec.baseline.modelSideRun, 'not-yet-run');
 });

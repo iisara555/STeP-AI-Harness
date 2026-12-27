@@ -86,7 +86,7 @@ export const QUALIFIED_INTENT_RULES = [
     intent: 'creative-ideation',
     any: ['เวิร์กช็อปคิดแคมเปญ'],
     allAny: [
-      ['underdog-creative-ops', 'underdog creative ops'],
+      ['step-copywriting', 'underdog-creative-ops', 'underdog creative ops'],
       ['คิดแคมเปญ', 'ทำแคมเปญ', 'วางแผนแคมเปญ'],
     ],
   },
@@ -109,6 +109,15 @@ export const QUALIFIED_INTENT_RULES = [
     allAny: [
       ['แปลเป็น', 'แปลไทย', 'แปลอังกฤษ', 'แปลข้อความ', 'แปลอีเมล', 'แปลเอกสาร', 'แปลบันทึกข้อความ', 'แปลหนังสือราชการ', 'ตรวจคำแปล', 'translate', 'translation'],
       ['ไทย', 'อังกฤษ', 'thai', 'english'],
+    ],
+  },
+  // Copy that asks the reader to do one thing (ad, landing page, headline, CTA).
+  // Placed after translation so "แปลข้อความโฆษณา" stays a translation request.
+  {
+    intent: 'copywriting',
+    allAny: [
+      ['คำโฆษณา', 'ข้อความโฆษณา', 'ad copy', 'copywriting', 'landing page', 'แลนดิ้งเพจ', 'สคริปต์โฆษณา', 'สคริปต์วิดีโอโฆษณา'],
+      ['เขียน', 'ร่าง', 'อยากได้', 'ขอ', 'ช่วย', 'ปรับ', 'รีวิว', 'ตรวจ', 'ทำ'],
     ],
   },
   // Booking on the organization calendar (calendar@step.cmu.ac.th), finding a

@@ -703,7 +703,7 @@ skills:
     wildcardReason: "all teams produce internal or external organizational communication"
     description: ตรวจทานสำนวนภาษาไทยสำหรับสื่อสารองค์กร สุภาพ กระชับ ถูกต้องตามกติกา STeP
     intent: [social-writing, review, create]
-    triggers: [ตรวจสำนวน, ปรับคำ, สำนวน, คำพูด, ปรับข้อความ, เขียนข้อความ, ข้อความประชาสัมพันธ์, ให้สุภาพ, สุภาพขึ้น, สุภาพพอไหม, สุภาพไหม, tone, writing, ภาษาไทย, แคปชัน, แคปชั่น, เขียนแคปชั่น, แคปชั่นเฟซบุ๊ก, เขียนโพสต์เฟซบุ๊ก, social post, caption, copy writing, ตรวจภาษา, โพสต์เฟซบุ๊ก, คำผิด, ตรวจคำผิด, พิสูจน์อักษร, สะกดผิด, โพสต์, ข่าวประชาสัมพันธ์]
+    triggers: [ตรวจสำนวน, ปรับคำ, สำนวน, คำพูด, ปรับข้อความ, เขียนข้อความ, ข้อความประชาสัมพันธ์, ให้สุภาพ, สุภาพขึ้น, สุภาพพอไหม, สุภาพไหม, tone, writing, ภาษาไทย, แคปชัน, แคปชั่น, เขียนแคปชั่น, แคปชั่นเฟซบุ๊ก, เขียนโพสต์เฟซบุ๊ก, social post, caption, ตรวจภาษา, โพสต์เฟซบุ๊ก, คำผิด, ตรวจคำผิด, พิสูจน์อักษร, สะกดผิด, โพสต์, ข่าวประชาสัมพันธ์]
     paths: ["**/*.md", "**/*.docx", "**/*.txt"]
     fileTypes: [md, docx, txt]
     requires: [draft_text]
@@ -1059,23 +1059,23 @@ skills:
           authority: brand-alteration
           description: การอนุมัติดัดแปลง CI หรือ Brand Identity อย่างเป็นทางการ
 
-  - name: underdog-creative-ops
+  - name: step-copywriting
     cluster: market-creative
     domain: creative
     processId: creative.branding
     teams:
       primary: [cc]
-      consumers: []
-    description: คิดแคมเปญแบบรอบเดียวหรือเวิร์กช็อปทีมด้วย Underdog Unlock SME แตกคอนเทนต์ ปาด-ชง-ตบ แตกข่าว PR 3 มุม ล้างกลิ่น AI ภาษาไทย และล็อกใบส่งงานกราฟิกต้นน้ำ
-    intent: [creative-ideation, create, review, plan]
-    triggers: [underdog-creative-ops, underdog creative ops, underdog unlock sme, think madly, content 9 ทิศ, ปาด ชง ตบ, ปาด-ชง-ตบ, กฎกาต้มน้ำ, ผลลัพธ์ขั้นที่สอง, 2nd-order outcome, ล้างกลิ่น ai, anti-ai-slop, grill-me บรีฟ, แตกข่าว pr 3 มุม, แตกข่าว pr, แตกข่าวประชาสัมพันธ์, ประชาสัมพันธ์ 3 มุม, ใบส่งงานล็อกต้นน้ำ, บรีฟล็อกต้นน้ำกราฟิก, วิจารณ์ร่างคอนเทนต์สองโทน, ระดมไอเดียแคมเปญแบบ underdog, โจทย์คอนเทนต์ตัน, เวิร์กช็อปคิดแคมเปญ]
-    paths: ["**/underdog-creative-ops/**"]
-    fileTypes: [md, docx]
-    requires: [creative_brief_or_topic]
+      consumers: [mi, crm, imo, eic]
+    description: เขียนและรีวิวคำโฆษณาที่ชวนให้ทำ 1 อย่าง (พาดหัว CTA หน้า Landing หน้าบริการ โปสเตอร์ โฆษณา สคริปต์วิดีโอ) คิดแคมเปญหรือเวิร์กช็อปจาก Human Seed โพสต์ ปาด-ชง-ตบ แตกข่าว PR 3 มุม คอมเมนต์งานสองโทน และล็อกใบส่งงานกราฟิก; ไม่ใช้เขียนข่าวฉบับเต็ม ตรวจ CI หรือบรีฟ DS69
+    intent: [copywriting, creative-ideation, create, review, plan]
+    triggers: [copywriting, copywriter, copy writing, คอปปี้ไรท์, ก๊อปปี้ไรท์, เขียนคอปปี้, คำโฆษณา, ข้อความโฆษณา, เขียนโฆษณา, ad copy, พาดหัว, headline, subheadline, พาดหัวรอง, cta, call to action, ปุ่ม cta, landing page, แลนดิ้งเพจ, หน้าแลนดิ้ง, หน้ารับสมัคร, หน้าบริการ, ข้อความชวนสมัคร, ชวนสมัคร, ชวนลงทะเบียน, สคริปต์วิดีโอ, สคริปต์โฆษณา, สคริปต์คลิป, โฆษณาโซเชียล, กลิ่น ai, เคลมเกินจริง, คิดแคมเปญ, ทำแคมเปญ, ไอเดียแคมเปญ, underdog-creative-ops, underdog creative ops, underdog unlock sme, think madly, content 9 ทิศ, ปาด ชง ตบ, ปาด-ชง-ตบ, กฎกาต้มน้ำ, ผลลัพธ์ขั้นที่สอง, 2nd-order outcome, ล้างกลิ่น ai, anti-ai-slop, grill-me บรีฟ, แตกข่าว pr 3 มุม, แตกข่าว pr, แตกข่าวประชาสัมพันธ์, ประชาสัมพันธ์ 3 มุม, ใบส่งงานล็อกต้นน้ำ, บรีฟล็อกต้นน้ำกราฟิก, วิจารณ์ร่างคอนเทนต์สองโทน, ระดมไอเดียแคมเปญ, โจทย์คอนเทนต์ตัน, เวิร์กช็อปคิดแคมเปญ]
+    paths: ["**/step-copywriting/**", "**/copywriting/**", "**/landing/**"]
+    fileTypes: [md, docx, html]
+    requires: [offer_and_single_action_or_creative_brief]
     scope:
       allow:
-        - ระดมไอเดียแคมเปญด้วย Underdog Unlock SME, Think Madly และ Content 9 ทิศจาก human seed จริง
-        - ร่างคอนเทนต์โครงสร้าง ปาด-ชง-ตบ แตกข่าว PR 3 มุม ล้างกลิ่น AI และล็อกใบส่งงานกราฟิก
+        - ร่างและรีวิวพาดหัว CTA หน้าเว็บ ข้อความโปสเตอร์ โฆษณา และสคริปต์วิดีโอจากข้อเท็จจริงที่ตรวจได้ พร้อมตารางตรวจข้อเคลม
+        - คิดแคมเปญรอบเดียวหรือเวิร์กช็อปทีมจาก Human Seed จริง ร่าง ปาด-ชง-ตบ แตกข่าว PR 3 มุม และล็อกใบส่งงานกราฟิก
         - ตรวจร่างและร่างสคริปต์ฟีดแบ็ก 2 โทน (อบอุ่น ปั้นน้อง / กระชับ ทันเดดไลน์)
       escalate:
         brand_ci_official:
@@ -1084,11 +1084,14 @@ skills:
         unit_capacity_budget:
           skill: creative-unit-lead
           description: การจัดคิวกำลังคนหลายงานหรือประเมินต้นทุนระดับหน่วยส่งให้ creative-unit-lead
+        personal_data_in_testimonial:
+          skill: data-privacy-compliance
+          description: คำพูด เคส หรือภาพของผู้รับบริการที่มีข้อมูลส่วนบุคคลหรือยังไม่มีความยินยอม
       human_only:
         publish_approval:
           role: requesting-employee
           authority: external-submission
-          description: เจ้าของบรีฟหรือผู้มีอำนาจยืนยันข้อเท็จจริงและสั่งเผยแพร่จริงเท่านั้น
+          description: เจ้าของบรีฟหรือผู้มีอำนาจยืนยันข้อเท็จจริงและสั่งเผยแพร่หรือยิงโฆษณาจริงเท่านั้น
         ci_governance:
           role: executive-director
           authority: brand-alteration

@@ -53,14 +53,20 @@ function main() {
   const base = env.BASE || "origin/main";
   const runs = String(env.RUNS || "1");
   let names;
+  let added = [];
   if (env.EVENT === "workflow_dispatch") names = [env.SKILL];
   else {
-    const diff = execFileSync(
-      "git",
-      ["diff", "--name-only", "--diff-filter=AM", `${base}...HEAD`],
-      { cwd: root, encoding: "utf8" },
-    );
-    names = changedSkills(diff.split("\n").filter(Boolean));
+    const diff = (filter) =>
+      execFileSync(
+        "git",
+        ["diff", "--name-only", `--diff-filter=${filter}`, `${base}...HEAD`],
+        { cwd: root, encoding: "utf8" },
+      )
+        .split("\n")
+        .filter(Boolean);
+    names = changedSkills(diff("AM"));
+    // A Skill this PR adds has no old version at BASE to compare with.
+    added = changedSkills(diff("A"));
   }
   const rows = [];
   const reports = [];
@@ -68,6 +74,10 @@ function main() {
   for (const [i, name] of names.entries()) {
     if (i >= MAX_SKILLS) {
       rows.push(`| ${name} | ข้าม (เกิน ${MAX_SKILLS} Skill ต่อรอบ กดรันเองได้) |`);
+      continue;
+    }
+    if (added.includes(name)) {
+      rows.push(`| ${name} | ข้าม (Skill ใหม่ ยังไม่มีฉบับเก่าให้เทียบ) |`);
       continue;
     }
     if (!runnableCases(root, name)) {
