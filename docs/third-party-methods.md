@@ -102,3 +102,15 @@ Apache License 2.0 ให้ใช้และดัดแปลงได้โ�
 ### Phase 2 — public course outline only
 
 Source: [How To Create Prompt](https://www.skilllane.com/courses/How-To-Creative-Create-Prompt), [The Underdog Code](https://www.skilllane.com/courses/The-Underdog-Code), [Content 9 directions](https://underdog.gosalepage.co/fsz-gphj-oin/) and [Underdog Unlock SME](https://www.youtube.com/channel/UCpzQPnTegcF4hUF7GTgrvHQ). Public descriptions inform the human–AI collaboration cycle and four selection lens names; question bank, rubric, exercises, examples and evidence grid are original adaptations. No video transcripts, paid lessons, templates or code copied. Not an endorsement or license grant; owner must review provenance before merge. Model-side benefit not yet verified.
+
+## Marketing skills — 27 ธันวาคม 2569
+
+[coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills/tree/52e78c716af775e50b80f72025413872aa0b09b5/skills) @ `52e78c7`, MIT © 2025 Corey Haines เก็บ [MIT notice](third-party-notices/marketingskills-MIT.txt) คู่กับการดัดแปลง อ่านครบ 52 Skill แล้วเลือกเฉพาะที่ STeP ยังไม่มี Skill รับ เขียนคำอธิบาย ขั้นตอน แม่แบบ และตัวอย่างภาษาไทยใหม่ทั้งหมด ไม่คัดลอกไฟล์ต้นทางหรือรายการเครื่องมือ
+
+| ต้นทาง | ส่วนที่ดัดแปลง | จุดใช้ใน STeP |
+|---|---|---|
+| `product-marketing` | หัวข้อของเอกสารบริบทการตลาด (ลูกค้าเป้าหมาย ทางเลือก จุดต่าง ข้อโต้แย้ง Anti-persona แรงผลักดันการเปลี่ยน คำของลูกค้า Proof points) และการบันทึกฉบับพร้อมเหตุผล | Skill ใหม่ `innovation-positioning` (draft) เพิ่มป้ายระดับหลักฐานและ Swap Test |
+| `public-relations` และ references `crisis-communications`, `statement-templates`, `story-angles`, `journalist-pitching` | ระดับความรุนแรง 4 ระดับ 60 นาทีแรก ลำดับช่องทาง แม่แบบแถลงการณ์ เกณฑ์เรื่องที่เป็นข่าว และรายการตรวจอีเมลเสนอข่าว | Skill ใหม่ `media-crisis-comms` (draft) |
+| `events` และ reference `sponsorship-roi` | สัดส่วน 20 ต่อ 80 ก่อนและหลังงาน ติดตาม 3 ระดับภายใน 24–48 ชม. การประเมินการออกบูธ และตัวชี้วัด 3 ระดับ | `event-planner-pro` โมดูล 9 |
+
+สิ่งที่ไม่รับ: Skill ที่ผูกกับ SaaS หรือกฎหมายสหรัฐฯ (paywalls, churn, signup, SMS/TCPA, cold email, revops, ads และ tracking), ชื่อเครื่องมือและบริการแจกข่าวต่างประเทศ (HARO, newswire), ตัวเลขอัตราตอบกลับหรือต้นทุนที่ไม่มีข้อมูลของ STeP และ Skill ด้านคำโฆษณา (copywriting, copy-editing, social, ad-creative) ซึ่งรวมไว้ใน `step-copywriting` แยกต่างหาก ผล model-side ยังไม่ได้วัด

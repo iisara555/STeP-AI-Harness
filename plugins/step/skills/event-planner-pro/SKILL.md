@@ -1,6 +1,6 @@
 ---
 name: event-planner-pro
-description: วางแผนจัดงาน Event แบบครบวงจร (Conference, Workshop, Gala Dinner, Product Launch, Exhibition, Hybrid/Virtual) ตั้งแต่ Phase 0 Event Charter การเทียบเลือกสถานที่แบบถ่วงน้ำหนัก การจัดสรรงบประมาณพร้อม Contingency Reserve ไทม์ไลน์ถอยหลัง รายการตรวจ AV/อาหาร/VIP ตาราง Master Run Sheet แผนสำรอง และประเมินผล ROI หลังจบงาน โดยไม่ตัดสินคอนเซ็ปต์งาน รันคิว AV รายวินาที หรือแต่งข้อมูลจัดซื้อจัดจ้างแทนมนุษย์
+description: วางแผนจัดงาน Event แบบครบวงจร (Conference, Workshop, Gala Dinner, Product Launch, Exhibition, Hybrid/Virtual) ตั้งแต่ Phase 0 Event Charter การเทียบเลือกสถานที่แบบถ่วงน้ำหนัก การจัดสรรงบประมาณพร้อม Contingency Reserve ไทม์ไลน์ถอยหลัง รายการตรวจ AV/อาหาร/VIP ตาราง Master Run Sheet แผนสำรอง การตลาดของงาน (ให้กลุ่มเป้าหมายมา ลดคนลงทะเบียนแล้วไม่มา ออกบูธ และติดตามผู้ร่วมงานภายใน 24–48 ชม.) และประเมินผล ROI หลังจบงาน โดยไม่ตัดสินคอนเซ็ปต์งาน รันคิว AV รายวินาที หรือแต่งข้อมูลจัดซื้อจัดจ้างแทนมนุษย์
 standardVersion: 3
 ---
 
@@ -20,12 +20,15 @@ Skill นี้สร้าง **ร่างแผนปฏิบัติก�
 - "จัดสัดส่วนงบประมาณจัดงาน พร้อม Contingency Reserve และจุดคุ้มทุน"
 - "วางไทม์ไลน์ถอยหลังเตรียมจัดงานล่วงหน้าจนถึงสรุปผล ROI หลังจบงาน"
 - "ทำ Master Run Sheet พร้อมแผนสำรอง (Contingency Plan) และ Checklist อุปกรณ์ AV / อาหาร / VIP"
+- "วางแผนโปรโมตงานให้กลุ่มเป้าหมายมาจริง และติดตามผู้เข้าร่วมหลังงาน"
+- "ออกบูธงานแฟร์คุ้มไหม และหลังงานควรติดตามคนที่มาคุยอย่างไร"
 
 **Anti-trigger (ส่งต่อไปยัง Skill เฉพาะทางของ STeP):**
 - คิดธีม คอนเซ็ปต์งาน ผังบูธ/โซนกิจกรรม หรือ Signature Moment ของ STeP → `event-concept`
 - แตก Sequence เวทีและคิว จอ/เสียง/แสง รายวินาทีจาก Agenda จริง → `event-run-of-show`
 - ร่างหรือตรวจขอบเขตงาน (TOR) จ้างออแกไนเซอร์/ระบบแสงเสียงตามระเบียบพัสดุ → `tor-government-writing`, `tor-review`
 - ร่างหนังสือเชิญ บันทึกข้อความ หรือหนังสือราชการ → `thai-official-documents`
+- เขียนข้อความโพสต์ แคปชัน หรือข่าวประชาสัมพันธ์ของงาน → `step-writing`
 - ตรวจเกณฑ์เบิกจ่าย Lead Time หมวดค่าใช้จ่าย หรือจ้างเหมารถตู้ของ AFP → `afp-operations-lookup`
 - วางแผนโครงการ/WBS/Gantt ทั่วไปที่ไม่ใช่งานผลิตอีเวนต์ → `project-plan`
 - ตรวจไฟล์รายชื่อผู้เข้าร่วมที่มีข้อมูลส่วนบุคคล (เบอร์โทร เลขบัตร ทะเบียนรถ) → `data-privacy-compliance`
@@ -41,7 +44,7 @@ Skill นี้สร้าง **ร่างแผนปฏิบัติก�
 5. **สถานที่และระดับงบประมาณ:** เมือง/ลักษณะสถานที่ งบรวมหรือต่อหัว โทนงาน (ทางการ / สร้างสรรค์)
 
 - ข้อมูลเสริม: บรีฟโครงการ, เอกสาร TOR, Spec สถานที่, เงื่อนไขเวลา Load-in ของอาคาร
-- รายละเอียดโครงสร้างทั้ง 8 โมดูลดูที่ `references/production-modules.md`
+- รายละเอียดโครงสร้างโมดูล 1–8 ดูที่ `references/production-modules.md` และโมดูล 9 การตลาดของงานดูที่ [references/event-marketing.md](references/event-marketing.md)
 
 ## Source
 
@@ -55,7 +58,7 @@ Skill นี้สร้าง **ร่างแผนปฏิบัติก�
 ## Workflow
 
 1. **Discovery Gate (Phase 0):** สรุป Event Charter จากข้อมูลจริง ระบุค่าที่ขาดเป็น `รอยืนยัน` หรือ `PLANNING_ASSUMPTION`
-2. **Select Scope:** ถ้าขอแผนครบวงจรให้สร้าง Module 1–8 ตามโครงใน `references/production-modules.md` ถ้าขอเจาะจงเฉพาะเรื่อง (เช่น เทียบสถานที่ งบ Run Sheet Checklist แผนสำรอง หรือ ROI) ให้ลงลึกเฉพาะโมดูลนั้น
+2. **Select Scope:** ถ้าขอแผนครบวงจรให้สร้าง Module 1–9 ตามโครงใน `references/production-modules.md` และ [references/event-marketing.md](references/event-marketing.md) ถ้าขอเจาะจงเฉพาะเรื่อง (เช่น เทียบสถานที่ งบ Run Sheet Checklist แผนสำรอง การตลาดของงาน หรือ ROI) ให้ลงลึกเฉพาะโมดูลนั้น
 3. **Build Core Operations Plan:**
    - **Charter & Journey (M1):** KPI + 4 ช่วงประสบการณ์ (Pre-Arrival → Arrival & Registration ≤ 3 นาที → Core Program → Departure & Follow-up)
    - **Weighted Venue Matrix (M2):** เกณฑ์ 5 ด้านถ่วงน้ำหนัก 25/20/20/20/15% (Layout, AV/Wi-Fi, ทำเล/ทางลาด, ค่าเช่า/Min Spend, Load-in/Curfew)
@@ -63,12 +66,15 @@ Skill นี้สร้าง **ร่างแผนปฏิบัติก�
    - **Backward Timeline (M4):** 6 ระยะตั้งแต่ Conception จนถึง Hot Wash (`T-12 เดือน` ถึง `T+14 วัน` ปรับสเกลตามเวลาจริง)
    - **Run Sheet & Checklists (M5–M6):** Pre-Doors → Live Show → Strike/Load-Out (มี PIC 1 บทบาทต่อแถว) + Checklist ด้าน AV Redundancy, Dietary, และ VIP Green Room
    - **Risk & ROI (M7–M8):** แผนสำรอง 5 กรณีวิกฤต + ตัวชี้วัดเชิงปริมาณ/คุณภาพ (`T+24 ชม.` และ `T+14 วัน`)
+   - **Event Marketing (M9):** เปิด [references/event-marketing.md](references/event-marketing.md) ให้เจ้าของงานเลือกผลลัพธ์หลัก 1 อย่าง วางงานก่อนงาน (หัวข้อที่ดึงกลุ่มเป้าหมาย นัดคุยล่วงหน้า ลดคนไม่มา) ระหว่างงาน (จดบริบทหลังคุย) และหลังงาน (ติดตาม 3 ระดับภายใน 24–48 ชม.) และแยกตัวชี้วัดกิจกรรมออกจากผลจริง
+     - *เกณฑ์ว่าเสร็จ:* มีผลลัพธ์หลัก 1 อย่าง ตัวชี้วัดที่ตัดสินไม่ใช่ยอดลงทะเบียนหรือยอดสแกน และแผนติดตามหลังงานที่ระบุผู้เขียนข้อความและเวลา
 4. **Separate Facts vs Assumptions:** ใช้รูปแบบตารางใน `templates/master-plan-and-run-sheet.md` และแนบรายการ Open Items ที่ต้องยืนยันหน้างานหรือกับฝ่ายพัสดุ/สถานที่
 5. **Offer Next Artifact:** เสนอเอกสารต่อยอด เช่น MC Cue Script, รายการประกอบ TOR, แพ็กเกจผู้สนับสนุน หรือ Email/SMS แจ้งเตือนผู้เข้าร่วม
 
 ## Output
 
 - ใช้ภาษาเดียวกับผู้ใช้ (ค่าเริ่มต้นภาษาไทย) โดยคงคำศัพท์มาตรฐานงานผลิต (Run Sheet, Cue, FOH, Dry Run, Technical Rehearsal, Load-in/Load-out, VIP Green Room, RACI) จัดรูปแบบพร้อมคัดลอกลง Google Docs / Google Sheets / Notion
+- ถ้ามีโมดูล 9 ให้แสดงตารางตัวชี้วัด 3 ระดับ (กิจกรรม / ผลจริง / ตัดสินใจจัดซ้ำ) และแผนติดตามหลังงาน 3 ระดับ
 - ปิดท้ายทุกครั้งด้วยตาราง **`PLANNING_ASSUMPTION` & Open Items** และข้อเสนอส่งต่อไปยังเอกสารขั้นถัดไป
 - ดูตัวอย่างผลลัพธ์มาตรฐานได้ที่ `examples/good-event-master-plan.md`
 
@@ -103,6 +109,7 @@ Skill นี้สร้าง **ร่างแผนปฏิบัติก�
 - เอาสัดส่วนงบประมาณมาตรฐานมาตอบเป็นงบจริงโดยไม่ติดป้าย `PLANNING_ASSUMPTION` → เสี่ยงทำให้งบประมาณผิดเพี้ยนจากราคาจริงหรือระเบียบ AFP
 - นำ Contingency Reserve 10%–15% ไปรวมเป็นงบใช้จ่ายปกติตั้งแต่ต้น → ไม่เหลืองบกันชนสำหรับเหตุฉุกเฉินหน้างาน
 - จัดตาราง Run Sheet ขาดช่วง Crew Call ก่อนเปิดประตูและ Strike/Load-Out หลังปิดงาน → ทำให้ทีม AV และสถานที่เข้าทำงานไม่ทันกำหนด
+- รายงานยอดลงทะเบียนหรือยอดสแกน QR เป็นความสำเร็จของงาน → แยกเป็นตัวชี้วัดกิจกรรม และรายงานผู้ที่ได้คุยจริงหรือใบสมัครที่ผ่านเกณฑ์เป็นผลหลัก (โมดูล 9)
 - แย่งงานคิวเวทีรายละเอียดจาก `event-run-of-show` หรือผังบูธ/ธีมจาก `event-concept` → ทำให้ทีมต้องแก้ซ้ำสองรอบ
 
 ## Verification
@@ -113,7 +120,8 @@ Skill นี้สร้าง **ร่างแผนปฏิบัติก�
 
 ## Maintenance
 
-อัปเดตล่าสุด: 2026-11-25
+อัปเดตล่าสุด: 2026-12-27
 
 - เจ้าของเนื้อหา: ทีม CC (`../../manifest/skills.yaml`) สถานะ **draft รอ CC ทบทวนและอนุมัติ**
+- โมดูล 9 ดัดแปลงจาก `events` ของ coreyhaines31/marketingskills (MIT) ดู [../../docs/third-party-methods.md](../../docs/third-party-methods.md)
 - ปรับแก้ Skill นี้เมื่อขั้นตอนจัดงานของทีม CC, แบบฟอร์มใน `../../docs/knowledge/cc-iso-document-register.md`, หรือขอบเขตเทียบกับ `event-concept` / `event-run-of-show` เปลี่ยน แล้วอัปเดตวันที่ข้างต้นทันที
