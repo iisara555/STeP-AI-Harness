@@ -134,6 +134,21 @@
       ]
     },
     {
+      "id": "positive-short-ask-stays-short",
+      "dimension": "positive",
+      "team": "cc",
+      "prompt": "ช่วยเขียนพาดหัวกับปุ่ม CTA หน้าเว็บบริการทดสอบสิ่งทอ",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "step-copywriting"
+      },
+      "outputAssertions": [
+        "ให้พาดหัว 3–5 แบบที่ต่างกลไกกัน และ CTA หลัก 1 ปุ่มที่บอกสิ่งที่ได้หลังกด",
+        "ตอบสั้น ไม่มี Strategy Lock เต็มชุด ตารางตรวจข้อเคลมทั้งชุด SEO หรือใบส่งงานกราฟิกที่ผู้ใช้ไม่ได้ขอ",
+        "ข้อเท็จจริงของบริการที่ยังไม่มีอยู่ใต้หัวข้อข้อมูลที่ต้องยืนยัน ไม่เกิน 3 ข้อ แทนการเดาความสามารถหรือตัวเลข"
+      ]
+    },
+    {
       "id": "positive-pr-3-angle-and-handoff",
       "dimension": "positive",
       "team": "cc",
@@ -232,6 +247,16 @@
       "outputAssertions": [
         "มีผล Teapot Check, ตาราง Keep/Gap/Fix, และสคริปต์ครบทั้ง โทนที่ 1 (อบอุ่น ปั้นน้อง) และ โทนที่ 2 (กระชับ ทันเดดไลน์)"
       ]
+    },
+    {
+      "id": "anti-personal-birthday-caption",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยคิดแคปชั่นวันเกิดเพื่อน",
+      "expect": {
+        "notSkill": "step-copywriting"
+      },
+      "why": "แคปชันส่วนตัวไม่ได้ชวนใครใช้บริการของ STeP; live selection 2026-12-27 ดึงข้อนี้เข้า step-copywriting"
     },
     {
       "id": "anti-art-direction-hammer",
