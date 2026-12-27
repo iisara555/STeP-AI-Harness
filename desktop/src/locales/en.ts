@@ -4279,6 +4279,10 @@ export const en: Record<string, string> = {
   'AI เปิดเอกสารที่ขอพร้อมกันหลายฉบับได้ ไม่แสดงคำขอเป็นข้อความดิบอีก':
     'The AI opens several requested documents at once instead of showing the raw requests.',
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
+  'Skill ใหม่สำหรับงานการตลาด: เขียนคำโฆษณาและคิดแคมเปญ วางจุดยืนสินค้านวัตกรรม และสื่อสารภาวะวิกฤตกับสื่อ (ฉบับร่าง)':
+    'New marketing Skills: copywriting and campaign ideas, positioning for innovative products, and crisis and media communication (drafts).',
+  'Skill เขียนคำโฆษณาตัวใหม่รวมความสามารถของ Underdog Creative Ops ไว้แล้ว':
+    'The new copywriting Skill now includes everything Underdog Creative Ops did.',
   'ผลตรวจใต้คำตอบอ่านผลค้นเอกสารและเอกสารที่ AI เปิดเองครบขึ้น ไม่เตือนผิดเพราะส่วนท้ายเอกสารหาย':
     'The check under an answer now reads search results and the documents the AI opened more completely, so it no longer warns because the end of a document was lost.',
   บันทึกการทำงานไม่เก็บชื่อช่องหรือข้อความจากคำขอเครื่องมือที่อ่านไม่ได้:
