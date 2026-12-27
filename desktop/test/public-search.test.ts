@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { relevantResults, searchPublicWeb, searchUrl, parseSearchFeed } from '../electron/public-search';
+import {
+  rankForQuery,
+  relevantResults,
+  searchPublicWeb,
+  searchUrl,
+  parseSearchFeed,
+  siteName,
+  sourceKind,
+} from '../electron/public-search';
 
 const feed =
   '<rss><channel><item><title>Public &amp; synthetic</title><link>https://www.example.org/announcement</link><description><![CDATA[<p>Public announcement</p>]]></description></item><item><title>Private</title><link>http://127.0.0.1/private</link><description>Never returned</description></item></channel></rss>';
@@ -62,4 +70,44 @@ test('search hits that share almost nothing with the query are dropped, Thai inc
     searchPublicWeb('หัวมุมศิลป์ เชียงใหม่', new AbortController().signal, undefined, async url => ({ url, text: drama })),
     /WEB_SEARCH_NO_RESULTS/,
   );
+});
+
+test('official and maker sites come first and forums last, each marked for the AI', async () => {
+  // A public fact the AI is not sure of (owner, 2026-12-27): the maker's own docs outrank a forum thread about it.
+  const item = (title: string, link: string) =>
+    `<item><title>${title}</title><link>${link}</link><description>DeepSeek V4.1 Flash release notes and benchmarks</description></item>`;
+  const xml =
+    '<rss><channel>' +
+    item('DeepSeek V4.1 Flash thread', 'https://www.reddit.com/r/LocalLLaMA/comments/x') +
+    item('DeepSeek V4.1 Flash review', 'https://example-tech.net/deepseek-v4-1-flash') +
+    item('DeepSeek V4.1 Flash release', 'https://api-docs.deepseek.com/news/v4-1') +
+    item('DeepSeek V4.1 Flash on a standards site', 'https://www.nist.gov/ai/deepseek-v4-1-flash') +
+    '</channel></rss>';
+  const result = await searchPublicWeb('DeepSeek V4.1 Flash benchmark', new AbortController().signal, undefined, async url => ({
+    url,
+    text: xml,
+  }));
+  const order = [...result.matchAll(/\]\((https:[^)]+)\)( \[\w+\])?/g)].map(m => [new URL(m[1]).hostname, m[2]?.trim() || '']);
+  assert.deepEqual(order, [
+    ['api-docs.deepseek.com', '[maker]'],
+    ['www.nist.gov', '[official]'],
+    ['example-tech.net', ''],
+    ['www.reddit.com', '[weak]'],
+  ]);
+  assert.match(result, /\[maker\] the own site of the product/);
+});
+test('source kinds: Thai government and universities are official, a generic name is not a maker', () => {
+  assert.equal(sourceKind('https://www.tmd.go.th/forecast', 'พยากรณ์อากาศ'), 'official');
+  assert.equal(sourceKind('https://step.cmu.ac.th/news', 'STeP news'), 'official');
+  assert.equal(sourceKind('https://www.gov.uk/guidance', 'guidance'), 'official');
+  assert.equal(sourceKind('https://pantip.com/topic/1', 'pantip'), 'weak');
+  assert.equal(sourceKind('https://news.example.com/a', 'news today'), 'plain');
+  assert.equal(sourceKind('https://www.thai.com/a', 'thai food'), 'plain');
+  assert.equal(sourceKind('not a url', 'x'), 'plain');
+  assert.equal(siteName('api-docs.deepseek.com'), 'deepseek');
+  assert.equal(siteName('step.cmu.ac.th'), 'cmu');
+  assert.equal(siteName('www.example.co.th'), 'example');
+  // Bing's order stays within a group.
+  const ranked = rankForQuery([{ url: 'https://a.example/1' }, { url: 'https://b.example/2' }], 'query').map(r => r.result.url);
+  assert.deepEqual(ranked, ['https://a.example/1', 'https://b.example/2']);
 });
