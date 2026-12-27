@@ -128,6 +128,58 @@ test('every connection searches via the host without a native provider search or
     store.close();
   }
 });
+test('after two empty or failed web searches, later searches in the same answer fail at once', async () => {
+  // A refusing search engine is not asked again for every wording of the question (2026-12-27).
+  const store = new Store(':memory:');
+  store.put('connection', 'c', { id: 'c', provider: 'openai', model: 'synthetic', ready: true } as Connection);
+  store.put('settings', 'main', { workspace: tmpdir() });
+  const session = store.create('c', 'cc');
+  let searches = 0,
+    calls = 0,
+    lastPrompt = '';
+  const harness: Harness = {
+    root: tmpdir(),
+    route: async () => ({ routingContract: { mode: 'GENERAL', authority: { status: 'ALLOW' }, mandatoryReferences: [] } }),
+    contextPolicy: () => ({ history: 'ignore', carryover: false }),
+    privacy: privacy.evaluatePrivacyGate,
+    skillMetadata: async () => null,
+    documentPrivacy: async () => null,
+    nextOutput: async () => null,
+    toolLoop: () => true,
+    publicSearch: async () => {
+      searches++;
+      throw new Error(searches === 1 ? 'WEB_SEARCH_NO_RESULTS' : 'WEB_SEARCH_INVALID_RESPONSE');
+    },
+    tools: async scope => ({
+      enabled: () => true,
+      check: async () => {},
+      readOnly: () => true,
+      outgoing: async text => text,
+      execute: request => scope.search(request.input!),
+    }),
+  };
+  const service = new WorkService(
+    store,
+    harness,
+    async () => ({
+      context: { cwd: tmpdir(), env: {} },
+      adapter: {
+        run: async prompt => {
+          calls++;
+          lastPrompt = prompt;
+          if (calls <= 3) return '```step-tool\n{"tool":"web_search","input":"public synthetic query ' + calls + '"}\n```';
+          return 'ยังยืนยันจากเว็บไม่ได้ในตอนนี้';
+        },
+      },
+    }),
+    () => {},
+  );
+  await service.run(session.id, 'Find public information', '', false, undefined, 'chat');
+  assert.equal(searches, 2, 'the third search never reaches the search engine');
+  assert.equal(calls, 4);
+  assert.match(lastPrompt, /WEB_SEARCH_UNAVAILABLE/);
+  store.close();
+});
 test('web_search hits an answer does not use are not shown as its sources', async () => {
   const store = new Store(':memory:');
   store.put('connection', 'c', { id: 'c', provider: 'antigravity', model: 'synthetic', ready: true } as Connection);

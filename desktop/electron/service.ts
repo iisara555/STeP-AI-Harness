@@ -297,8 +297,14 @@ export const CHAT_RULES = [
 // rules/learning-and-verification.md: no "done" without evidence from this task (owner's rule, 2026-10-16).
 export const VERIFICATION_RULE =
   'Before saying work is done, created, sent or fixed, verify it in this task with a real tool result (test, lint or build output, a file or page read back, command output) and cite that evidence. A performed action is not proof of its outcome. If you could not verify, say what is unverified and how the employee can check it.';
-const WEB_RULE =
-  'For public facts that change over time or public logistics (dates, holidays, public external/government announcements, news, prices, laws, public places, maps and driving directions), call web_search with a short public query instead of answering from memory, then cite the sources with Markdown links. Never put private or STeP-internal details in a search query.';
+// A public fact the AI is not sure of is searched before answering, not guessed or answered "no information" (owner,
+// 2026-12-27: asked how good "DeepSeek V4.1 Flash 1214" is, the AI said it had no verified results and searched only
+// after "หาข้อมูลให้หน่อย"). The web gets the same rule in its own tool instructions, so this one is not sent there.
+export const WEB_RULE =
+  "Public facts: when the answer needs a public fact you do not know for sure, or one that changes over time or may be newer than your training (dates, holidays, public external/government announcements, news, prices, laws, statistics, standards, public places, maps and driving directions, products, AI models, software and versions, companies, public people, events), and STeP documents, this conversation and the files do not settle it, call web_search with a short public query in this turn before you answer. Never answer such a fact from memory, and never reply that you have no information or no verified results without searching first; the employee should not have to ask you to search. Prefer primary sources: the official site or documentation of whoever makes or issues the thing (results marked [maker]), government, university and standards bodies ([official]), peer-reviewed papers and established news agencies. Results marked [weak] (forums, social posts, open blogs) and pages that cite no source are leads to check, not proof. Read the best one or two pages with web_fetch before you rely on a snippet; confirm an important number or claim in a second independent source when you can, and when sources disagree say so and which is newer. Cite your sources as Markdown links and say plainly what you still could not confirm. Knowing which model answers you is not knowing how good it is: its strengths, benchmarks, release notes and comparisons are public facts to search for. Only when searching fails or finds nothing reliable (after two empty or failed searches the host stops searching for this answer), say that you could not confirm it. Never put private, personal or STeP-internal details in a search query, and never use the web instead of STeP documents for STeP's own rules.";
+// Two empty or failed searches in one answer mean the search engine is refusing or the topic has nothing public: later
+// searches fail at once instead of retrying every wording (the org web search was suspended that way on 2026-12-27).
+export const MAX_EMPTY_WEB_SEARCHES = 2;
 const SKILL_RULE =
   'STeP Skills are procedures written by STeP teams. When the request is work a Skill below covers, load it first with the skill tool (input = its name) and follow it; load only the Skill the request needs. The index may be the top three candidates; use skill(input="",args.action=catalog) to discover other routed Skills when none fits. Otherwise help directly. The employee can also pick a Skill with / in the composer.';
 /** One line per Skill: name and its description, cut short. */
@@ -1241,6 +1247,7 @@ export class WorkService {
       let retrieved = '';
       // What the AI's own web_search calls returned in this run, for the sources shown under the answer.
       const searched: string[] = [];
+      let emptySearches = 0;
       // Words in other scripts that tools returned: the answer may quote those, any other is a slip (stray-script.ts).
       const quotable = new Set<string>();
       // Document codes in registered documents the AI opened itself. Without them the answer check called a form number it
@@ -2648,9 +2655,17 @@ export class WorkService {
               return { image, status: 'generated-local', publication: false };
             },
             search: async query => {
-              const found = this.harness.publicSearch
-                ? await this.harness.publicSearch(query, controller.signal)
-                : await callProvider(section('current_message', query), await this.runtime(connection, true), true);
+              if (emptySearches >= MAX_EMPTY_WEB_SEARCHES) throw new Error('WEB_SEARCH_UNAVAILABLE');
+              let found: string;
+              try {
+                found = this.harness.publicSearch
+                  ? await this.harness.publicSearch(query, controller.signal)
+                  : await callProvider(section('current_message', query), await this.runtime(connection, true), true);
+              } catch (error) {
+                if (!controller.signal.aborted) emptySearches++;
+                throw error;
+              }
+              if (!found.trim()) emptySearches++;
               searched.push(found);
               return found;
             },
