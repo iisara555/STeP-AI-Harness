@@ -4,9 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 ## In flight
+
+- **Marketing Skills from marketingskills (2026-12-27).** Owner asked to pick Skills from coreyhaines31/marketingskills (MIT) that fit STeP and add or improve ours. Added `innovation-positioning` (MI/ISI/EIC, from product-marketing: Positioning Brief with an evidence label per line, Swap Test, beachhead, anti-persona) and `media-crisis-comms` (CC, from public-relations: crisis mode with a facts table, severity 1–4 and the first 60 minutes; media pitch mode; every draft "ร่าง รออนุมัติ", AI never posts or sends). `event-planner-pro` gets Module 9 event marketing (one main outcome, before/during/after, follow-up in 24–48 h, booth, metrics). Copywriting, social and ad creative are left to `step-copywriting` (separate PR); SaaS/US-only Skills rejected. Both new Skills are draft with `approvedBy: []`; routing evals, staff benchmark and regression cases added; **no model-side eval run**. The web hides drafts unless the Webapp adds them to `WEB_DRAFT_SKILLS`. **Waits on the owner:** review, promote, and rebase order with the `step-copywriting` PR (same counts and manifests). Next round candidates: content-strategy, launch, pricing.
 
 - **Review fixes from Codex's 26 Dec review (2026-12-26).** Owner sent Codex's review of main 42d7f5a. S4: `loop.unreadable` keeps only reason codes and schema field names (`brokenRequests(text, trace)`); the detailed hint still goes to the model. Codex made this part on the owner's PC; it is carried here unchanged except formatting. B6: `answerEvidence` reads `matches[].snippet` from a reference search (the Webapp's shape), registered documents only, labelled `[เฉพาะข้อความที่ค้นพบ]` and explained to the checker. B7: identical text from two documents keeps both source lines; a passage inside a longer copy of the same document is dropped only when the cut copy still holds it. B8: an approved read of a registered document starts the check without a strong preloaded match (chat and policy gates kept; a catalog alone does not). Synthetic tests only. Ships as Desktop 0.6.77; owner typed "Merge and deploy" (2026-12-26). **Next:** release, Webapp pin, :10000 deploy.
 

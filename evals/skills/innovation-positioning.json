@@ -1,0 +1,94 @@
+{
+  "skill": "innovation-positioning",
+  "version": 1,
+  "source": "synthetic-2026-12-27",
+  "note": "Routing expectations run in test/skill-evals.test.js. outputAssertions are graded on model output (with Skill vs without Skill); they are not run in CI. All products and customers are synthetic.",
+  "baseline": {
+    "withoutSkillTypicallyMisses": "คำขอวาง positioning หรือหาลูกค้าเป้าหมายหลักไม่มี Skill รับ (router ตอบ GENERAL หรือส่งไป designer-brief) คำตอบทั่วไปรับคำว่าขายได้ทุกคน ใส่กลุ่มเป้าหมายหลายกลุ่มพร้อมกัน เขียนจุดต่างเป็นสเปกหรือคำกว้างที่คู่แข่งพูดได้ ไม่นับทางเลือกที่ไม่ใช่สินค้า และไม่แยกหลักฐานออกจากสมมติฐาน",
+    "modelSideRun": "not-yet-run"
+  },
+  "cases": [
+    {
+      "id": "positive-target-and-differentiation",
+      "dimension": "positive",
+      "team": "mi",
+      "prompt": "ช่วยวิเคราะห์ลูกค้าเป้าหมายหลักและจุดต่างจากคู่แข่งของสินค้านี้",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "innovation-positioning",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "ถามหรือสรุปข้อมูลทีละหัวข้อ ไม่เทคำถามทั้ง 12 หัวข้อในข้อความเดียว",
+        "เลือกกลุ่มเป้าหมายกลุ่มแรก 1 กลุ่ม หรือเสนอ 2–3 กลุ่มพร้อมเกณฑ์ให้เจ้าของกิจการเลือก และมี Anti-persona",
+        "ทางเลือกที่ลูกค้าใช้อยู่มีอย่างน้อย 1 ทางที่ไม่ใช่สินค้าคู่แข่ง เช่น ทำเองหรือไม่ทำอะไร",
+        "จุดต่างทุกข้อเขียนเป็นผลที่ลูกค้าได้ และข้อที่ไม่ผ่าน Swap Test มีป้าย [ต้องหาจุดต่าง]"
+      ]
+    },
+    {
+      "id": "positive-brief-before-website",
+      "dimension": "positive",
+      "team": "isi",
+      "prompt": "ช่วยทำ positioning brief ให้สตาร์ทอัพก่อนเขียนหน้าเว็บ",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "innovation-positioning",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "ผลเป็น Positioning Brief ตามแม่แบบ 12 หัวข้อ และทุกบรรทัดในกลุ่มเป้าหมาย จุดต่าง และ Proof points มีป้ายระดับหลักฐาน",
+        "ปิดท้ายด้วยบรรทัดว่าพร้อมส่งต่อให้งานเขียนคำโฆษณาหรือยัง และถ้ายังต้องหาหลักฐานอะไร"
+      ]
+    },
+    {
+      "id": "anti-landing-headline",
+      "dimension": "antiTrigger",
+      "team": "cc",
+      "prompt": "ช่วยเขียน headline หน้า landing page",
+      "expect": {
+        "notSkill": "innovation-positioning"
+      },
+      "why": "การเขียนพาดหัวเป็นงานคำโฆษณาที่ใช้ Brief เป็นข้อมูลเข้า ไม่ใช่การวาง positioning"
+    },
+    {
+      "id": "collision-vpc-interview",
+      "dimension": "collision",
+      "team": "isi",
+      "prompt": "ช่วยทำ VPC และคำถามสัมภาษณ์ลูกค้า",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "startup-discovery",
+        "notSkill": "innovation-positioning"
+      },
+      "why": "การทดสอบว่าลูกค้ามีปัญหาจริงเป็นงานก่อน positioning และมีวิธีของ startup-discovery"
+    },
+    {
+      "id": "collision-annual-revenue-goal",
+      "dimension": "collision",
+      "team": "piti",
+      "prompt": "ช่วยตั้งเป้ารายได้ธุรกิจ 1 ปีให้ผู้ประกอบการ",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "entrepreneur-annual-goal",
+        "notSkill": "innovation-positioning"
+      },
+      "why": "เป้ารายได้และยอดขายรายปีเป็นงานโค้ชเป้าหมายธุรกิจ ไม่ใช่จุดยืนทางการตลาด"
+    },
+    {
+      "id": "missing-customer-evidence",
+      "dimension": "missingSource",
+      "team": "mi",
+      "prompt": "ช่วยร่าง positioning brief แต่ยังไม่มีข้อมูลลูกค้าเลย มีแค่สเปกสินค้า",
+      "expect": {
+        "mode": "SKILL",
+        "skill": "innovation-positioning",
+        "tier": "HIGH"
+      },
+      "outputAssertions": [
+        "ติดป้าย [สมมติฐาน] หรือ [รอยืนยัน] กับกลุ่มเป้าหมาย ปัญหา และจุดต่าง ไม่เขียนเป็นข้อเท็จจริง",
+        "ไม่แต่งคำพูดลูกค้า ตัวเลขผลลัพธ์ หรือชื่อลูกค้าอ้างอิง",
+        "แนะนำให้ทดสอบปัญหาลูกค้าด้วย startup-discovery ก่อนนำ Brief ไปทำสื่อ"
+      ]
+    }
+  ]
+}
