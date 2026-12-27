@@ -95,6 +95,18 @@ Apache License 2.0 ให้ใช้และดัดแปลงได้โ�
 
 ดู [Office workflow limits](office-workflows.md), [tool usability protocol](tool-usability-eval.md), [coauthoring](document-coauthoring.md) และ [Google connector](google-workspace-connector.md). Routing/contract tests ไม่ใช่หลักฐาน model usefulness, live Workspace หรือความถูกต้องกับเอกสารจริง
 
+## Conversion copywriting — 27 ธันวาคม 2569 (`step-copywriting`)
+
+เจ้าของขอรวม Skill copywriting ที่ส่งมาเข้ากับ Underdog Creative Ops เป็น Skill เดียว `step-copywriting` และถอด `underdog-creative-ops` ออก ตรวจ license วันที่ 27 ธันวาคม 2569 เขียนใหม่เป็นภาษาไทยด้วยตัวอย่างสังเคราะห์ ไม่คัดลอกข้อความต้นฉบับทั้งก้อน รายละเอียดอยู่ที่ [`provenance.md`](../skills/step-copywriting/references/provenance.md)
+
+| ต้นทาง | License | สิ่งที่นำมาใช้ | อยู่ที่ |
+| --- | --- | --- | --- |
+| [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) `skills/copywriting` @ `52e78c7` | MIT © 2025 Corey Haines ([notice](../skills/step-copywriting/references/marketingskills-MIT.txt)) | วินิจฉัยร่างก่อนเขียน, ข้อเสนอหลักข้อเดียว, CTA บอกสิ่งที่ได้หลังกด, หมวดสำนวน AI แบบโครงสร้าง | `step-copywriting` ขั้นที่ 1–3, `references/copy-ai-tells.md`, `references/headline-and-page-patterns.md` |
+| [boraoztunc/skills](https://github.com/boraoztunc/skills) `ogilvy-copywriting` @ `ad0e3ac` | MIT (README และ frontmatter; ไม่มีไฟล์ LICENSE) | พาดหัวต้องขายเองได้, ข้อเท็จจริงเฉพาะชนะคำคุณศัพท์, กติกาโปสเตอร์ คำบรรยายภาพ และวิดีโอ | `references/visual-and-video.md` |
+| Underdog Creative Ops v4.3 (Skill ภายในเดิมของ CC) | ภายใน | Human Seed, Grill-Me, ปาด–ชง–ตบ, แตกข่าว PR 3 มุม, คอมเมนต์สองโทน, ใบส่งงานกราฟิก, `audit_output.py` | ย้ายมาทั้งชุดใน `skills/creative/step-copywriting/` |
+
+ไม่ได้นำมา: `natural-transitions.md` (อิง Manchester Academic Phrasebank ซึ่งไม่ใช่ MIT), ตัวเลขผลลัพธ์ของบริษัทอื่นในต้นฉบับ, ชุด eval ภาษาอังกฤษ และข้อความจาก Wikipedia "Signs of AI writing" (CC BY-SA) ผล model-side ยังไม่ได้วัด
+
 ## Shared creative methods — 7 ธันวาคม 2569 (proposed)
 
 เรียบเรียงวิธีทั่วไปจากร่าง Underdog Creative Ops ที่ผู้ใช้ส่ง ดู [วิธีคิดและขอบเขต](methods/creative/README.md) ยังไม่ยืนยัน license รายแหล่งหรือผล model-side ต้องตรวจโดยผู้ดูแลก่อน merge ไม่ได้ติดตั้ง Skill ภายนอกหรือเปลี่ยนกฎองค์กร

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Deterministic quality gate audit for underdog-creative-ops (Gate 5).
+"""Deterministic quality gate audit for step-copywriting (Gate 5).
 
 Checks generated creative copy, stop-gate questions, graphic handoff briefs,
 and two-tone lead critique scripts against the rules in
-`references/github-quality-and-visual-gates.md`.
+`references/quality-and-handoff-gates.md`.
 """
 
 from __future__ import annotations
@@ -135,7 +135,7 @@ def audit_text(text: str, mode: str = "auto") -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Deterministic Gate 5 audit for underdog-creative-ops outputs."
+        description="Deterministic Gate 5 audit for step-copywriting outputs."
     )
     parser.add_argument(
         "input_file",
