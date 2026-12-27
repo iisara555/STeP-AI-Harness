@@ -258,5 +258,7 @@ test('step-copywriting is a scoped registered draft that absorbs Underdog Creati
   }
   const spec = JSON.parse(await readFile('evals/skills/step-copywriting.json', 'utf8'));
   assert.ok(spec.cases.length >= 20);
-  assert.equal(spec.baseline.modelSideRun, 'not-yet-run');
+  // First live run (2026-12-27) measured the Skill against no Skill; it stays draft while two cases score lower.
+  assert.equal(spec.baseline.modelSideRun.base, 'none');
+  assert.ok(spec.baseline.modelSideRun.new > spec.baseline.modelSideRun.old);
 });

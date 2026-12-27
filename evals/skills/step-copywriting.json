@@ -5,7 +5,22 @@
   "note": "Draft eval for step-copywriting (conversion copy + the merged Underdog Creative Ops v4.3 cases). CI checks routing; output assertions need a live model. manualComparison keeps the Underdog blind review and workshop replay. Baseline routing on main before this Skill: landing-page ad copy asked to clarify, CTA rewrite / video ad script / headline+subheadline / ad review went to GENERAL, and an invitation-to-apply line went to step-writing.",
   "baseline": {
     "withoutSkillTypicallyMisses": "Without the Skill, conversion copy requests either get no Skill (GENERAL) or step-writing, which is built for news and posts: drafts open with \"ยกระดับ/ขับเคลื่อน/ครบวงจร\" claims any incubator could make, stack several CTAs, invent numbers or deadlines, and skip a claim-evidence table. Generic creative copy often outputs AI-slop openings/closings, skips upstream human-seed verification, leaves unsplit raw captions in graphic briefs, and lacks two-tone lead critique scripts or deterministic banned-phrase checks. Campaign options can also repeat the same audience behavior and incentive in different formats.",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": {
+      "skill": "step-copywriting",
+      "base": "none",
+      "date": "2026-12-27",
+      "model": "step-chat (deepseek/deepseek-v4.1-flash-1214)",
+      "judge": "step-read (anthropic/claude-haiku-5.5)",
+      "runs": 1,
+      "old": 0.364,
+      "new": 0.703,
+      "worse": [
+        "positive-headline-cta-web",
+        "positive-point-edit-cta"
+      ],
+      "tokens": 447850,
+      "note": "Short headline+CTA asks get a full Strategy Lock (~5k chars) instead of 3-5 headlines and an outcome CTA; without the Skill they were answered directly. Unchanged at 0%: review-claims-ai-smell, critique-two-tones."
+    }
   },
   "manualComparison": {
     "comparisonCaseIds": [

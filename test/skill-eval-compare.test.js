@@ -14,6 +14,7 @@ const LESSON = "ช่อง Owner ของงานที่ไม่มีผ
 
 function fakeModel() {
   const systems = [];
+  const maxTokens = [];
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (chunk) => (body += chunk));
@@ -23,6 +24,7 @@ function fakeModel() {
         request.messages.find((m) => m.role === "system")?.content || "";
       const prompt = request.messages.at(-1).content;
       systems.push(system);
+      maxTokens.push(request.max_tokens);
       let text;
       if (system.startsWith("You grade one answer")) {
         const assertions = [...prompt.matchAll(/^\d+\. (.*)$/gm)].map(
@@ -45,6 +47,7 @@ function fakeModel() {
     });
   });
   server.systems = systems;
+  server.maxTokens = maxTokens;
   return new Promise((done) =>
     server.listen(0, "127.0.0.1", () => done(server)),
   );
@@ -223,4 +226,6 @@ test("--base none measures a new Skill against no Skill at all", async (t) => {
     answers.map((system) => system.includes("<skill>")),
     [false, true],
   );
+  // A long Skill makes a reasoning model answer past the 8192 default; the eval asks for 32000.
+  assert.ok(server.maxTokens.every((value) => value === 32000));
 });
