@@ -4283,6 +4283,10 @@ export const en: Record<string, string> = {
     'New marketing Skills: copywriting and campaign ideas, positioning for innovative products, and crisis and media communication (drafts).',
   'ข่าวงานวิจัยเขียนไม่เกินระดับความพร้อม (TRL) ที่เจ้าของผลงานยืนยัน และตัวเลขบอกเงื่อนไขการทดสอบ':
     'Research news stays within the readiness level (TRL) the owner of the work confirmed, and numbers state their test conditions.',
+  'Skill สื่อสารภาวะวิกฤตแยกการรับมือข้อร้องเรียนออกจากงานหามุมข่าว และสรุปตารางข้อเท็จจริงก่อนร่างคำชี้แจง':
+    'Crisis communications now separates complaint handling from story-angle pitching and summarizes verified facts before drafting.',
+  'ข่าวงานวิจัยที่มีเฉพาะผลในห้องแล็บระบุขอบเขตในพาดหัวและทุกมุมข่าวชัดเจน ไม่ขยายเกินระดับ TRL':
+    'Lab-only research news clearly states laboratory scope across every headline and angle without overstating TRL.',
   'AI ช่วยหามุมข่าวก่อนเสนอนักข่าว และคำขอพาดหัวสั้น ๆ ได้คำตอบสั้น':
     'The AI helps find a news angle before pitching journalists, and short headline requests get short answers.',
   'AI ค้นเว็บเองก่อนตอบเมื่อไม่แน่ใจข้อเท็จจริงสาธารณะ และใส่ลิงก์แหล่งที่มา':
