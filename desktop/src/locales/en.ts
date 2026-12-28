@@ -4281,6 +4281,10 @@ export const en: Record<string, string> = {
   'มาสคอตผู้ช่วยแบบใหม่ ขยับลื่นขึ้น': 'A new, smoother assistant mascot.',
   'Skill ใหม่สำหรับงานการตลาด: เขียนคำโฆษณาและคิดแคมเปญ วางจุดยืนสินค้านวัตกรรม และสื่อสารภาวะวิกฤตกับสื่อ (ฉบับร่าง)':
     'New marketing Skills: copywriting and campaign ideas, positioning for innovative products, and crisis and media communication (drafts).',
+  'ข่าวงานวิจัยเขียนไม่เกินระดับความพร้อม (TRL) ที่เจ้าของผลงานยืนยัน และตัวเลขบอกเงื่อนไขการทดสอบ':
+    'Research news stays within the readiness level (TRL) the owner of the work confirmed, and numbers state their test conditions.',
+  'AI ช่วยหามุมข่าวก่อนเสนอนักข่าว และคำขอพาดหัวสั้น ๆ ได้คำตอบสั้น':
+    'The AI helps find a news angle before pitching journalists, and short headline requests get short answers.',
   'AI ค้นเว็บเองก่อนตอบเมื่อไม่แน่ใจข้อเท็จจริงสาธารณะ และใส่ลิงก์แหล่งที่มา':
     'The AI searches the web before answering a public fact it is not sure of, and links its sources.',
   'ผลค้นเว็บเรียงเว็บทางการและเว็บของผู้ผลิตไว้ก่อน กระทู้และโซเชียลไว้ท้าย':
