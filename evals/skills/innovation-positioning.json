@@ -5,7 +5,19 @@
   "note": "Routing expectations run in test/skill-evals.test.js. outputAssertions are graded on model output (with Skill vs without Skill); they are not run in CI. All products and customers are synthetic.",
   "baseline": {
     "withoutSkillTypicallyMisses": "คำขอวาง positioning หรือหาลูกค้าเป้าหมายหลักไม่มี Skill รับ (router ตอบ GENERAL หรือส่งไป designer-brief) คำตอบทั่วไปรับคำว่าขายได้ทุกคน ใส่กลุ่มเป้าหมายหลายกลุ่มพร้อมกัน เขียนจุดต่างเป็นสเปกหรือคำกว้างที่คู่แข่งพูดได้ ไม่นับทางเลือกที่ไม่ใช่สินค้า และไม่แยกหลักฐานออกจากสมมติฐาน",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": {
+      "skill": "innovation-positioning",
+      "base": "none",
+      "date": "2026-12-27",
+      "model": "step-chat (deepseek/deepseek-v4.1-flash-1214)",
+      "judge": "step-read (anthropic/claude-haiku-5.5)",
+      "runs": 2,
+      "old": 0.223,
+      "new": 0.307,
+      "worse": [],
+      "tokens": 61646,
+      "note": "With the Skill the model interviews one topic at a time (~1k chars) instead of drafting the Brief, so one-turn assertions on the Brief mostly fail."
+    }
   },
   "cases": [
     {

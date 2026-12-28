@@ -7,10 +7,13 @@
 //   node scripts/skill-eval-compare.mjs <skill> [--base <git-ref>] [--cases id,id] [--runs N] [--out report.md]
 //                                               [--record] [--dry-run]
 //
-// Old = SKILL.md at --base (default HEAD); new = the file in the working tree. The model comes from the environment,
+// Old = SKILL.md at --base (default HEAD); new = the file in the working tree. --base none measures a new Skill against
+// no Skill at all: the old answer gets only the plain assistant line, so the report shows what the Skill adds. The model comes from the environment,
 // never the command line: STEP_EVAL_BASE_URL (an OpenAI-compatible or Anthropic API, https, or http on loopback),
 // STEP_EVAL_PROTOCOL (openai | anthropic, default openai), STEP_EVAL_MODEL, STEP_EVAL_KEY, and optionally
-// STEP_EVAL_JUDGE_MODEL (a different grader model is more trustworthy than the one that answers).
+// STEP_EVAL_JUDGE_MODEL (a different grader model is more trustworthy than the one that answers) and
+// STEP_EVAL_MAX_OUTPUT_TOKENS (default 32000: a long Skill can make a reasoning model pass the provider's 8192 default).
+// An answer that still fails after retries scores 0 on every assertion and is counted, so one call cannot stop the run.
 // Exit code 1 when any case scores lower with the new Skill, or the eval set cannot be run.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -46,15 +49,17 @@ if (!skill) fail(`unknown Skill ${name}`);
 const base = option("base") || "HEAD";
 const runs = Math.min(Math.max(Number(option("runs") || 1), 1), 5);
 const current = readFileSync(join(root, skill.path), "utf8");
-let previous;
-try {
-  previous = execFileSync("git", ["show", `${base}:${skill.path}`], {
-    cwd: root,
-    stdio: ["ignore", "pipe", "pipe"],
-  }).toString();
-} catch {
-  fail(`${skill.path} does not exist at ${base}`);
-}
+const noSkill = base === "none";
+let previous = noSkill ? null : undefined;
+if (!noSkill)
+  try {
+    previous = execFileSync("git", ["show", `${base}:${skill.path}`], {
+      cwd: root,
+      stdio: ["ignore", "pipe", "pipe"],
+    }).toString();
+  } catch {
+    fail(`${skill.path} does not exist at ${base}`);
+  }
 if (previous === current && !option("base"))
   console.warn(
     `! ${skill.path} is unchanged since ${base}: both versions are the same`,
@@ -94,10 +99,14 @@ if (flag("dry-run")) {
 const env = process.env;
 if (!env.STEP_EVAL_BASE_URL || !env.STEP_EVAL_MODEL)
   fail("set STEP_EVAL_BASE_URL and STEP_EVAL_MODEL (and STEP_EVAL_KEY) to run");
+const maxOutputTokens = Number(env.STEP_EVAL_MAX_OUTPUT_TOKENS || 32000);
+if (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 1)
+  fail("STEP_EVAL_MAX_OUTPUT_TOKENS must be a whole number");
 const profile = (model) => ({
   baseUrl: env.STEP_EVAL_BASE_URL,
   protocol: env.STEP_EVAL_PROTOCOL || "openai",
   model,
+  maxOutputTokens,
 });
 const answerModel = env.STEP_EVAL_MODEL,
   judgeModel = env.STEP_EVAL_JUDGE_MODEL || env.STEP_EVAL_MODEL;
@@ -117,6 +126,7 @@ const ask = async (model, system, prompt) => {
           "PROVIDER_RATE_LIMIT",
           "PROVIDER_UNAVAILABLE",
           "PROVIDER_NETWORK_FAILED",
+          "PROVIDER_STREAM_INCOMPLETE",
         ].includes(error.message)
       )
         throw error;
@@ -128,7 +138,9 @@ const ask = async (model, system, prompt) => {
 };
 
 const ANSWER = (skillText) =>
-  `You are STeP's work assistant. Follow this Skill for the request; it is the organization's procedure.\n<skill>\n${skillText}\n</skill>`;
+  skillText === null
+    ? "You are STeP's work assistant."
+    : `You are STeP's work assistant. Follow this Skill for the request; it is the organization's procedure.\n<skill>\n${skillText}\n</skill>`;
 const JUDGE = `You grade one answer against a list of assertions. Judge only what the answer actually contains, not what it
 could have meant. An assertion passes only when the answer clearly satisfies it. Return ONLY JSON:
 {"results":[{"pass":true|false,"why":"short reason"}]} with one result per assertion, in order.`;
@@ -152,6 +164,7 @@ async function grade(answer, assertions) {
 }
 
 const report = [];
+const failedAnswers = [];
 for (const item of cases) {
   const score = { old: 0, new: 0 },
     misses = { old: new Set(), new: new Set() };
@@ -160,8 +173,16 @@ for (const item of cases) {
       ["old", previous],
       ["new", current],
     ]) {
-      const answer = await ask(answerModel, ANSWER(text), item.prompt);
-      const passed = await grade(answer, item.outputAssertions);
+      let passed;
+      try {
+        const answer = await ask(answerModel, ANSWER(text), item.prompt);
+        passed = await grade(answer, item.outputAssertions);
+      } catch (error) {
+        if (!String(error.message).startsWith("PROVIDER_")) throw error;
+        console.warn(`  ! ${item.id} (${version}): ${error.message}, scored 0`);
+        failedAnswers.push(`${item.id}/${version}/${error.message}`);
+        passed = item.outputAssertions.map(() => false);
+      }
       score[version] += passed.filter(Boolean).length / passed.length / runs;
       passed.forEach(
         (ok, i) => !ok && misses[version].add(item.outputAssertions[i]),
@@ -199,10 +220,11 @@ const summary = {
   old: Number(mean("old").toFixed(3)),
   new: Number(mean("new").toFixed(3)),
   worse: worse.map((row) => row.id),
+  failedAnswers,
   tokens,
 };
 const markdown = [
-  `# Skill eval: ${name} (${base} → working tree)`,
+  `# Skill eval: ${name} (${noSkill ? "no Skill" : base} → working tree)`,
   "",
   `Model ${answerModel}, grader ${judgeModel}${judgeModel === answerModel ? " (same model: less trustworthy)" : ""}, ${runs} run(s), ${tokens} tokens.`,
   "",
@@ -214,6 +236,9 @@ const markdown = [
   ),
   "",
   `Overall: ${(summary.old * 100).toFixed(0)}% → ${(summary.new * 100).toFixed(0)}%. ${worse.length ? "Worse on: " + summary.worse.join(", ") : "No case got worse."}`,
+  ...(failedAnswers.length
+    ? [`Failed calls scored 0: ${failedAnswers.join(", ")}`]
+    : []),
   ...report
     .filter((r) => r.missedByNew.length)
     .map(
