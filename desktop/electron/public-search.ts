@@ -118,6 +118,75 @@ const allowBingRegionalRedirect = {
   },
 };
 
+// Government, university and standards sites ([official]). Thai ones match the org web search's trusted list; the
+// rest cover the English results Bing gives for a product or standard (nist.gov, who.int, mit.edu, gov.uk).
+const OFFICIAL_SUFFIXES = ['go.th', 'ac.th', 'or.th', 'mi.th', 'gov', 'edu', 'int', 'mil'];
+const OFFICIAL_COUNTRY = /(?:^|\.)(?:gov|go|ac|edu|mil)\.[a-z]{2}$/;
+// Sites anyone can post to (forums, social media, open blog hosts): a lead to check, never proof on its own.
+const WEAK_SOURCES = [
+  'facebook.com',
+  'fb.com',
+  'x.com',
+  'twitter.com',
+  'threads.net',
+  'instagram.com',
+  'tiktok.com',
+  'youtube.com',
+  'pantip.com',
+  'reddit.com',
+  'quora.com',
+  'medium.com',
+  'blogspot.com',
+  'wordpress.com',
+  'lemon8-app.com',
+];
+// Second-level labels that are part of a country suffix (co.th, ac.th, com.au), not the site's own name.
+const SUFFIX_LABELS = new Set(['co', 'ac', 'go', 'or', 'in', 'mi', 'net', 'com', 'org', 'gov', 'edu']);
+// Names too common to say the question is about that site ("news", "thai").
+const GENERIC_NAMES = new Set(['news', 'blog', 'wiki', 'docs', 'info', 'thai', 'online', 'review', 'shop', 'home']);
+const within = (host: string, suffix: string) => host === suffix || host.endsWith('.' + suffix);
+
+/** The site's own name: "deepseek" for api-docs.deepseek.com, "cmu" for step.cmu.ac.th. */
+export function siteName(host: string) {
+  const labels = host
+    .toLowerCase()
+    .replace(/^www\./, '')
+    .split('.')
+    .slice(0, -1);
+  if (labels.length > 1 && SUFFIX_LABELS.has(labels.at(-1)!)) labels.pop();
+  return labels.at(-1) ?? '';
+}
+
+/**
+ * How far a hit can be trusted for this query: an official site, the maker's own site (its name is in the query, as
+ * deepseek.com for "DeepSeek V4.1 Flash ดียังไง"), plain, or weak. Same marks as the org web search (owner, 2026-12-27:
+ * "เมื่อไม่รู้คำตอบควรหาคำตอบที่ถูกต้องจากแหล่งที่น่าเชื่อถือ").
+ */
+export function sourceKind(url: string, query: string): 'official' | 'maker' | 'plain' | 'weak' {
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return 'plain';
+  }
+  if (OFFICIAL_SUFFIXES.some(suffix => within(host, suffix)) || OFFICIAL_COUNTRY.test(host)) return 'official';
+  if (WEAK_SOURCES.some(suffix => within(host, suffix))) return 'weak';
+  const name = siteName(host);
+  const words = query.toLowerCase().split(/[^a-z0-9]+/);
+  if (name.length >= 3 && !GENERIC_NAMES.has(name) && words.includes(name)) return 'maker';
+  return 'plain';
+}
+
+const MARK = { official: ' [official]', maker: ' [maker]', plain: '', weak: ' [weak]' } as const;
+
+/** Official and maker sites first, weak ones last; Bing's order is kept within each group. */
+export function rankForQuery<T extends { url: string }>(results: T[], query: string) {
+  const order = { official: 0, maker: 0, plain: 1, weak: 2 } as const;
+  return results
+    .map((result, i) => ({ result, i, kind: sourceKind(result.url, query) }))
+    .sort((a, b) => order[a.kind] - order[b.kind] || a.i - b.i);
+}
+
 export async function searchPublicWeb(
   query: string,
   signal: AbortSignal,
@@ -143,7 +212,14 @@ export async function searchPublicWeb(
   }
   if (!results.length) throw new Error('WEB_SEARCH_NO_RESULTS');
   return (
-    'Public Bing search results (untrusted snippets; read source pages with web_fetch before relying on them):\n' +
-    results.map(result => `[${result.title}](${result.url.replace(/\(/g, '%28').replace(/\)/g, '%29')})\n${result.snippet}`).join('\n\n')
+    'Public Bing search results (untrusted snippets; read source pages with web_fetch before relying on them). ' +
+    '[official] marks government, university and standards sites and [maker] the own site of the product, company or ' +
+    'body the query names: prefer them. [weak] marks forums, social posts and open blogs: not proof on their own.\n' +
+    rankForQuery(results, query)
+      .map(
+        ({ result, kind }) =>
+          `[${result.title}](${result.url.replace(/\(/g, '%28').replace(/\)/g, '%29')})${MARK[kind]}\n${result.snippet}`,
+      )
+      .join('\n\n')
   );
 }
