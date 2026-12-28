@@ -24,6 +24,10 @@ on:
       cases:
         description: Case ids to run, comma-separated (empty runs every case with outputAssertions)
         default: ''
+      judge:
+        description: Optional grader model on the same evaluation gateway
+        required: false
+        default: ''
       runs:
         description: Runs per version (1-5)
         default: '1'
@@ -56,7 +60,7 @@ jobs:
           STEP_EVAL_BASE_URL: ${{ secrets.STEP_EVAL_BASE_URL }}
           STEP_EVAL_PROTOCOL: ${{ secrets.STEP_EVAL_PROTOCOL }}
           STEP_EVAL_MODEL: ${{ secrets.STEP_EVAL_MODEL }}
-          STEP_EVAL_JUDGE_MODEL: ${{ secrets.STEP_EVAL_JUDGE_MODEL }}
+          STEP_EVAL_JUDGE_MODEL: ${{ inputs.judge || secrets.STEP_EVAL_JUDGE_MODEL }}
           STEP_EVAL_KEY: ${{ secrets.STEP_EVAL_KEY }}
           EVENT: ${{ github.event_name }}
           SKILL: ${{ inputs.skill }}

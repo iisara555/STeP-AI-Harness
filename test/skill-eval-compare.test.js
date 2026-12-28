@@ -20,6 +20,10 @@ function fakeModel() {
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
       const request = JSON.parse(body);
+      if(request.model==="unavailable-grader"){
+        res.writeHead(400,{"content-type":"application/json"});
+        return res.end('{"error":{"message":"synthetic unavailable model"}}');
+      }
       const system =
         request.messages.find((m) => m.role === "system")?.content || "";
       const prompt = request.messages.at(-1).content;
@@ -159,6 +163,14 @@ test("a Skill change is compared old vs new on the same cases, and a worse case 
   );
   assert.equal(worse.code, 1, worse.out);
   assert.match(worse.out, /Worse on: lesson-owner/);
+
+  const ungraded = await run(
+    copy,
+    ["meeting-summary", "--cases", "lesson-owner"],
+    { ...env, STEP_EVAL_JUDGE_MODEL: "unavailable-grader" },
+  );
+  assert.equal(ungraded.code, 1, ungraded.out);
+  assert.match(ungraded.out, /Incomplete evaluation/);
 
   const missing = await run(
     copy,

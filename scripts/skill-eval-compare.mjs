@@ -127,6 +127,7 @@ const ask = async (model, system, prompt) => {
           "PROVIDER_UNAVAILABLE",
           "PROVIDER_NETWORK_FAILED",
           "PROVIDER_STREAM_INCOMPLETE",
+          "PROVIDER_EMPTY_RESPONSE",
         ].includes(error.message)
       )
         throw error;
@@ -155,12 +156,12 @@ async function grade(answer, assertions) {
     const results = JSON.parse(
       reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1),
     ).results;
-    if (Array.isArray(results) && results.length === assertions.length)
+    if (Array.isArray(results) && results.length === assertions.length && results.every(r => typeof r?.pass === "boolean"))
       return results.map((r) => r?.pass === true);
   } catch {
     /* An unreadable grade counts as failed, never as passed. */
   }
-  return assertions.map(() => false);
+  throw new Error("PROVIDER_INVALID_GRADE");
 }
 
 const report = [];
@@ -174,13 +175,15 @@ for (const item of cases) {
       ["new", current],
     ]) {
       let passed;
+      let phase = "answer";
       try {
         const answer = await ask(answerModel, ANSWER(text), item.prompt);
+        phase = "grader";
         passed = await grade(answer, item.outputAssertions);
       } catch (error) {
         if (!String(error.message).startsWith("PROVIDER_")) throw error;
         console.warn(`  ! ${item.id} (${version}): ${error.message}, scored 0`);
-        failedAnswers.push(`${item.id}/${version}/${error.message}`);
+        failedAnswers.push(`${item.id}/${version}/${phase}/${error.message}`);
         passed = item.outputAssertions.map(() => false);
       }
       score[version] += passed.filter(Boolean).length / passed.length / runs;
@@ -235,7 +238,7 @@ const markdown = [
       `| ${r.id} | ${r.dimension} | ${(r.old * 100).toFixed(0)}% | ${(r.new * 100).toFixed(0)}% | ${r.verdict} |`,
   ),
   "",
-  `Overall: ${(summary.old * 100).toFixed(0)}% → ${(summary.new * 100).toFixed(0)}%. ${worse.length ? "Worse on: " + summary.worse.join(", ") : "No case got worse."}`,
+  `Overall: ${(summary.old * 100).toFixed(0)}% → ${(summary.new * 100).toFixed(0)}%. ${failedAnswers.length ? "Incomplete evaluation." : worse.length ? "Worse on: " + summary.worse.join(", ") : "No case got worse."}`,
   ...(failedAnswers.length
     ? [`Failed calls scored 0: ${failedAnswers.join(", ")}`]
     : []),
@@ -249,7 +252,7 @@ const markdown = [
 ].join("\n");
 console.log("\n" + markdown);
 if (option("out")) writeFileSync(resolve(option("out")), markdown);
-if (flag("record")) {
+if (flag("record") && !failedAnswers.length) {
   const file = join(root, "evals/skills", name + ".json");
   if (!existsSync(file)) fail("--record needs evals/skills/" + name + ".json");
   const spec = JSON.parse(readFileSync(file, "utf8"));
@@ -258,4 +261,4 @@ if (flag("record")) {
   console.log(`Recorded in evals/skills/${name}.json (baseline.modelSideRun)`);
 }
 // Let provider HTTP handles close and stdout drain before terminating on Windows.
-process.exitCode = worse.length ? 1 : 0;
+process.exitCode = worse.length || failedAnswers.length ? 1 : 0;
