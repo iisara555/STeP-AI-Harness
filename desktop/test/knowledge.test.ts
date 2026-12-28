@@ -540,6 +540,10 @@ test('with tools the AI decides when to search the web; the app does not search 
   await work.run(session.id, 'ประกาศวันหยุดราชการปีงบ 2570', '', true, undefined, 'chat');
   assert.ok(!captured.webSearch.includes(true), 'no search ahead of the answer');
   assert.match(captured.system, /call web_search/);
+  // A public fact the AI is not sure of is searched first, from trustworthy sources (owner, 2026-12-27).
+  assert.match(captured.system, /public fact you do not know for sure/);
+  assert.match(captured.system, /never reply that you have no information or no verified results without searching first/);
+  assert.match(captured.system, /never use the web instead of STeP documents for STeP's own rules/);
   store.close();
 });
 
