@@ -5,7 +5,19 @@
   "note": "Routing expectations run in test/skill-evals.test.js. outputAssertions are graded on model output (with Skill vs without Skill); they are not run in CI. All incidents are synthetic.",
   "baseline": {
     "withoutSkillTypicallyMisses": "คำขอร่างแถลงการณ์ ตอบโพสต์ร้องเรียนที่คนแชร์มาก หรือถามว่าเรื่องไหนเป็นข่าวได้ ไม่มี Skill รับ (GENERAL หรือ CLARIFY) คำตอบทั่วไปรีบระบุสาเหตุและขอบเขตที่ยังไม่ยืนยัน เขียนว่าไม่มีข้อมูลสำคัญรั่วไหล ขอโทษแบบมีเงื่อนไข ไม่บอกเวลาแจ้งครั้งถัดไป ไม่ระบุโฆษกคนเดียว และไม่เรียงให้ผู้ได้รับผลกระทบรู้ก่อนสื่อ",
-    "modelSideRun": "not-yet-run"
+    "modelSideRun": {
+      "skill": "media-crisis-comms",
+      "base": "none",
+      "date": "2026-12-27",
+      "model": "step-chat (deepseek/deepseek-v4.1-flash-1214)",
+      "judge": "step-read (anthropic/claude-haiku-5.5)",
+      "runs": 2,
+      "old": 0.177,
+      "new": 0.75,
+      "worse": [],
+      "tokens": 146819,
+      "note": "Misses: first line not ร่าง รออนุมัติ, no next-update time, apology followed by แต่, pitch over 150 words, holding statement not kept to acknowledge/checking/next update when facts are missing."
+    }
   },
   "cases": [
     {
