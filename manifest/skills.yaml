@@ -739,7 +739,7 @@ skills:
     process: [creative.branding]
     service: [creative-marketing]
     path: skills/creative/step-copywriting/SKILL.md
-    description: เขียนและรีวิวคำโฆษณาที่ชวนให้ทำ 1 อย่าง (พาดหัว CTA หน้า Landing โปสเตอร์ โฆษณา สคริปต์วิดีโอ) คิดแคมเปญจาก Human Seed โพสต์ ปาด-ชง-ตบ แตกข่าว PR 3 มุม คอมเมนต์งานสองโทน และล็อกใบส่งงานกราฟิก โดยทุกคำเคลมต้องมีหลักฐาน
+    description: เขียนและรีวิวคำโฆษณาของ STeP ที่ชวนให้ทำ 1 อย่าง (พาดหัว CTA หน้า Landing โปสเตอร์ โฆษณา สคริปต์วิดีโอ) ไม่ใช้กับแคปชันหรือคำอวยพรส่วนตัว คิดแคมเปญจาก Human Seed โพสต์ ปาด-ชง-ตบ แตกข่าว PR 3 มุม คอมเมนต์งานสองโทน และล็อกใบส่งงานกราฟิก โดยทุกคำเคลมต้องมีหลักฐาน
     governance:
       owner: cc
       reviewer: [qs]
