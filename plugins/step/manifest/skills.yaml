@@ -367,7 +367,7 @@ skills:
     process: [creative.branding]
     service: [creative-marketing]
     path: skills/creative/media-crisis-comms/SKILL.md
-    description: รับมือเรื่องที่กระทบภาพลักษณ์ STeP (โพสต์ร้องเรียนที่คนแชร์มาก ข่าวเชิงลบ ข้อมูลรั่ว อุบัติเหตุ ข้อมูลผิดในสื่อ) ด้วยระดับความรุนแรง แผน 60 นาทีแรก ลำดับช่องทาง และร่างแถลงการณ์รออนุมัติ รวมถึงตรวจว่าเรื่องไหนเป็นข่าวได้และร่างอีเมลเสนอข่าวถึงนักข่าว
+    description: รับมือเรื่องที่กระทบภาพลักษณ์ STeP (โพสต์ร้องเรียนที่คนแชร์มาก ข่าวเชิงลบ ข้อมูลรั่ว อุบัติเหตุ ข้อมูลผิดในสื่อ) ด้วยระดับความรุนแรง แผน 60 นาทีแรก ลำดับช่องทาง และร่างแถลงการณ์รออนุมัติ รวมถึงตรวจว่าเรื่องไหนเป็นข่าวได้ หามุมข่าว และร่างอีเมลเสนอข่าวถึงนักข่าว
     governance:
       owner: cc
       reviewer: [qs]
@@ -377,7 +377,7 @@ skills:
       lifecycle:
         stage: draft
     references:
-      mandatory: [step-writing-rule, human-approval-rule, data-classification-rule]
+      mandatory: [step-writing-rule, human-approval-rule, data-classification-rule, research-claims-rule]
       optional: []
 
   sustainable-event:
@@ -749,7 +749,7 @@ skills:
       lifecycle:
         stage: draft
     references:
-      mandatory: [step-writing-rule, human-approval-rule]
+      mandatory: [step-writing-rule, human-approval-rule, research-claims-rule]
       optional: [creative-brief-template, step-public-profile, data-classification-rule]
 
   evidence-before-approval:
@@ -966,7 +966,7 @@ skills:
       lifecycle:
         stage: draft
     references:
-      mandatory: [data-classification-rule, human-approval-rule]
+      mandatory: [data-classification-rule, human-approval-rule, research-claims-rule]
       optional: []
 
   voice-of-customer:

@@ -122,7 +122,7 @@ Source: [How To Create Prompt](https://www.skilllane.com/courses/How-To-Creative
 | ต้นทาง | ส่วนที่ดัดแปลง | จุดใช้ใน STeP |
 |---|---|---|
 | `product-marketing` | หัวข้อของเอกสารบริบทการตลาด (ลูกค้าเป้าหมาย ทางเลือก จุดต่าง ข้อโต้แย้ง Anti-persona แรงผลักดันการเปลี่ยน คำของลูกค้า Proof points) และการบันทึกฉบับพร้อมเหตุผล | Skill ใหม่ `innovation-positioning` (draft) เพิ่มป้ายระดับหลักฐานและ Swap Test |
-| `public-relations` และ references `crisis-communications`, `statement-templates`, `story-angles`, `journalist-pitching` | ระดับความรุนแรง 4 ระดับ 60 นาทีแรก ลำดับช่องทาง แม่แบบแถลงการณ์ เกณฑ์เรื่องที่เป็นข่าว และรายการตรวจอีเมลเสนอข่าว | Skill ใหม่ `media-crisis-comms` (draft) |
+| `public-relations` และ references `crisis-communications`, `statement-templates`, `story-angles`, `journalist-pitching` | ระดับความรุนแรง 4 ระดับ 60 นาทีแรก ลำดับช่องทาง แม่แบบแถลงการณ์ เกณฑ์เรื่องที่เป็นข่าว รายการตรวจอีเมลเสนอข่าว และมุมข่าว (Founding story, David vs Goliath, Have an Enemy, data story; 28 ธ.ค. 2569 ปรับเป็น 8 มุมภาษาไทย ตัวร้ายต้องเป็นปัญหา ไม่ใช่หน่วยงาน และเตรียมข้อความอนุมัติล่วงหน้าแทนการเกาะข่าวใน 1 ชั่วโมง) | Skill ใหม่ `media-crisis-comms` (draft) `references/story-angles.md` |
 | `events` และ reference `sponsorship-roi` | สัดส่วน 20 ต่อ 80 ก่อนและหลังงาน ติดตาม 3 ระดับภายใน 24–48 ชม. การประเมินการออกบูธ และตัวชี้วัด 3 ระดับ | `event-planner-pro` โมดูล 9 |
 
 สิ่งที่ไม่รับ: Skill ที่ผูกกับ SaaS หรือกฎหมายสหรัฐฯ (paywalls, churn, signup, SMS/TCPA, cold email, revops, ads และ tracking), ชื่อเครื่องมือและบริการแจกข่าวต่างประเทศ (HARO, newswire), ตัวเลขอัตราตอบกลับหรือต้นทุนที่ไม่มีข้อมูลของ STeP และ Skill ด้านคำโฆษณา (copywriting, copy-editing, social, ad-creative) ซึ่งรวมไว้ใน `step-copywriting` แยกต่างหาก ผล model-side ยังไม่ได้วัด

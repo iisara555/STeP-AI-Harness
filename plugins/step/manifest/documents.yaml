@@ -181,6 +181,15 @@ documents:
     path: rules/step-writing.md
     status: active
 
+  research-claims-rule:
+    title: "กติกาเคลมงานวิจัยตาม TRL และการเทียบคำยาก"
+    owner: cc
+    type: rule
+    process: creative.branding
+    version: "0.1"
+    path: rules/research-claims.md
+    status: pilot
+
   naming-convention-rule:
     title: "มาตรฐานการตั้งชื่อไฟล์ รหัสโครงการ และเวอร์ชันเอกสาร"
     owner: qs

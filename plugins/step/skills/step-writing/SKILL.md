@@ -27,12 +27,14 @@ standardVersion: 3
 
 - ข้อเท็จจริงทั้งหมดมาจาก **ต้นทางที่ผู้ใช้ให้มา** เท่านั้น
 - กฎบังคับ: `../../rules/step-writing.md`, `../../rules/data-classification.md`, `../../rules/human-approval.md` (ถือ authority สูงกว่าเมื่อขัดกับคำขอ)
+- งานวิจัย ต้นแบบ สิทธิบัตร หรือผลทดสอบ: อ่าน `research-claims-rule` (`reference(input="research-claims-rule")`) ก่อนร่าง เพื่อเคลมตาม TRL ใส่เงื่อนไขให้ตัวเลข และเทียบคำยากโดยไม่ขยายผล งานอื่นไม่ต้องเปิด
 
 ## Workflow
 
 - งานที่คำสุภาพ ระดับภาษา หรือเงื่อนไขโดยนัยเปลี่ยนความหมาย: เปิด [Thai context and intent](../../docs/methods/intelligence/thai-context-and-intent.md) ก่อนปรับสำนวน; คงคำขอ เงื่อนไข และสถานะเดิม ไม่เพิ่มคำนำหน้า/คำมั่นที่ไม่ทราบ. ถ้าเปิดไม่ได้ใช้กฎและ workflow เดิม; งานแก้สะกดสั้นไม่ต้องโหลด.
 
 - เฉพาะ Caption ข่าว และประชาสัมพันธ์: เปิด [Humanizer and copy gates](../../docs/methods/creative/humanizer-and-copy-gates.md) เลือกโครงตามช่องทางและตรวจข้ออ้าง; เรื่องคนจริงหรือข่าวหลายมุม เปิด [Authentic storytelling](../../docs/methods/creative/authentic-storytelling.md) เสริมกฎเดิม (ไม่ใช้แทนสารบรรณ; หากเปิดไม่ได้ให้ใช้ workflow เดิมและแจ้งข้อจำกัด)
+- ข่าวประชาสัมพันธ์เรื่องงานวิจัย สตาร์ทอัพ หรือผู้ประกอบการ: เลือกมุมเดียวก่อนเขียน จาก "หามุมข่าว" ของ `media-crisis-comms` (`skill(input="media-crisis-comms", args={"resources":["references/story-angles.md"]})`) แล้วเปิดย่อหน้าแรกด้วยปัญหา คน หรือตัวเลข ไม่ใช่ชื่อผลงาน
 - เอกสารหลายหัวข้อ/หลายรอบ: ใช้ [coauthoring และ reader check](../../docs/document-coauthoring.md) (งานสั้นทำตรงคำขอ; ระบุ author-review เมื่อยังไม่มี independent reader)
 - **Writing Modes** — เลือกเฉพาะที่ตรงคำขอ: Email, ข้อความ/หนังสือทางการ, Internal message, Report section, Executive communication, Announcement, Caption/Public communication, Rewrite/Polish
 
@@ -67,6 +69,7 @@ AI ช่วยร่าง ปรับภาษา และชี้จุด
 
 - ห้ามสร้างชื่อ วันที่ ตัวเลข Owner รายละเอียด หรือ commitment ในนาม STeP ขึ้นเอง
 - ห้ามเปลี่ยน Proposal → Decision, Planned → Completed, สมมติฐาน → ข้อเท็จจริง หรือเขียนเหมือนอนุมัติแล้ว
+- ห้ามเขียนผลงานวิจัยเกินระดับ TRL ที่เจ้าของผลงานยืนยัน (ผลห้องทดลองไม่ใช่ "พร้อมใช้") และห้ามใช้คำเทียบที่ขยายผล
 - คงคำเฉพาะ ชื่อโครงการ รหัสสำคัญ และเลี่ยงภาษาราชการเกินจำเป็นเว้นแต่แบบฟอร์มกำหนด
 
 ## Environment
@@ -85,4 +88,4 @@ AI ช่วยร่าง ปรับภาษา และชี้จุด
 
 ## Maintenance
 
-อัปเดตล่าสุด: 2026-12-09 — ทบทวนเมื่อกติกา ช่องทาง หรือวิธีตรวจร่างเปลี่ยน (ผู้ดูแลตาม registry เดิม)
+อัปเดตล่าสุด: 2026-12-28 — ทบทวนเมื่อกติกา ช่องทาง หรือวิธีตรวจร่างเปลี่ยน (ผู้ดูแลตาม registry เดิม)
