@@ -2231,6 +2231,12 @@ export const en: Record<string, string> = {
   ถอนสิทธิ์: 'Revoke',
   'สิทธิ์ผูกกับเครื่องมือ เป้าหมาย และโฟลเดอร์ที่ยืนยันเท่านั้น นโยบายองค์กรยังตรวจทุกครั้ง':
     'Permissions apply only to the confirmed tool, target and folder, and organisation policy is still checked every time',
+  ใช้งานต่อบนเว็บ: 'Continue on the web',
+  'บันทึกแชต ความจำ และ Skill ของคุณเป็นไฟล์เดียว แล้วเปิดไฟล์นั้นใน STeP บนเว็บ ที่ การตั้งค่า › บัญชีและองค์กร ไฟล์และรูปที่แนบในแชตไม่ได้ย้ายไปด้วย':
+    'Save your chats, memories and Skills as one file, then open it in STeP on the web under Settings › Account and organization. Files and pictures attached to chats stay here',
+  ย้ายไปใช้บนเว็บ: 'Move to the web',
+  'บันทึกแล้ว: แชต {0} ความจำ {1} Skill {2}': 'Saved: {0} chats, {1} memories, {2} Skills',
+  'ไฟล์นี้มีข้อความแชตของคุณ ย้ายเสร็จแล้วให้ลบทิ้ง': 'This file holds your chat text. Delete it once you have moved',
   ข้อมูลของคุณ: 'Your data',
   'อะไรถูกส่งให้ AI': 'What is sent to the AI',
   'เฉพาะคำขอ ร่างของงานนั้น บทสนทนาล่าสุด และข้อความที่ตรวจแล้วจากไฟล์แนบ ไม่ส่งไฟล์ต้นฉบับ':

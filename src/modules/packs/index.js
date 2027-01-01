@@ -686,6 +686,15 @@ export function listPacks(workspace, policy = {}) {
       }
     });
 }
+/** The Skills of every pack here as written, for the file that moves them to STeP web. A pack that no longer reads is left out. */
+export function packSkillTexts(workspace) {
+  return listPacks(workspace)
+    .filter((pack) => !pack.invalid)
+    .flatMap((pack) => {
+      const { files } = read(workspace, pack.id);
+      return pack.skills.map((skill) => ({ id: skill.id, text: files.get(skill.path).toString("utf8") }));
+    });
+}
 export function enablePack(
   workspace,
   id,

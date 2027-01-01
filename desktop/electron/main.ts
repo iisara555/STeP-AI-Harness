@@ -160,11 +160,13 @@ import {
   enabledPackHooks,
   promotionPayload,
   recordPromotion,
+  packSkillTexts,
   packSkillToFix,
   replacePackSkill,
   skillTextNamed,
   removePack,
 } from '../../src/modules/packs/index.js';
+import { webMoveFile } from './web-move';
 import { FEEDBACK_CATEGORIES, submitFeedback, submitSkill } from './skill-submit';
 import { buildReceiptAiResolver, resolveReceiptAiResponse } from './receipt-ai';
 import { findClaudeCode, handoffText, openClaudeCode } from './handoff';
@@ -3147,6 +3149,24 @@ async function main() {
         await writeFile(result.filePath, reviewed.redactedText, { mode: 0o600 });
         exportPaths.add(result.filePath);
         return { path: result.filePath };
+      }
+      case 'webMoveExport': {
+        const file = webMoveFile(
+          {
+            sessions: store.list<Session>('session'),
+            memories: await memories.list(),
+            skills: packSkillTexts(store.settings().workspace || data),
+          },
+          harness.privacy,
+        );
+        const result = await dialog.showSaveDialog(window, {
+          title: tm('ย้ายไปใช้บนเว็บ'),
+          defaultPath: 'step-desktop.json',
+          filters: [{ name: 'JSON', extensions: ['json'] }],
+        });
+        if (result.canceled || !result.filePath) return null;
+        await writeFile(result.filePath, JSON.stringify(file), { mode: 0o600 });
+        return { path: result.filePath, chats: file.chats.length, memories: file.memories.length, skills: file.skills.length };
       }
       case 'imageModels': {
         const connection = store.get<Connection>('connection', inputText(input.id, 60));

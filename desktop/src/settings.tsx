@@ -22,6 +22,7 @@ import { AIConnections } from './ai-connections';
 import { CredentialSettings } from './credential-settings';
 import { DeveloperDiagnostics } from './developer-diagnostics';
 import { StartupSettings } from './startup-settings';
+import { WebMove } from './web-move';
 import { explainError, initial, shownDate } from './messages';
 import { Avatar, pickableAvatars } from './avatars';
 import type { LocalWhisperModelId, LocalWhisperProgress, LocalWhisperStatus, Snapshot } from './types';
@@ -1117,6 +1118,7 @@ export function SettingsPanel({
           <p className="small muted">{t('สิทธิ์ผูกกับเครื่องมือ เป้าหมาย และโฟลเดอร์ที่ยืนยันเท่านั้น นโยบายองค์กรยังตรวจทุกครั้ง')}</p>
         </section>
       )}
+      {page === 'privacy' && <WebMove call={call} onError={onError} />}
       {page === 'privacy' && (
         <section className="privacy-info">
           <h2>{t('ข้อมูลของคุณ')}</h2>

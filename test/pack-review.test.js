@@ -7,6 +7,7 @@ import {
   installPack,
   installSkillFile,
   installSkillText,
+  packSkillTexts,
   normalizeSkillText,
   listPacks,
   reviewPack,
@@ -499,5 +500,19 @@ test("a Skill can be removed from this computer, including a broken one, and onl
     assert.equal(installSkillText(work, good).id, "meeting-room-booking");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("every readable pack gives its Skill texts as written, for moving them to the web", async () => {
+  const work = await mkdtemp(join(tmpdir(), "step-pack-texts-"));
+  try {
+    installSkillText(work, good);
+    await mkdir(join(work, ".step", "packs", "broken-pack"));
+    const texts = packSkillTexts(work);
+    assert.deepEqual(texts.map((s) => s.id), ["meeting-room-booking"]);
+    assert.match(texts[0].text, /^name: meeting-room-booking$/m);
+    assert.match(texts[0].text, /ร่างคำขอจองห้องประชุม/);
+  } finally {
+    await rm(work, { recursive: true, force: true });
   }
 });
