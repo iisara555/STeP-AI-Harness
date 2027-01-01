@@ -11,6 +11,7 @@ export function normalizeSkillText(text:string,options?:{fallbackName?:string;st
 export function installSkillText(workspace:string,text:string,options?:{credit?:{name?:string;team?:string};fallbackName?:string;notes?:SkillImportNote[]}):any;
 export function installSkillFile(workspace:string,source:string,options?:{credit?:{name?:string;team?:string}}):any;
 export function listPacks(workspace:string,policy?:any):any[];
+export function packSkillTexts(workspace:string):{id:string;text:string}[];
 export function enablePack(workspace:string,id:string,policy:any,options?:any):any;
 export function packAsset(workspace:string,id:string,assetId:string,kind:string,policy:any):{text:string;label:string;digest:string};
 export function enabledPackHooks(workspace:string,policy:any):any[];

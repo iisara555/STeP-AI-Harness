@@ -4,10 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2026-12-28_
+_Last updated: 2027-01-01_
 
 ## In flight
 
+- **ย้ายจาก Desktop ไปใช้บนเว็บ (2027-01-01).** Owner plans to retire Desktop and picked the mover for chats, memories and Skills ("ย้ายข้อมูล"). Settings › ความเป็นส่วนตัว › "ย้ายไปใช้บนเว็บ" (IPC `webMoveExport`, `desktop/electron/web-move.ts`) saves one JSON file `{ format: 'step-desktop-move', version: 1, chats, memories, skills }`, mode 0600; the Webapp pair PR reads it in the browser. Chat text, titles and notes pass the privacy gate; a draft is kept as written unless the gate would block it. Team memories, hidden subtasks, attachments, pictures, draft versions, runs, approvals, connections and a Skill folder's extra files stay. **Next:** owner review, merge, a Desktop release, then the web deploy; not yet tried with a real staff computer's data.
 - **Desktop 0.6.81 (2026-12-28).** Owner approved merging #578, publishing Desktop 0.6.81, pinning Webapp to `desktop-v0.6.81`, and deploying :10000 with Webapp #341. Ships the M5 media/crisis separation and lab-scope TRL guardrails (#578). **Next:** publish, Webapp pin, :10000 deploy.
 - **ตรวจคุณภาพข่าวและข้อร้องเรียน (2026-12-28)** แยกขั้นตอนรับเรื่องร้องเรียนออกจากงานหามุมข่าว เพิ่มตารางสถานะข้อเท็จจริง คำขอโทษที่ไม่มีเงื่อนไข และขอบเขตผลทดสอบในแล็บ ตรวจการเลือก Skill แบบออฟไลน์แยกจากการประเมินคำตอบจริง ผู้ดูแลเลือกโมเดลตรวจต่างจากโมเดลตอบในงาน Skill eval ได้ หากผู้ให้บริการตอบไม่ครบหรือตรวจไม่ได้ ชุดประเมินจะไม่ผ่านและจะไม่บันทึกคะแนนทับค่าฐาน ผลทดสอบอยู่ใน PR #578 (merged) และออกใน Desktop 0.6.81
 

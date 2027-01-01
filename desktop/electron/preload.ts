@@ -105,6 +105,7 @@ const allowed = new Set([
   'sessionResume',
   'sessionFork',
   'sessionExport',
+  'webMoveExport',
   'snapshot',
   'startupState',
   'startupSet',
