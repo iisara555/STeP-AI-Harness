@@ -4289,6 +4289,8 @@ export const en: Record<string, string> = {
     'New marketing Skills: copywriting and campaign ideas, positioning for innovative products, and crisis and media communication (drafts).',
   'ข่าวงานวิจัยเขียนไม่เกินระดับความพร้อม (TRL) ที่เจ้าของผลงานยืนยัน และตัวเลขบอกเงื่อนไขการทดสอบ':
     'Research news stays within the readiness level (TRL) the owner of the work confirmed, and numbers state their test conditions.',
+  'ย้ายแชต ความจำ และ Skill ของคุณไปใช้ต่อบนเว็บได้ ที่ การตั้งค่า › ความเป็นส่วนตัว':
+    'Move your chats, memories and Skills to the web under Settings › Privacy',
   'Skill สื่อสารภาวะวิกฤตแยกการรับมือข้อร้องเรียนออกจากงานหามุมข่าว และสรุปตารางข้อเท็จจริงก่อนร่างคำชี้แจง':
     'Crisis communications now separates complaint handling from story-angle pitching and summarizes verified facts before drafting.',
   'ข่าวงานวิจัยที่มีเฉพาะผลในห้องแล็บระบุขอบเขตในพาดหัวและทุกมุมข่าวชัดเจน ไม่ขยายเกินระดับ TRL':

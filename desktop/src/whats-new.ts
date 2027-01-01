@@ -6,6 +6,10 @@ export type ReleaseNote = { version: string; items: () => string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.6.82',
+    items: () => [t('ย้ายแชต ความจำ และ Skill ของคุณไปใช้ต่อบนเว็บได้ ที่ การตั้งค่า › ความเป็นส่วนตัว')],
+  },
+  {
     version: '0.6.81',
     items: () => [
       t('Skill สื่อสารภาวะวิกฤตแยกการรับมือข้อร้องเรียนออกจากงานหามุมข่าว และสรุปตารางข้อเท็จจริงก่อนร่างคำชี้แจง'),
