@@ -8,6 +8,7 @@ _Last updated: 2027-01-02_
 
 ## In flight
 
+- **Desktop 0.6.83 (2027-01-02).** Owner chose to merge #582 and #583 and release them together (card "Merge #582 + #583 แล้วออก Desktop"). Ships the picture size fix in the native tool loop (#583) and the 30 s stray-word timeout (#582). **Next:** publish, Webapp pin to `desktop-v0.6.83`, then :10000 deploy on the owner's word.
 - **Phone photo + tool call = PROMPT_TOO_LONG (2027-01-02).** On :10000 a chat with one phone photo failed once the AI called a tool (here `memory`). The native tool loop in `src/modules/providers/compatible.js` checked `JSON.stringify(body.messages).length > 390_000` after each tool round and used the same count for the result-shortening budget, so the base64 of a photo shrunk to 2,048 px (0.7–1.4M characters) alone passed the limit; the request never left the engine. The checks now count each picture as 6,400 characters (about 1,600 tokens by the host estimate); the picture itself is still sent whole. Shared with Desktop (same file). Synthetic tests only. **Waits on the owner:** merge, Desktop release, Webapp pin bump, :10000 deploy.
 - **Stray-word fix gets 30 s (2027-01-02).** Owner saw Chinese/Korean words in a Thai answer on :10000 and asked how to fix it. The stray-word call (`stray-script.ts`) ran but was cancelled at 10 s (web run-stats; 8.2 s on OpenRouter before, cancelled on OpenCode Zen). `STRAY_TIMEOUT_MS` is now 30 s. The web side (gateway passes the light level to backup providers) is a separate Webapp PR. **Left:** Desktop release + Webapp pin to reach :10000.
 - **Desktop 0.6.82 (2027-01-01).** Owner asked to release Desktop and update web :10000 ("ออก Desktop และอัปเดตเว็บ 10000"). Ships "ย้ายไปใช้บนเว็บ" (#580). The web side (Webapp #357) needs no pin bump. **Next:** publish, then the :10000 deploy.
@@ -130,6 +131,7 @@ _Last updated: 2026-12-11_
 
 ## In flight
 
+- **Desktop 0.6.83 (2027-01-02).** Owner chose to merge #582 and #583 and release them together (card "Merge #582 + #583 แล้วออก Desktop"). Ships the picture size fix in the native tool loop (#583) and the 30 s stray-word timeout (#582). **Next:** publish, Webapp pin to `desktop-v0.6.83`, then :10000 deploy on the owner's word.
 - **JSON ของเครื่องมือโผล่ในคำตอบ (2026-12-11).** เจ้าของเห็นคำตอบเป็น `{"tool":"reference","input":"step-context",...}` สองบรรทัด สาเหตุ: AI เขียนคำขอสองอันเป็น JSON เปล่าแยกบรรทัด ไม่มีกรอบ `step-tool` แต่ `looseRequest` ใน `desktop/src/tools.ts` รับได้แค่คำขอเดียวทั้งข้อความ `JSON.parse` จึงล้ม ไม่มีอะไรรัน และข้อความดิบกลายเป็นคำตอบ แก้: อ่านหลายคำขอทั้งแบบ JSON เปล่า/กรอบ json ทีละอัน และบรรทัดคำขอที่ปิดท้ายหลังข้อความสั้น ๆ merge แล้ว 2026-12-11 ออกใน 0.6.62 เหลือ Webapp เลื่อน harness pin + deploy
 
 - **VISAI OpenSpeech และไมค์ข้างปุ่มส่ง (2026-12-11).** เจ้าของเปลี่ยนจาก OpenThai เป็น VISAI OpenSpeech (beam 4) สำหรับถอดเสียงในเครื่อง
