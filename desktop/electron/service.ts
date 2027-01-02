@@ -109,8 +109,11 @@ export const STEP_TIMEOUT_MS = 1_200_000;
 export const STEP_PROGRESS_BUDGETS = 3;
 /** An answer turn longer than this share of the step timeout is not reviewed: its rewrite could time out. */
 export const REVIEW_TURN_SHARE = 0.5;
-/** How long the finished answer may wait for its stray words to be put into Thai. */
-const STRAY_TIMEOUT_MS = 10_000;
+/**
+ * How long the finished answer may wait for its stray words to be put into Thai. 10 s was too tight: on the web the fix
+ * took 8.2 s on OpenRouter and was cancelled at 10 s on OpenCode Zen, so the Chinese words went out (2027-01-02).
+ */
+const STRAY_TIMEOUT_MS = 30_000;
 export const MAX_PARALLEL_RUNS = 3;
 // Failures that usually pass on their own: a dropped connection, a busy service, a runtime that exited.
 const TRACE_LIMIT = 20;
