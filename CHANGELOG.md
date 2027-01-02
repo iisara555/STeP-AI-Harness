@@ -6,6 +6,7 @@ workflow `Publish Pilot Release` ใช้ส่วน `## v<รุ่น>` ข�
 
 ## Unreleased
 
+- แชตที่แนบรูปจากมือถือไม่ล้มด้วย `PROMPT_TOO_LONG` อีกเมื่อ AI เรียกเครื่องมือ (เช่น จดความจำ): การนับขนาดคำขอในรอบเครื่องมือนับรูปหนึ่งรูปเป็นขนาดคงที่ (ประมาณ 1,600 token) แทนข้อความ base64 ของรูปซึ่งยาว 0.7–1.4 ล้านตัวอักษร รูปยังส่งไปครบเหมือนเดิม
 - การตั้งค่า → คลังความรู้: ชุดที่ผู้ดูแลแก้จากเว็บขึ้นเป็น "ชุดขององค์กร รุ่น N" และวันเผยแพร่เป็นวันที่แบบไทยแทนเวลาดิบ (UTC) ข้อความ "มีอะไรใหม่" ของ 0.6.52 สั้นลง
 - Desktop distribution: GitHub Actions checks Windows and macOS installer trust and integrity before publishing. A separate workflow builds and tests the Windows x64 MSIX for submission through Partner Center.
 - Developer tooling: เพิ่ม Skill และตัวตรวจข้อมูลออฟไลน์เพื่อทบทวนรายการนำเข้าจาก MIS, Gmail และ Google Sheets ก่อนอัปเดตคลังความรู้

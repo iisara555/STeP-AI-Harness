@@ -315,8 +315,8 @@ tool as its own typed function and keeps role-separated messages. The native too
   `nativeToolRounds` rounds (40, or 4 for a short STeP question) the last request sends `tool_choice: "none"` and
   its last result ends with an instruction to write the answer: with `tool_choice` alone DeepSeek still asks to read on,
   the service drops that call and the reply is empty (12 of 12 synthetic requests, 0 of 12 with the words). Older
-  results shrink to a 600-character preview once the messages pass 240,000 characters; past 390,000 the call fails
-  `PROMPT_TOO_LONG`. Usage is reported as the running sum (the service keeps the largest observation). A 400/422 on the
+  results shrink to a 600-character preview once the messages pass 240,000 characters; past 390,000 the call fails with
+  `PROMPT_TOO_LONG`. Both counts take each attached picture as 6,400 characters, not its base64 text. Usage is reported as the running sum (the service keeps the largest observation). A 400/422 on the
   first request is retried once without functions and falls back to step-tool fences, as before.
 - Host (`ToolLoop.bridgeCall`): a call is read exactly as the fence conversion reads it (repair, validation, field
   hints); an unreadable call is answered `INVALID_TOOL_REQUEST` and counted in `loop.broken`; the rest go through

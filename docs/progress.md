@@ -4,10 +4,11 @@ Shared state for every agent and person working on this repository (see [AGENTS.
 pull request that changes the state. Newest first inside each section; keep it short and move finished items to the
 CHANGELOG instead of growing this file.
 
-_Last updated: 2027-01-01_
+_Last updated: 2027-01-02_
 
 ## In flight
 
+- **Phone photo + tool call = PROMPT_TOO_LONG (2027-01-02).** On :10000 a chat with one phone photo failed once the AI called a tool (here `memory`). The native tool loop in `src/modules/providers/compatible.js` checked `JSON.stringify(body.messages).length > 390_000` after each tool round and used the same count for the result-shortening budget, so the base64 of a photo shrunk to 2,048 px (0.7–1.4M characters) alone passed the limit; the request never left the engine. The checks now count each picture as 6,400 characters (about 1,600 tokens by the host estimate); the picture itself is still sent whole. Shared with Desktop (same file). Synthetic tests only. **Waits on the owner:** merge, Desktop release, Webapp pin bump, :10000 deploy.
 - **Desktop 0.6.82 (2027-01-01).** Owner asked to release Desktop and update web :10000 ("ออก Desktop และอัปเดตเว็บ 10000"). Ships "ย้ายไปใช้บนเว็บ" (#580). The web side (Webapp #357) needs no pin bump. **Next:** publish, then the :10000 deploy.
 - **ย้ายจาก Desktop ไปใช้บนเว็บ (2027-01-01).** Owner plans to retire Desktop and picked the mover for chats, memories and Skills ("ย้ายข้อมูล"). Settings › ความเป็นส่วนตัว › "ย้ายไปใช้บนเว็บ" (IPC `webMoveExport`, `desktop/electron/web-move.ts`) saves one JSON file `{ format: 'step-desktop-move', version: 1, chats, memories, skills }`, mode 0600; the Webapp pair PR reads it in the browser. Chat text, titles and notes pass the privacy gate; a draft is kept as written unless the gate would block it. Team memories, hidden subtasks, attachments, pictures, draft versions, runs, approvals, connections and a Skill folder's extra files stay. Merged as #580, ships in Desktop 0.6.82. Not yet tried with a real staff computer's data.
 - **Desktop 0.6.81 (2026-12-28).** Owner approved merging #578, publishing Desktop 0.6.81, pinning Webapp to `desktop-v0.6.81`, and deploying :10000 with Webapp #341. Ships the M5 media/crisis separation and lab-scope TRL guardrails (#578). **Next:** publish, Webapp pin, :10000 deploy.

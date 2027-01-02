@@ -77,6 +77,24 @@ async function failureCode(response) {
   return "PROVIDER_REQUEST_FAILED";
 }
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+// A picture costs the service a set number of image tokens (about 1,600 for Claude at 1,568 px, fewer for OpenAI at
+// 2,048 px), not its base64 text: one phone photo is 0.7 to 1.4 million characters of it. The size checks count each
+// picture as this many characters, about 1,600 tokens by the host's estimate, so a question with a photo still fits.
+const IMAGE_SIZE_CHARS = 6400;
+const IMAGE_STAND_IN = "i".repeat(IMAGE_SIZE_CHARS);
+/** The messages as the size checks count them: text as sent, each picture as a fixed size. */
+function countedMessages(messages) {
+  return JSON.stringify(messages, function (key, value) {
+    const picture =
+      (key === "image_url" &&
+        typeof value?.url === "string" &&
+        value.url.startsWith("data:image/")) ||
+      (key === "source" &&
+        value?.type === "base64" &&
+        typeof value.data === "string");
+    return picture ? IMAGE_STAND_IN : value;
+  });
+}
 function imageParts(images, protocol) {
   if (images === undefined) return [];
   if (!Array.isArray(images) || images.length > 40)
@@ -685,7 +703,7 @@ export async function compatibleRun(
   const limit = budget
     ? Math.max(
         budget.tokens * 0.9,
-        measure(JSON.stringify(body.messages)) + budget.tokens * 0.25,
+        measure(countedMessages(body.messages)) + budget.tokens * 0.25,
       )
     : 240_000;
   const sent = [];
@@ -780,7 +798,7 @@ export async function compatibleRun(
     }
     // Older results shrink to a short preview once the conversation grows large; the newest round stays whole. Going
     // well below the limit keeps this rare: every change to an earlier message loses the service's prompt cache.
-    let size = measure(JSON.stringify(body.messages));
+    let size = measure(countedMessages(body.messages));
     if (size > limit)
       for (const message of sent.slice(0, -calls.length)) {
         if (size <= limit * 0.7) break;
@@ -791,7 +809,7 @@ export async function compatibleRun(
           "\n[earlier result shortened; the full text is still at hand: call read_remaining with its id]";
         size -= measure(whole) - measure(message.content);
       }
-    if (JSON.stringify(body.messages).length > 390_000)
+    if (countedMessages(body.messages).length > 390_000)
       throw new Error("PROMPT_TOO_LONG");
     if (text) context.emit?.("\n\n");
     if (context.nativeToolStop?.()) {
