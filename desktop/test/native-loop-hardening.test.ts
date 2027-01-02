@@ -162,6 +162,30 @@ test('native loop: older results shrink by the host budget, rarely, and the newe
   assert.ok(bodies.every(b => count(JSON.stringify(b.messages)) <= 10_000));
 });
 
+test('native loop: a phone photo counts as a fixed size, so a tool call does not end the run as too long', async () => {
+  // A phone photo shrunk to 2,048 px is about 1.4 million characters of base64; the service reads it as image tokens.
+  const photo = { mime: 'image/jpeg', data: 'A'.repeat(1_400_000) };
+  const count = (value: string) => Math.ceil(value.length / 4);
+  const { bodies, fetcher } = service([calls(['memory', '{"input":"ทีมจัดงาน"}']), DONE], [text('คำตอบจากรูป'), DONE]);
+  const ctx = context({ images: [photo], nativeToolBudget: { tokens: 60_000, count }, nativeToolCall: async () => 'ก'.repeat(3000) });
+  assert.equal(await compatibleRun('ในรูปคืองานอะไร', profile, ctx, fetcher), 'คำตอบจากรูป');
+  assert.equal(bodies.length, 2);
+  const picture = bodies[1].messages.find((m: any) => m.role === 'user').content[1];
+  assert.equal(picture.image_url.url, 'data:image/jpeg;base64,' + photo.data, 'the picture itself is still sent whole');
+  assert.equal(bodies[1].messages.at(-1).content.length, 3000, 'the result is not shortened because of the picture');
+});
+
+test('native loop: text past the request limit still ends the run, with or without a picture', async () => {
+  const photo = { mime: 'image/png', data: 'A'.repeat(1_000_000) };
+  for (const images of [undefined, [photo]]) {
+    const { bodies, fetcher } = service([calls(['files', '{}']), DONE], [text('ไม่ควรถึง'), DONE]);
+    const ctx = context({ images, nativeToolCall: async () => 'ก'.repeat(240_000) });
+    const long = 'ข'.repeat(160_000);
+    await assert.rejects(compatibleRun(long, profile, ctx, fetcher), /PROMPT_TOO_LONG/);
+    assert.equal(bodies.length, 1);
+  }
+});
+
 test('bridged calls that run together stay in the order they were asked for', async () => {
   const loop = new ToolLoop({
     enabled: () => true,
